@@ -1,8 +1,12 @@
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
-    username      TEXT    NOT NULL UNIQUE,
-    email         TEXT    NOT NULL UNIQUE,
+    nickname      TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+    email         TEXT    NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT    NOT NULL,
+    first_name    TEXT    NOT NULL,
+    last_name     TEXT    NOT NULL,
+    age           INTEGER NOT NULL CHECK (age BETWEEN 13 AND 120),
+    gender        TEXT    NOT NULL CHECK (gender IN ('male', 'female', 'other')),
     created_at    TEXT    NOT NULL
 );
 
