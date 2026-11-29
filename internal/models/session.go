@@ -9,9 +9,11 @@ const SessionCookieName = "session_token"
 // Session is a logged-in user's cookie-backed session row. Token is the
 // value stored in the session_token cookie; ExpiresAt is checked on every
 // request so a stale row is treated as "no user" even before it is deleted.
+// Token is never serialized: a script that could read it from a response body
+// would get past the cookie's HttpOnly flag.
 type Session struct {
-	Token     string
-	UserID    int64
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	Token     string    `json:"-"`
+	UserID    int64     `json:"userId"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	CreatedAt time.Time `json:"createdAt"`
 }
