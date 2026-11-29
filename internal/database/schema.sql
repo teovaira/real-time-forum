@@ -55,6 +55,23 @@ CREATE TABLE IF NOT EXISTS reactions (
     UNIQUE (user_id, target_id, target_type)
 );
 
+-- AUTOINCREMENT keeps ids from ever being reused: messages are ordered and
+-- paged by id.
+CREATE TABLE IF NOT EXISTS messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id   INTEGER NOT NULL REFERENCES users(id),
+    receiver_id INTEGER NOT NULL REFERENCES users(id),
+    body        TEXT    NOT NULL,
+    image_path  TEXT,
+    created_at  TEXT    NOT NULL,
+    read_at     TEXT,
+    CHECK (sender_id <> receiver_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, receiver_id, id);
+CREATE INDEX IF NOT EXISTS idx_messages_pair_rev ON messages (receiver_id, sender_id, id);
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages (receiver_id, read_at);
+
 INSERT OR IGNORE INTO categories (name, kind) VALUES
     ('Shonen',           'demographic'),
     ('Shoujo',           'demographic'),
