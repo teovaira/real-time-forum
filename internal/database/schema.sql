@@ -1,3 +1,6 @@
+-- The whole forum schema. Every statement is idempotent, because it is run on
+-- each start against a database that may already exist.
+
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     nickname      TEXT    NOT NULL UNIQUE COLLATE NOCASE,
@@ -68,6 +71,10 @@ CREATE TABLE IF NOT EXISTS messages (
     CHECK (sender_id <> receiver_id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at, id);
+CREATE INDEX IF NOT EXISTS idx_comments_post ON comments (post_id, id);
+CREATE INDEX IF NOT EXISTS idx_post_categories_category ON post_categories (category_id);
+CREATE INDEX IF NOT EXISTS idx_reactions_target ON reactions (target_type, target_id, value);
 CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, receiver_id, id);
 CREATE INDEX IF NOT EXISTS idx_messages_pair_rev ON messages (receiver_id, sender_id, id);
 CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages (receiver_id, read_at);
