@@ -7,8 +7,12 @@ import "time"
 // plaintext credentials.
 type User struct {
 	ID           int64
-	Username     string
+	Nickname     string
 	Email        string
 	PasswordHash string
+	FirstName    string
+	LastName     string
+	Age          int
+	Gender       string
 	CreatedAt    time.Time
 }
