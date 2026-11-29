@@ -7,10 +7,10 @@ package models
 // theme, or discussion.
 type Category struct {
 	// ID is the unique identifier of the category.
-	ID int64
+	ID int64 `json:"id"`
 	// Name is the display name of the category (e.g. "Shonen", "Action").
-	Name string
+	Name string `json:"name"`
 	// Kind classifies the category into one of four groups:
 	// "demographic", "genre", "theme", or "discussion".
-	Kind string
+	Kind string `json:"kind"`
 }
