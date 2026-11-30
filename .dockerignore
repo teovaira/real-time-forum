@@ -1,0 +1,26 @@
+# Version control metadata
+.git
+
+# JavaScript development dependencies and tests
+node_modules
+**/node_modules
+web/testing
+**/*.test.js
+
+# Local-only project files
+ROADMAP.md
+specs.txt
+audits.txt
+
+# Coverage reports
+coverage/
+coverage.txt
+coverage.html
+
+# Local database files
+forum.db
+forum.db-wal
+forum.db-shm
+
+# Compiled server binary
+/server
