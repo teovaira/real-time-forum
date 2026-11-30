@@ -19,17 +19,6 @@ type User struct {
 	CreatedAt    time.Time `json:"-"`
 }
 
-// PublicUser is what one member may see about another. It has no email field,
-// so a handler cannot leak an address by forgetting to blank it.
-type PublicUser struct {
-	ID        int64  `json:"id"`
-	Nickname  string `json:"nickname"`
-	FirstName string `json:"firstName"`
-	LastName  string `json:"lastName"`
-	Age       int    `json:"age"`
-	Gender    string `json:"gender"`
-}
-
 // SelfUser is what a member sees about their own account: the only response
 // shape that carries an email address.
 type SelfUser struct {
