@@ -1,0 +1,5 @@
+- [ ] **Contracts touched:** none, or list the shared contracts changed (a change needs both teammates' approval and the matching golden files)
+- [ ] **Red commit:** link to the failing-test commit, or "n/a" (views: behavior test first)
+- [ ] **Verified:** `make check` passes locally, plus any manual steps
+- [ ] **Notes for the docs:** what README / CONTRIBUTING / AGENTS.md must say, or "none"
+- [ ] **Browser check (UI changes only):** Chrome and Firefox, or "n/a"
