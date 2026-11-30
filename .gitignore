@@ -30,7 +30,7 @@ go.work.sum
 # env file
 .env
 
-# Local-only team documents (shared on Discord)
+# Local-only team documents
 /ROADMAP.md
 /specs.txt
 /audits.txt
