@@ -1,5 +1,5 @@
 # Stage 1: Build stage
-FROM golang:alpine AS builder
+FROM golang:1.22.2-alpine3.19 AS builder
 
 # Install build tools required for CGO (gcc, musl-dev for go-sqlite3 C bindings)
 RUN apk add --no-cache gcc musl-dev
@@ -19,7 +19,7 @@ COPY web/ ./web/
 RUN CGO_ENABLED=1 GOOS=linux go build -o server ./cmd/server
 
 # Stage 2: Final minimal runtime stage
-FROM alpine:3.19
+FROM alpine:3.23
 
 # Install runtime dependencies
 RUN apk add --no-cache ca-certificates sqlite-libs
