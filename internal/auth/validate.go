@@ -15,5 +15,5 @@ type RegisterInput struct {
 // JSON name; an empty map means the input is valid. It touches no database, so
 // every rule can be tested on its own.
 func ValidateRegistration(in RegisterInput) map[string]string {
-	return nil
+	return map[string]string{"_": "not implemented"}
 }
