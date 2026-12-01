@@ -21,8 +21,7 @@ func PathInt64(r *http.Request, name string) (int64, error) {
 }
 
 // QueryInt reads the named query parameter, using def when it is absent and
-// checking it against min and max so a client cannot ask for an unbounded
-// page.
-func QueryInt(r *http.Request, name string, def, min, max int) (int, error) {
+// checking it against lo and hi so a client cannot ask for an unbounded page.
+func QueryInt(r *http.Request, name string, def, lo, hi int) (int, error) {
 	return 0, errors.New("not implemented")
 }
