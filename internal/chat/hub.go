@@ -6,6 +6,8 @@ import (
 	"real-time-forum/internal/models"
 )
 
+// The build fails here if *Hub stops satisfying either interface, instead of
+// where the hub is wired in.
 var (
 	_ Presence  = (*Hub)(nil)
 	_ Deliverer = (*Hub)(nil)
