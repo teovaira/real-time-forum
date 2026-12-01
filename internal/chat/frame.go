@@ -3,6 +3,7 @@ package chat
 import (
 	"database/sql"
 
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 )
 
@@ -15,5 +16,11 @@ type Deliverer interface {
 // HandleFrame acts on one frame sent by a client. It returns nil on success and
 // otherwise the error frame to send back; it never touches the connection.
 func HandleFrame(db *sql.DB, d Deliverer, senderID int64, raw []byte) *Frame {
-	return nil
+	return &Frame{
+		Type: TypeError,
+		Data: struct {
+			Code    httpx.ErrorCode `json:"code"`
+			Message string          `json:"message"`
+		}{httpx.CodeInternal, "not implemented"},
+	}
 }
