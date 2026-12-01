@@ -1,0 +1,13 @@
+{
+    "id":1,
+    "userId":2,
+    "author":"alice",
+    "title":"Favorite anime",
+    "body":"What is your favorite anime?",
+    "createdAt":"2026-12-01T10:00:00Z",
+    "categories":[{"id":1,"name":"Shonen","kind":"demographic"}],
+    "likes":5,
+    "dislikes":2,
+    "commentCount":3,
+    "myReaction":1
+}
