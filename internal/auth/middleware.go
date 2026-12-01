@@ -12,7 +12,7 @@ import (
 // request context. It never blocks a request; RequireAuth does that.
 func WithUser(db *sql.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
-		return notImplemented()
+		return next
 	}
 }
 
