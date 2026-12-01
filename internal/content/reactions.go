@@ -19,7 +19,8 @@ type ReactionCounts struct {
 }
 
 // UpsertReaction applies a user's like or dislike to a post or comment,
-// replacing or removing the one already there.
+// replacing or removing the one already there. It returns ErrTargetNotFound
+// when the post or comment does not exist.
 func UpsertReaction(db *sql.DB, target models.ReactionTarget, targetID int64, userID int64, value models.ReactionValue) error {
 	return errors.New("not implemented")
 }

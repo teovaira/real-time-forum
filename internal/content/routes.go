@@ -9,8 +9,8 @@ import (
 func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 }
 
-// notImplemented answers 501, so an unfinished route is never mistaken for a
-// working one.
+// notImplemented answers 501, so a route without behavior is never mistaken
+// for a working one.
 func notImplemented() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not implemented", http.StatusNotImplemented)

@@ -22,8 +22,9 @@ func CreatePost(db *sql.DB, userID int64, title, body string, categoryIDs []int6
 	return 0, errors.New("not implemented")
 }
 
-// GetPost returns one post. A missing post is reported as sql.ErrNoRows, so a
-// caller can tell it apart from a database failure.
+// GetPost returns one post. A missing post gives an error wrapping
+// sql.ErrNoRows, so a caller checks it with errors.Is to tell it apart from a
+// database failure.
 func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 	return nil, errors.New("not implemented")
 }
