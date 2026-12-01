@@ -11,6 +11,7 @@ import (
 // SameSite=Strict cookies that is the CSRF defence: a plain HTML form from
 // another site cannot send that content type.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
 	return false
 }
 

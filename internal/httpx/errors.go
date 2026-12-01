@@ -20,14 +20,17 @@ const (
 
 // WriteError sends the error envelope, the one shape every failure uses.
 func WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
 }
 
 // WriteValidationError sends a 422 that names each rejected field, so a form can
 // show every message next to its input.
 func WriteValidationError(w http.ResponseWriter, fields map[string]string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
 }
 
 // WriteInternal logs err with context and sends a generic 500, so internal
 // details never reach the client.
 func WriteInternal(w http.ResponseWriter, err error, context string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
 }
