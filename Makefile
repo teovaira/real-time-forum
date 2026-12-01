@@ -64,7 +64,7 @@ test-go:
 
 ## test-js: run the JavaScript test suite
 test-js:
-	npx vitest run
+	npx --no vitest run
 
 ## test-race: run the Go suite with the race detector
 test-race:
@@ -76,7 +76,7 @@ test-cover:
 
 ## cover: generate Go and JavaScript coverage reports
 cover: cover-html
-	npx vitest run --coverage
+	npx --no vitest run --coverage
 
 ## cover-html: generate Go coverage reports
 cover-html:
@@ -105,13 +105,13 @@ vet:
 
 ## lint: check Go and JavaScript formatting and static analysis
 lint: fmt-check vet
-	npx eslint .
-	npx prettier --check web package.json package-lock.json vitest.config.js eslint.config.js .prettierrc
+	npx --no eslint .
+	npx --no prettier --check web package.json package-lock.json vitest.config.js eslint.config.js .prettierrc
 
 ## check: run all lint checks and test suites
 check: lint test
 
-## tidy: prune and verify Go module dependencies
+## tidy: prune and verify Go modules (run only once the code imports all four dependencies)
 tidy:
 	go mod tidy
 	go mod verify
