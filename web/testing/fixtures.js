@@ -22,3 +22,10 @@ export function makePost(override = {}) {
     ...override,
   };
 }
+export function makeComment(override = {}) {
+  const comment = loadContract("comment");
+  return {
+    ...comment,
+    ...override,
+  };
+}
