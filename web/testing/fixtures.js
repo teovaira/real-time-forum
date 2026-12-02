@@ -8,3 +8,10 @@ export function loadContract(name) {
   const jsonObj = JSON.parse(jsonStr);
   return jsonObj;
 }
+export function makeCategory(override = {}) {
+  const category = loadContract("category");
+  return {
+    ...category,
+    ...override,
+  };
+}
