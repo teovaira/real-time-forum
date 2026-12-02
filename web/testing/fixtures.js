@@ -1,13 +1,29 @@
+/**
+ * @file Shared test fixtures based on the golden JSON contracts.
+ * @module testing/fixtures
+ */
+
 import { readFileSync } from "node:fs";
+
+/**
+ * Loads and parses a golden JSON contract.
+ * @param {string} name - Contract filename without the .json extension.
+ * @returns {*} The parsed contract data.
+ * @throws {Error} If the contract file cannot be read.
+ * @throws {SyntaxError} If the contract contains invalid JSON.
+ */
 export function loadContract(name) {
-  const file = new URL(
-    `../../testdata/contracts/${name}.json`,
-    import.meta.url,
-  );
+  const file = new URL(`../../testdata/contracts/${name}.json`, import.meta.url);
   const jsonStr = readFileSync(file, "utf-8");
   const jsonObj = JSON.parse(jsonStr);
   return jsonObj;
 }
+
+/**
+ * Creates a category fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new category fixture.
+ */
 export function makeCategory(override = {}) {
   const category = loadContract("category");
   return {
@@ -15,6 +31,12 @@ export function makeCategory(override = {}) {
     ...override,
   };
 }
+
+/**
+ * Creates a post fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new post fixture.
+ */
 export function makePost(override = {}) {
   const post = loadContract("post");
   return {
@@ -22,6 +44,12 @@ export function makePost(override = {}) {
     ...override,
   };
 }
+
+/**
+ * Creates a comment fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new comment fixture.
+ */
 export function makeComment(override = {}) {
   const comment = loadContract("comment");
   return {
@@ -29,13 +57,25 @@ export function makeComment(override = {}) {
     ...override,
   };
 }
+
+/**
+ * Creates a self-user fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new self-user fixture.
+ */
 export function makeSelfUser(override = {}) {
-  const selfUser = loadContract("selfUser");
+  const selfUser = loadContract("self-user");
   return {
     ...selfUser,
     ...override,
   };
 }
+
+/**
+ * Creates a chat user fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new chat user fixture.
+ */
 export function makeChatUser(override = {}) {
   const chatUser = loadContract("chat-user");
   return {
@@ -43,6 +83,12 @@ export function makeChatUser(override = {}) {
     ...override,
   };
 }
+
+/**
+ * Creates a message fixture using golden contract defaults.
+ * @param {object} [override={}] - Properties to override.
+ * @returns {object} A new message fixture.
+ */
 export function makeMessage(override = {}) {
   const message = loadContract("message");
   return {
