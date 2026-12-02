@@ -43,3 +43,10 @@ export function makeChatUser(override = {}) {
     ...override,
   };
 }
+export function makeMessage(override = {}) {
+  const message = loadContract("message");
+  return {
+    ...message,
+    ...override,
+  };
+}
