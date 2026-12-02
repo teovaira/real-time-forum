@@ -1,0 +1,11 @@
+{
+    "id":1,
+    "postId":1,
+    "userId":3,
+    "author":"bob",
+    "body":"My favorite anime is Naruto.",
+    "createdAt":"2026-12-01T10:05:00Z",
+    "likes":2,
+    "dislikes":0,
+    "myReaction":0
+}
