@@ -36,3 +36,10 @@ export function makeSelfUser(override = {}) {
     ...override,
   };
 }
+export function makeChatUser(override = {}) {
+  const chatUser = loadContract("chat-user");
+  return {
+    ...chatUser,
+    ...override,
+  };
+}
