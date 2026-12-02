@@ -15,3 +15,10 @@ export function makeCategory(override = {}) {
     ...override,
   };
 }
+export function makePost(override = {}) {
+  const post = loadContract("post");
+  return {
+    ...post,
+    ...override,
+  };
+}
