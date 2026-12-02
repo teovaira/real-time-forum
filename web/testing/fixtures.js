@@ -29,3 +29,10 @@ export function makeComment(override = {}) {
     ...override,
   };
 }
+export function makeSelfUser(override = {}) {
+  const selfUser = loadContract("selfUser");
+  return {
+    ...selfUser,
+    ...override,
+  };
+}
