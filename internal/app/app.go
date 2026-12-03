@@ -25,13 +25,15 @@ func NewHandler(db *sql.DB, hub *chat.Hub, webDir string) http.Handler {
 	chat.RegisterRoutes(mux, db, hub)
 	mux.Handle("GET /ws", chat.ServeWS(hub, db))
 	httpx.RegisterStaticRoutes(mux, filepath.Join(webDir, "static"))
-	// Mounted without a method, so an unknown /api/ path of any method gets
-	// the JSON 404 instead of the mux's plain 405.
+	// Mounted without a method, so it matches every method: the mux never
+	// answers 405, and every request no other route matches, a wrong method
+	// on a known path included, reaches SPAHandler, which owns the JSON 404
+	// for /api/ paths.
 	mux.Handle("/", httpx.SPAHandler(filepath.Join(webDir, "index.html")))
 
-	// Each package wraps its own protected routes in auth.RequireAuth, so
-	// WithUser is the only middleware applied here: it adds the user when
-	// there is one and never blocks. RequireAuth at this layer would also
+	// A package that registers protected routes wraps them in auth.RequireAuth
+	// itself, so WithUser is the only middleware applied here: it adds the user
+	// when there is one and never blocks. RequireAuth at this layer would also
 	// block login and registration.
 	return auth.WithUser(db)(mux)
 }
