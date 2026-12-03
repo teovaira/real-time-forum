@@ -1,0 +1,36 @@
+package httpx
+
+import "net/http"
+
+// ErrorCode is the machine-readable reason in an error response, so clients can
+// branch on it without reading the message text.
+type ErrorCode string
+
+// The codes a client can receive.
+const (
+	CodeBadRequest         ErrorCode = "bad_request"
+	CodeValidation         ErrorCode = "validation_failed"
+	CodeUnauthorized       ErrorCode = "unauthorized"
+	CodeInvalidCredentials ErrorCode = "invalid_credentials"
+	CodeForbidden          ErrorCode = "forbidden"
+	CodeNotFound           ErrorCode = "not_found"
+	CodeConflict           ErrorCode = "conflict"
+	CodeInternal           ErrorCode = "internal_error"
+)
+
+// WriteError sends the error envelope, the one shape every failure uses.
+func WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
+}
+
+// WriteValidationError sends a 422 that names each rejected field, so a form can
+// show every message next to its input.
+func WriteValidationError(w http.ResponseWriter, fields map[string]string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
+}
+
+// WriteInternal logs err with context and sends a generic 500, so internal
+// details never reach the client.
+func WriteInternal(w http.ResponseWriter, err error, context string) {
+	http.Error(w, "not implemented", http.StatusNotImplemented)
+}
