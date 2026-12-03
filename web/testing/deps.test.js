@@ -23,3 +23,10 @@ test("browser JavaScript contains no bare imports", () => {
     );
   }
 });
+test("exist exactly one HTML file", () => {
+  const file = new URL("../", import.meta.url);
+  const files = readdirSync(file, { recursive: true });
+  const htmlFiles = files.filter((name) => name.endsWith(".html"));
+  expect(htmlFiles.length).toBe(1);
+  expect(htmlFiles[0]).toBe("index.html");
+});
