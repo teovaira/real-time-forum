@@ -7,6 +7,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 
 	"real-time-forum/internal/app"
 	"real-time-forum/internal/chat"
@@ -18,7 +19,10 @@ import (
 // treated as unset because an exported but blank PORT would otherwise build
 // the listen address ":", binding an arbitrary free port instead of 8080.
 func lookupEnv(key, fallback string) string {
-	return ""
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
 }
 
 // main runs the server until the process is stopped. index.html and the static
