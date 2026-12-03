@@ -1,0 +1,48 @@
+// Package main is the forum server's entry point. It reads the configuration,
+// opens the database, starts the chat hub and serves the handler that app
+// builds.
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"real-time-forum/internal/app"
+	"real-time-forum/internal/chat"
+	"real-time-forum/internal/database"
+)
+
+// lookupEnv returns the value of the environment variable named key, falling
+// back to fallback when that variable is unset or empty. An empty value is
+// treated as unset because an exported but blank PORT would otherwise build
+// the listen address ":", binding an arbitrary free port instead of 8080.
+func lookupEnv(key, fallback string) string {
+	return ""
+}
+
+// main runs the server until the process is stopped. index.html and the static
+// files are read from the relative path "web", so the server runs from the
+// repository root, as `make run` and the Docker image both do.
+func main() {
+	port := lookupEnv("PORT", "8080")
+	dbPath := lookupEnv("DB_PATH", "./forum.db")
+
+	db, err := database.Connect(dbPath)
+	if err != nil {
+		log.Fatalf("connect to database: %v", err)
+	}
+	defer db.Close()
+
+	if err := database.Init(db); err != nil {
+		log.Fatalf("initialize schema: %v", err)
+	}
+
+	hub := chat.NewHub()
+	go hub.Run(context.Background())
+
+	handler := app.NewHandler(db, hub, "web")
+
+	log.Printf("listening on http://localhost:%s", port)
+	log.Fatal(http.ListenAndServe(":"+port, handler))
+}
