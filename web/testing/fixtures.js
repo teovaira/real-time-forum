@@ -13,7 +13,10 @@ import { readFileSync } from "node:fs";
  * @throws {SyntaxError} If the contract contains invalid JSON.
  */
 export function loadContract(name) {
-  const file = new URL(`../../testdata/contracts/${name}.json`, import.meta.url);
+  const file = new URL(
+    `../../testdata/contracts/${name}.json`,
+    import.meta.url,
+  );
   const jsonStr = readFileSync(file, "utf-8");
   const jsonObj = JSON.parse(jsonStr);
   return jsonObj;
