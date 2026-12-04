@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -25,28 +26,42 @@ func lookupEnv(key, fallback string) string {
 	return fallback
 }
 
-// main runs the server until the process is stopped. index.html and the static
+// main exits with the error that stopped the server. Only main exits, because
+// os.Exit skips deferred calls: run returns instead, so its defers still run.
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run serves until the server stops and returns why. index.html and the static
 // files are read from the relative path "web", so the server runs from the
 // repository root, as `make run` and the Docker image both do.
-func main() {
+func run() error {
 	port := lookupEnv("PORT", "8080")
 	dbPath := lookupEnv("DB_PATH", "./forum.db")
 
 	db, err := database.Connect(dbPath)
 	if err != nil {
-		log.Fatalf("connect to database: %v", err)
+		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer db.Close()
 
 	if err := database.Init(db); err != nil {
-		log.Fatalf("initialize schema: %v", err)
+		return fmt.Errorf("initialize schema: %w", err)
 	}
 
 	hub := chat.NewHub()
 	go hub.Run(context.Background())
 
-	handler := app.NewHandler(db, hub, "web")
+	srv := newServer(":"+port, app.NewHandler(db, hub, "web"))
 
 	log.Printf("listening on http://localhost:%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, handler))
+	return srv.ListenAndServe()
+}
+
+// newServer builds the HTTP server, so its settings can be tested without
+// opening a port.
+func newServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{Addr: addr, Handler: handler}
 }
