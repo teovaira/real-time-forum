@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"real-time-forum/internal/app"
 	"real-time-forum/internal/chat"
@@ -60,8 +61,13 @@ func run() error {
 	return srv.ListenAndServe()
 }
 
+// readHeaderTimeout bounds how long a client may take to send its request
+// headers. It is the only server timeout: a read or write timeout would also
+// limit request bodies and responses, which nothing here needs.
+const readHeaderTimeout = 5 * time.Second
+
 // newServer builds the HTTP server, so its settings can be tested without
 // opening a port.
 func newServer(addr string, handler http.Handler) *http.Server {
-	return &http.Server{Addr: addr, Handler: handler}
+	return &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: readHeaderTimeout}
 }
