@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+)
 
 func TestLookupEnv(t *testing.T) {
 	t.Run("returns the fallback when the variable is unset", func(t *testing.T) {
@@ -26,4 +29,16 @@ func TestLookupEnv(t *testing.T) {
 			t.Errorf("lookupEnv() = %q, want %q", got, "8080")
 		}
 	})
+}
+
+// Without a header timeout, a client that sends its headers one byte at a time
+// holds a connection open for as long as it likes.
+func TestNewServerSetsReadHeaderTimeout(t *testing.T) {
+	t.Parallel()
+
+	srv := newServer(":0", http.NotFoundHandler())
+
+	if srv.ReadHeaderTimeout <= 0 {
+		t.Errorf("ReadHeaderTimeout = %v, want a positive duration", srv.ReadHeaderTimeout)
+	}
 }
