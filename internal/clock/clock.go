@@ -5,7 +5,7 @@ import "time"
 // NowString returns the current time in the stored format, so callers never
 // format time.Now() themselves and drift from each other.
 func NowString() string {
-	return ""
+	return Format(time.Now())
 }
 
 // Format renders t as an RFC3339 UTC string. Converting to UTC matters because
