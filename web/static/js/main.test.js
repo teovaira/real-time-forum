@@ -1,0 +1,39 @@
+import { describe, it, expect, vi } from 'vitest';
+import { ROUTES } from './core/constants.js';
+import { registerRoute } from './core/router.js';
+import { render as renderLogin } from './views/loginView.js';
+import './main.js';
+
+vi.mock('./core/router.js', () => ({
+  registerRoute: vi.fn(),
+}));
+
+vi.mock('./views/loginView.js', () => ({
+  render: vi.fn(),
+}));
+
+vi.mock('./views/registerView.js', () => ({
+  render: vi.fn(),
+}));
+
+vi.mock('./views/feedView.js', () => ({
+  render: vi.fn(),
+}));
+
+vi.mock('./views/postDetailView.js', () => ({
+  render: vi.fn(),
+}));
+
+vi.mock('./views/newPostView.js', () => ({
+  render: vi.fn(),
+}));
+
+describe('Route registration', () => {
+  it('registers the login route as public', () => {
+    expect(registerRoute).toHaveBeenCalledWith(
+      ROUTES.LOGIN,
+      renderLogin,
+      { public: true }
+    );
+  });
+});
