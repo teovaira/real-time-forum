@@ -1,3 +1,7 @@
+/**
+ * @file Tests route registration and public access configuration.
+ * @module main.test
+ */
 import { describe, it, expect, vi } from 'vitest';
 import { ROUTES } from './core/constants.js';
 import { registerRoute } from './core/router.js';
