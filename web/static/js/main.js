@@ -7,3 +7,4 @@ import {render as renderPostDetail} from './views/postDetailView.js';
 import {render as renderNewPost} from './views/newPostView.js';
 
 registerRoute(ROUTES.LOGIN, renderLogin, { public: true });
+registerRoute(ROUTES.REGISTER, renderRegister, { public: true });
