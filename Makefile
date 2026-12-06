@@ -106,7 +106,7 @@ vet:
 ## lint: check Go and JavaScript formatting and static analysis
 lint: fmt-check vet
 	npx --no eslint .
-	npx --no prettier --check web package.json package-lock.json vitest.config.js eslint.config.js .prettierrc
+	npx --no -- prettier --check web package.json package-lock.json vitest.config.js eslint.config.js .prettierrc
 
 ## check: run all lint checks and test suites
 check: lint test
