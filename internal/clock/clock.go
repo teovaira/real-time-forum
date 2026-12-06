@@ -15,7 +15,7 @@ func NowString() string {
 // stored timestamps are compared as text, which only sorts correctly when they
 // all share one zone.
 func Format(t time.Time) string {
-	return ""
+	return t.UTC().Format(time.RFC3339)
 }
 
 // Parse reads a stored timestamp back into a time.Time, so the format is
