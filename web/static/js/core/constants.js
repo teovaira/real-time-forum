@@ -29,3 +29,7 @@ export const WS_EVENTS = {
     PRESENCE_UPDATE: 'presence.update',
     ERROR: 'error',
 };
+
+export const LIMITS ={
+
+};

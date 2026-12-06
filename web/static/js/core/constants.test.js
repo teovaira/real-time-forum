@@ -1,5 +1,5 @@
 import {test, expect} from 'vitest';
-import {ROUTES, API, WS_EVENTS} from './constants.js';
+import {ROUTES, API, WS_EVENTS, LIMITS} from './constants.js';
 
 test('contains the expected application routes', () => {
 
@@ -52,3 +52,13 @@ test ('contains the expected ws events', () => {
         });
 });
 
+test ('contains the expect page limits', () => {
+    expect(LIMITS).toEqual({
+        FEED_PAGE_SIZE: 20,
+        MESSAGES_PAGE_SIZE: 10,
+        SCROLL_THROTTLE_MS: 250,
+        SCROLL_LOAD_THRESHOLD_PX: 80,
+        RECONNECT_MIN_MS: 1000,
+        RECONNECT_MAX_MS: 30000,
+    });
+});
