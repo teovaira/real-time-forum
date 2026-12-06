@@ -16,6 +16,7 @@ test("browser JavaScript contains no bare imports", () => {
   const jsFiles = files.filter(
     (name) => name.endsWith(".js") && !name.endsWith(".test.js"),
   );
+  expect(jsFiles.length).toBeGreaterThan(0);
   for (const name of jsFiles) {
     const filePath = new URL(name, file);
     const jsStr = readFileSync(filePath, "utf-8");
