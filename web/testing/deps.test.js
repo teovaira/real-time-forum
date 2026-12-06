@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { test, expect } from "vitest";
 test("package.json is private, uses ES modules, and has no runtime dependencies", () => {
   const file = new URL("../../package.json", import.meta.url);
@@ -11,6 +11,7 @@ test("package.json is private, uses ES modules, and has no runtime dependencies"
 });
 test("browser JavaScript contains no bare imports", () => {
   const file = new URL("../static/js/", import.meta.url);
+  expect(existsSync(file)).toBe(true);
   const files = readdirSync(file, { recursive: true });
   const jsFiles = files.filter(
     (name) => name.endsWith(".js") && !name.endsWith(".test.js"),
@@ -18,7 +19,7 @@ test("browser JavaScript contains no bare imports", () => {
   for (const name of jsFiles) {
     const filePath = new URL(name, file);
     const jsStr = readFileSync(filePath, "utf-8");
-    const patternEnd = /\b(from|import)\b\s*\(?\s*["'][^.\/]/;
+    const patternEnd = /\b(from|import)\b\s*\(?\s*["'][^./]/;
     expect(patternEnd.test(jsStr), `Unexpected bare import in ${name}`).toBe(
       false,
     );
