@@ -24,5 +24,8 @@ export const API = {
 };
 
 export const WS_EVENTS = {
-
+    MESSAGE_SEND: 'message.send',
+    MESSAGE_NEW: 'message.new',
+    PRESENCE_UPDATE: 'presence.update',
+    ERROR: 'error',
 };
