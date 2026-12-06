@@ -19,3 +19,45 @@
  * @property {string} email
  * @property {string} password
  */
+
+/**
+ * @typedef {Object} Category
+ * @property {number} id
+ * @property {string} name
+ * @property {'demographic' | 'genre' | 'theme' | 'discussion'} kind
+ */
+
+/**
+ * @typedef {Object} Post
+ * @property {number} id
+ * @property {number} userId
+ * @property {string} author
+ * @property {string} title
+ * @property {string} body
+ * @property {string} createdAt
+ * @property {Category[]} categories
+ * @property {number} likes
+ * @property {number} dislikes
+ * @property {number} commentCount
+ * @property {1 | -1 | 0} myReaction
+ */
+
+/**
+ * @typedef {Object} Comment
+ * @property {number} id
+ * @property {number} postId
+ * @property {number} userId
+ * @property {string} author
+ * @property {string} body
+ * @property {string} createdAt
+ * @property {number} likes
+ * @property {number} dislikes
+ * @property {1 | -1 | 0} myReaction
+ */
+
+/**
+ * @typedef {Object} ReactionState
+ * @property {number} likes
+ * @property {number} dislikes
+ * @property {1 | -1 | 0} myReaction
+ */
