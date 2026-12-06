@@ -1,5 +1,5 @@
 import {test, expect} from 'vitest';
-import {ROUTES, API} from './constants.js';
+import {ROUTES, API, WS_EVENTS} from './constants.js';
 
 test('contains the expected application routes', () => {
 
@@ -43,5 +43,12 @@ test ('return the messages api path with a before', () => {
         expect(API.messages(15, 80)).toBe('/api/messages/15?before=80');
 });
 
-
+test ('contains the expected ws events', () => {
+        expect(WS_EVENTS).toEqual({
+            MESSAGE_SEND: 'message.send',
+            MESSAGE_NEW: 'message.new',
+            PRESENCE_UPDATE: 'presence.update',
+            ERROR: 'error',
+        });
+});
 

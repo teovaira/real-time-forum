@@ -22,3 +22,7 @@ export const API = {
         return `${path}?before=${before}`;
     },
 };
+
+export const WS_EVENTS = {
+
+};
