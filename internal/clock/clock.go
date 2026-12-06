@@ -1,9 +1,6 @@
 package clock
 
-import (
-	"errors"
-	"time"
-)
+import "time"
 
 // NowString returns the current time in the stored format, so callers never
 // format time.Now() themselves and drift from each other.
@@ -21,5 +18,9 @@ func Format(t time.Time) string {
 // Parse reads a stored timestamp back into a time.Time, so the format is
 // defined in this package alone.
 func Parse(s string) (time.Time, error) {
-	return time.Time{}, errors.New("not implemented")
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return t.UTC(), nil
 }
