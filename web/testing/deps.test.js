@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync, readdirSync } from "node:fs";
 import { test, expect } from "vitest";
 test("package.json is private, uses ES modules, and has no runtime dependencies", () => {
