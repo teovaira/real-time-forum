@@ -3,6 +3,7 @@ import { ROUTES } from './core/constants.js';
 import { registerRoute } from './core/router.js';
 import { render as renderLogin } from './views/loginView.js';
 import './main.js';
+import { render as renderRegister } from './views/registerView.js';
 
 vi.mock('./core/router.js', () => ({
   registerRoute: vi.fn(),
@@ -36,4 +37,12 @@ describe('Route registration', () => {
       { public: true }
     );
   });
+
+  it('registers the registration route as public', () => {
+  expect(registerRoute).toHaveBeenCalledWith(
+    ROUTES.REGISTER,
+    renderRegister,
+    { public: true }
+    );
+ });
 });
