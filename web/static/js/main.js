@@ -9,3 +9,4 @@ import { render as renderNewPost } from './views/newPostView.js';
 registerRoute(ROUTES.LOGIN, renderLogin, { public: true });
 registerRoute(ROUTES.REGISTER, renderRegister, { public: true });
 registerRoute(ROUTES.FEED, renderFeed, { public: false });
+registerRoute(ROUTES.NEW_POST, renderNewPost, { public: false });
