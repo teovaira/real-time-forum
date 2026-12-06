@@ -3,7 +3,9 @@
  * @module testing/fixtures
  */
 
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 /**
  * Loads and parses a golden JSON contract.
@@ -13,10 +15,9 @@ import { readFileSync } from "node:fs";
  * @throws {SyntaxError} If the contract contains invalid JSON.
  */
 export function loadContract(name) {
-  const file = new URL(
-    `../../testdata/contracts/${name}.json`,
-    import.meta.url,
-  );
+  const path = fileURLToPath(import.meta.url);
+  const directory = dirname(path);
+  const file = join(directory, "../../testdata/contracts", `${name}.json`);
   const jsonStr = readFileSync(file, "utf-8");
   const jsonObj = JSON.parse(jsonStr);
   return jsonObj;
