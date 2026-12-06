@@ -12,5 +12,13 @@ export const API = {
     post: (id) => `/api/posts/${id}`,
     comments: (postId) => `/api/posts/${postId}/comments`,
     markRead: (userId) => `/api/messages/${userId}/read`,
-    messages: (userId, before) => ''
+    messages: (userId, before) => {
+        const path = `/api/messages/${userId}`;
+
+        if (before === undefined) {
+            return path;
+        }
+
+        return `${path}?before=${before}`;
+    },
 };
