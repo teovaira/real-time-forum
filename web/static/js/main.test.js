@@ -6,6 +6,7 @@ import './main.js';
 import { render as renderRegister } from './views/registerView.js';
 import { render as renderFeed } from './views/feedView.js';
 import { render as renderNewPost } from './views/newPostView.js';
+import { render as renderPostDetail } from './views/postDetailView.js';
 
 vi.mock('./core/router.js', () => ({
   registerRoute: vi.fn(),
@@ -63,4 +64,12 @@ describe('Route registration', () => {
         { public: false }
      );
   });
+
+  it('registers the post detail route as protected', () => {
+  expect(registerRoute).toHaveBeenCalledWith(
+    ROUTES.POST,
+    renderPostDetail,
+    { public: false }
+  );
+ });
 });
