@@ -88,3 +88,11 @@
  * @property {'message.send' | 'message.new' | 'presence.update' | 'error'} type
  * @property {Object} data
  */
+
+/**
+ * @typedef {Object} Error
+ * @property {Object} error
+ * @property {'bad_request' | 'validation_failed' | 'unauthorized' | 'invalid_credentials' | 'forbidden' | 'not_found' | 'conflict' | 'internal_error'} error.code
+ * @property {string} error.message
+ * @property {Object.<string, string>} [error.fields]
+ */
