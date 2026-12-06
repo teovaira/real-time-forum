@@ -1,3 +1,8 @@
+/**
+ * Global design tokens and default page background.
+ * Defines the shared color palette, typography, spacing, radii,
+ * shadows, transitions, layout dimensions, and stacking order.
+ */
 :root {
   /* ── Colors ── */
   --color-bg-base:        #080810;
