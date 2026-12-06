@@ -9,7 +9,7 @@ export const ROUTES = {
 export const API = {
     me: () => '/api/me',
     users: () => '/api/users',
-    post: (id) => '',
-    comments: (postid) => '',
-    markRead: (userid) => '',
+    post: (id) => `/api/posts/${id}`,
+    comments: (postId) => `/api/posts/${postId}/comments`,
+    markRead: (userId) => `/api/messages/${userId}/read`,
 };
