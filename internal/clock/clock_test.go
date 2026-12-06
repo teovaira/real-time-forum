@@ -59,6 +59,30 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseRejectsMalformedInput(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		in   string
+	}{
+		{name: "empty", in: ""},
+		{name: "not a time", in: "yesterday"},
+		{name: "date without a zone", in: "2026-12-06T10:30:15"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := Parse(tt.in)
+			if err == nil {
+				t.Errorf("Parse(%q) = %v, want an error", tt.in, got)
+			}
+		})
+	}
+}
+
 func TestFormat(t *testing.T) {
 	t.Parallel()
 
