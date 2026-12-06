@@ -6,7 +6,7 @@ export const ROUTES = {
         NEW_POST: '#/post/new',
 };
 
-export const API ={
-    me: () => '',
-    users: () => '',
+export const API = {
+    me: () => '/api/me',
+    users: () => '/api/users',
 };
