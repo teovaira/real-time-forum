@@ -4,6 +4,7 @@ import { registerRoute } from './core/router.js';
 import { render as renderLogin } from './views/loginView.js';
 import './main.js';
 import { render as renderRegister } from './views/registerView.js';
+import { render as renderFeed } from './views/feedView.js';
 
 vi.mock('./core/router.js', () => ({
   registerRoute: vi.fn(),
@@ -45,4 +46,12 @@ describe('Route registration', () => {
     { public: true }
     );
  });
+
+ it('registers the feed route as protected', () => {
+  expect(registerRoute).toHaveBeenCalledWith(
+    ROUTES.FEED,
+    renderFeed,
+    { public: false }
+     );
+  });
 });
