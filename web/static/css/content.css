@@ -616,6 +616,7 @@
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .post__bottom {
@@ -710,6 +711,7 @@ is removed only from the detailed post.
   overflow-wrap: anywhere;
   -webkit-box-orient: initial;
   -webkit-line-clamp: initial;
+  line-clamp: none;
 }
 
 .post--detail .post__title {
