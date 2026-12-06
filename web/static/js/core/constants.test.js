@@ -34,3 +34,14 @@ test ('return the markread api path', () => {
         expect(API.markRead(15)).toBe('/api/messages/15/read');
         expect(API.markRead(32)).toBe('/api/messages/32/read');
     });
+
+test ('return the messages api path without a before', () => {
+        expect(API.messages(15)).toBe('/api/messages/15');
+});
+
+test ('return the messages api path with a before', () => {
+        expect(API.messages(15, 80)).toBe('/api/messages/15?before=80');
+});
+
+
+

@@ -12,4 +12,5 @@ export const API = {
     post: (id) => `/api/posts/${id}`,
     comments: (postId) => `/api/posts/${postId}/comments`,
     markRead: (userId) => `/api/messages/${userId}/read`,
+    messages: (userId, before) => ''
 };
