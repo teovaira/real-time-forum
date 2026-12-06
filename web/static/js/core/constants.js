@@ -5,3 +5,8 @@ export const ROUTES = {
         POST: '#/post/:id',
         NEW_POST: '#/post/new',
 };
+
+export const API ={
+    me: () => '',
+    users: () => '',
+};
