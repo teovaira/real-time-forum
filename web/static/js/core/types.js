@@ -61,3 +61,30 @@
  * @property {number} dislikes
  * @property {1 | -1 | 0} myReaction
  */
+
+/**
+ * @typedef {Object} ChatUser
+ * @property {number} id
+ * @property {string} nickname
+ * @property {boolean} online
+ * @property {string | null} lastMessageAt
+ * @property {number | null} lastMessageId
+ * @property {number} unreadCount
+ */
+
+/**
+ * @typedef {Object} Message
+ * @property {number} id
+ * @property {number} senderId
+ * @property {string} senderNickname
+ * @property {number} receiverId
+ * @property {string} body
+ * @property {string | null} imageUrl
+ * @property {string} createdAt
+ */
+
+/**
+ * @typedef {Object} WsFrame
+ * @property {'message.send' | 'message.new' | 'presence.update' | 'error'} type
+ * @property {Object} data
+ */
