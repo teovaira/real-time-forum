@@ -1,9 +1,30 @@
 package clock
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestNowString(t *testing.T) {
+	t.Parallel()
+
+	before := time.Now().Truncate(time.Second)
+	got := NowString()
+	after := time.Now()
+
+	if !strings.HasSuffix(got, "Z") {
+		t.Errorf("NowString() = %q, want a UTC time ending in Z", got)
+	}
+
+	parsed, err := Parse(got)
+	if err != nil {
+		t.Fatalf("NowString() = %q is not a stored timestamp: %v", got, err)
+	}
+	if parsed.Before(before) || parsed.After(after) {
+		t.Errorf("NowString() = %v, want a time between %v and %v", parsed, before, after)
+	}
+}
 
 func TestParse(t *testing.T) {
 	t.Parallel()
