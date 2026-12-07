@@ -59,6 +59,10 @@ export const API = {
     },
 
     react: (target, id, value) => {
+    if (target !== 'post' && target !== 'comment') {
+        throw new Error('Invalid reaction target');
+    }
+
     const resource = target === 'post' ? 'posts' : 'comments';
     const action = value === 1 ? 'like' : 'dislike';
 
