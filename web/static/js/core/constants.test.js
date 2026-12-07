@@ -20,6 +20,10 @@ test('contains the expected application routes', () => {
         expect(API.users()).toBe('/api/users')
     });
 
+test('returns the posts api path without query parameters', () => {
+    expect(API.posts()).toBe('/api/posts');
+    });
+
  test ('returns the post api path', () => {
         expect(API.post(15)).toBe('/api/posts/15');
         expect(API.post(32)).toBe('/api/posts/32');
