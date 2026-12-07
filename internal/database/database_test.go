@@ -20,6 +20,22 @@ func openTemp(t *testing.T) *sql.DB {
 	return db
 }
 
+func TestConnectWaitsForALockedDatabase(t *testing.T) {
+	t.Parallel()
+
+	const wantMillis = 5000
+
+	db := openTemp(t)
+
+	var millis int
+	if err := db.QueryRow("PRAGMA busy_timeout").Scan(&millis); err != nil {
+		t.Fatalf("reading busy_timeout: %v", err)
+	}
+	if millis != wantMillis {
+		t.Errorf("PRAGMA busy_timeout = %d, want %d", millis, wantMillis)
+	}
+}
+
 func TestConnectUsesWriteAheadLogging(t *testing.T) {
 	t.Parallel()
 
