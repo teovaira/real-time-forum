@@ -127,6 +127,13 @@ test('rejects invalid messages user ids', () => {
     }
 });
 
+test('returns the expected reaction api paths', () => {
+    expect(API.react('post', 15, 1)).toBe('/api/posts/15/like');
+    expect(API.react('post', 15, -1)).toBe('/api/posts/15/dislike');
+    expect(API.react('comment', 15, 1)).toBe('/api/comments/15/like');
+    expect(API.react('comment', 15, -1)).toBe('/api/comments/15/dislike');
+});
+
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
             MESSAGE_SEND: 'message.send',
