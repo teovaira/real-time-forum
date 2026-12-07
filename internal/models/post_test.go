@@ -23,7 +23,7 @@ func TestPostGolden(t *testing.T) {
 		Likes:        5,
 		Dislikes:     2,
 		CommentCount: 3,
-		MyReaction:   1,
+		MyReaction:   models.Like,
 	}
 	testutil.AssertGolden(t, "post", post)
 }

@@ -21,7 +21,7 @@ func TestCommentGolden(t *testing.T) {
 		CreatedAt:  createdAt,
 		Likes:      2,
 		Dislikes:   0,
-		MyReaction: 0,
+		MyReaction: models.NoReaction,
 	}
 	testutil.AssertGolden(t, "comment", comment)
 }
