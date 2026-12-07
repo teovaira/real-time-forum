@@ -58,7 +58,12 @@ export const API = {
     return `${path}?before=${before}`;
     },
 
-    react: () => {},
+    react: (target, id, value) => {
+    const resource = target === 'post' ? 'posts' : 'comments';
+    const action = value === 1 ? 'like' : 'dislike';
+
+    return `/api/${resource}/${id}/${action}`;
+    },
 };
 
 export const WS_EVENTS = {
