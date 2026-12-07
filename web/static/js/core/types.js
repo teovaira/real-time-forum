@@ -1,4 +1,8 @@
 /**
+ * @file Defines shared data types for API responses, authentication, content, chat, and application state.
+ * @module core/types
+ */
+/**
  * @typedef {Object} SelfUser
  * @property {number} id
  * @property {string} nickname
