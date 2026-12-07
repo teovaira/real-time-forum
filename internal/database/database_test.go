@@ -198,6 +198,50 @@ func TestSchemaTreatsNicknameAndEmailAsCaseInsensitive(t *testing.T) {
 	}
 }
 
+func TestSchemaRejectsMessageToOneself(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		sender   int
+		receiver int
+		wantErr  bool
+	}{
+		{name: "to oneself", sender: 1, receiver: 1, wantErr: true},
+		{name: "to another user", sender: 1, receiver: 2},
+		{name: "in the other direction", sender: 2, receiver: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+			_, err := db.Exec(
+				`INSERT INTO users (id, nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+				 VALUES (1, 'teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z'),
+				        (2, 'eleana', 'eleana@test.dev', 'hash', 'Eleana', 'G', 30, 'female', '2026-12-06T10:30:15Z')`,
+			)
+			if err != nil {
+				t.Fatalf("inserting the users: %v", err)
+			}
+
+			_, err = db.Exec(
+				"INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (?, ?, 'hi', '2026-12-06T10:30:15Z')",
+				tt.sender, tt.receiver,
+			)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("message %d -> %d: error = %v, want a CHECK failure", tt.sender, tt.receiver, err)
+				}
+			} else if err != nil {
+				t.Errorf("message %d -> %d: error = %v, want none", tt.sender, tt.receiver, err)
+			}
+		})
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
