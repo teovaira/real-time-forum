@@ -24,6 +24,10 @@ test('returns the posts api path without query parameters', () => {
     expect(API.posts()).toBe('/api/posts');
     });
 
+test('returns the posts api path with a category parameter', () => {
+    expect(API.posts({ category: 5 })).toBe('/api/posts?category=5');
+    });
+
  test ('returns the post api path', () => {
         expect(API.post(15)).toBe('/api/posts/15');
         expect(API.post(32)).toBe('/api/posts/32');
