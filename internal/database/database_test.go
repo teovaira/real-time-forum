@@ -242,6 +242,42 @@ func TestSchemaRejectsMessageToOneself(t *testing.T) {
 	}
 }
 
+func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	db := newDB(t)
+
+	_, err := db.Exec(
+		`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+		 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z')`,
+	)
+	if err != nil {
+		t.Fatalf("inserting a user: %v", err)
+	}
+
+	count := func(query string) int {
+		t.Helper()
+
+		var n int
+		if err := db.QueryRow(query).Scan(&n); err != nil {
+			t.Fatalf("%s: %v", query, err)
+		}
+		return n
+	}
+	categoriesBefore := count("SELECT COUNT(*) FROM categories")
+
+	if err := Init(db); err != nil {
+		t.Fatalf("second Init() error = %v", err)
+	}
+
+	if got := count("SELECT COUNT(*) FROM users"); got != 1 {
+		t.Errorf("users after a second Init() = %d, want the 1 inserted before", got)
+	}
+	if got := count("SELECT COUNT(*) FROM categories"); got != categoriesBefore {
+		t.Errorf("categories after a second Init() = %d, want %d", got, categoriesBefore)
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
