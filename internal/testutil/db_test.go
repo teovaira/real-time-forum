@@ -1,6 +1,22 @@
 package testutil
 
-import "testing"
+import (
+	"database/sql"
+	"testing"
+)
+
+func TestNewTestDBClosesTheDatabaseWhenTheTestEnds(t *testing.T) {
+	t.Parallel()
+
+	var db *sql.DB
+	t.Run("creates the database", func(t *testing.T) {
+		db = NewTestDB(t)
+	})
+
+	if err := db.Ping(); err == nil {
+		t.Error("database still open after the test that created it ended")
+	}
+}
 
 func TestNewTestDBAppliesTheSchema(t *testing.T) {
 	t.Parallel()
