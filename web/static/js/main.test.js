@@ -38,42 +38,22 @@ vi.mock('./views/newPostView.js', () => ({
 
 describe('Route registration', () => {
   it('registers the login route as public', () => {
-    expect(registerRoute).toHaveBeenCalledWith(
-      ROUTES.LOGIN,
-      renderLogin,
-      { public: true }
-    );
+    expect(registerRoute).toHaveBeenCalledWith(ROUTES.LOGIN, renderLogin, { public: true });
   });
 
   it('registers the registration route as public', () => {
-  expect(registerRoute).toHaveBeenCalledWith(
-    ROUTES.REGISTER,
-    renderRegister,
-    { public: true }
-    );
- });
-
- it('registers the feed route as protected', () => {
-  expect(registerRoute).toHaveBeenCalledWith(
-    ROUTES.FEED,
-    renderFeed,
-    { public: false }
-     );
+    expect(registerRoute).toHaveBeenCalledWith(ROUTES.REGISTER, renderRegister, { public: true });
   });
 
-    it('registers the new post route as protected', () => {
-     expect(registerRoute).toHaveBeenCalledWith(
-     ROUTES.NEW_POST,
-     renderNewPost,
-        { public: false }
-     );
+  it('registers the feed route as protected', () => {
+    expect(registerRoute).toHaveBeenCalledWith(ROUTES.FEED, renderFeed, { public: false });
+  });
+
+  it('registers the new post route as protected', () => {
+    expect(registerRoute).toHaveBeenCalledWith(ROUTES.NEW_POST, renderNewPost, { public: false });
   });
 
   it('registers the post detail route as protected', () => {
-  expect(registerRoute).toHaveBeenCalledWith(
-    ROUTES.POST,
-    renderPostDetail,
-    { public: false }
-  );
- });
+    expect(registerRoute).toHaveBeenCalledWith(ROUTES.POST, renderPostDetail, { public: false });
+  });
 });
