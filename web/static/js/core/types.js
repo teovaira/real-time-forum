@@ -107,3 +107,12 @@
  * @property {boolean} hasMore
  * @property {boolean} loading
  */
+
+/**
+ * @typedef {Object} StoreState
+ * @property {SelfUser | null} currentUser
+ * @property {ChatUser[]} chatUsers
+ * @property {number | null} activeChatUserId
+ * @property {Object.<number, ConversationState>} conversations
+ * @property {'connecting' | 'open' | 'reconnecting' | 'ended'} wsStatus
+ */
