@@ -119,6 +119,45 @@ func TestSchemaAcceptsOnlyAgesFromThirteenToOneHundredTwenty(t *testing.T) {
 	}
 }
 
+func TestSchemaAcceptsOnlyTheThreeGenders(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		gender  string
+		wantErr bool
+	}{
+		{name: "male", gender: "male"},
+		{name: "female", gender: "female"},
+		{name: "other", gender: "other"},
+		{name: "unknown value", gender: "robot", wantErr: true},
+		{name: "wrong case", gender: "Male", wantErr: true},
+		{name: "empty", gender: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+
+			_, err := db.Exec(
+				`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+				 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, ?, '2026-12-06T10:30:15Z')`,
+				tt.gender,
+			)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("gender %q: error = %v, want a CHECK failure", tt.gender, err)
+				}
+			} else if err != nil {
+				t.Errorf("gender %q: error = %v, want none", tt.gender, err)
+			}
+		})
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
