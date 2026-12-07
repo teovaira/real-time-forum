@@ -42,7 +42,10 @@ export const API = {
     validateId(postId);
     return `/api/posts/${postId}/comments`;
     },
-    markRead: (userId) => `/api/messages/${userId}/read`,
+   markRead: (userId) => {
+    validateId(userId);
+    return `/api/messages/${userId}/read`;
+    },
     messages: (userId, before) => {
     const path = `/api/messages/${userId}`;
 
