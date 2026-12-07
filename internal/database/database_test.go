@@ -20,6 +20,20 @@ func openTemp(t *testing.T) *sql.DB {
 	return db
 }
 
+func TestConnectUsesWriteAheadLogging(t *testing.T) {
+	t.Parallel()
+
+	db := openTemp(t)
+
+	var mode string
+	if err := db.QueryRow("PRAGMA journal_mode").Scan(&mode); err != nil {
+		t.Fatalf("reading journal_mode: %v", err)
+	}
+	if mode != "wal" {
+		t.Errorf("PRAGMA journal_mode = %q, want %q", mode, "wal")
+	}
+}
+
 func TestConnectEnablesForeignKeys(t *testing.T) {
 	t.Parallel()
 
