@@ -65,6 +65,10 @@ export const API = {
 
     validateId(id);
 
+    if (value !== 1 && value !== -1) {
+        throw new Error('Invalid reaction value');
+    }
+
     const resource = target === 'post' ? 'posts' : 'comments';
     const action = value === 1 ? 'like' : 'dislike';
 
