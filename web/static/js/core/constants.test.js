@@ -101,6 +101,13 @@ test ('return the markread api path', () => {
         expect(API.markRead(32)).toBe('/api/messages/32/read');
   });
 
+test('rejects invalid markRead user ids', () => {
+    const invalidIds = [0, -1, 1.5, '15', null, undefined];
+
+    for (const id of invalidIds) {
+        expect(() => API.markRead(id)).toThrow();
+    }
+ });
 test('returns the messages api path without a before parameter', () => {
     expect(API.messages(15)).toBe('/api/messages/15');
     expect(API.messages(15, undefined)).toBe('/api/messages/15');
