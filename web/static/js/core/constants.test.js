@@ -28,6 +28,24 @@ test('returns the posts api path with a category parameter', () => {
     expect(API.posts({ category: 5 })).toBe('/api/posts?category=5');
     });
 
+test('omits null and undefined posts query parameters', () => {
+     expect(
+        API.posts({
+            category: null,
+            filter: undefined,
+            limit: 20,
+            offset: null,
+        })
+     ).toBe('/api/posts?limit=20');
+
+     expect(
+        API.posts({
+            category: null,
+            filter: undefined,
+        })
+     ).toBe('/api/posts');
+    });
+
 test('returns the posts api path with query parameters in fixed order', () => {
     expect(
         API.posts({
@@ -38,13 +56,13 @@ test('returns the posts api path with query parameters in fixed order', () => {
         })
         ).toBe('/api/posts?category=5&filter=mine&limit=20&offset=10');
     });
-    
- test ('returns the post api path', () => {
+
+test ('returns the post api path', () => {
         expect(API.post(15)).toBe('/api/posts/15');
         expect(API.post(32)).toBe('/api/posts/32');
     }); 
 
- test ('return the comments api path', () => {
+test ('return the comments api path', () => {
         expect(API.comments(15)).toBe('/api/posts/15/comments');
         expect(API.comments(32)).toBe('/api/posts/32/comments');
     });
