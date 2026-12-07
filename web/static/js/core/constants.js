@@ -42,11 +42,13 @@ export const API = {
     validateId(postId);
     return `/api/posts/${postId}/comments`;
     },
-   markRead: (userId) => {
+    markRead: (userId) => {
     validateId(userId);
     return `/api/messages/${userId}/read`;
     },
     messages: (userId, before) => {
+    validateId(userId);
+
     const path = `/api/messages/${userId}`;
 
     if (before === undefined || before === null) {
@@ -54,7 +56,7 @@ export const API = {
     }
 
     return `${path}?before=${before}`;
-},
+    },
 };
 
 export const WS_EVENTS = {
