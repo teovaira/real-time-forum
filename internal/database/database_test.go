@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -66,6 +67,31 @@ func TestConnectUsesWriteAheadLogging(t *testing.T) {
 	}
 	if mode != "wal" {
 		t.Errorf("PRAGMA journal_mode = %q, want %q", mode, "wal")
+	}
+}
+
+// newDB returns a connected database with the schema applied.
+func newDB(t *testing.T) *sql.DB {
+	t.Helper()
+
+	db := openTemp(t)
+	if err := Init(db); err != nil {
+		t.Fatalf("Init() error = %v", err)
+	}
+
+	return db
+}
+
+func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
+	t.Parallel()
+
+	db := newDB(t)
+
+	_, err := db.Exec(
+		"INSERT INTO posts (user_id, title, body, created_at) VALUES (999, 't', 'b', '2026-12-06T10:30:15Z')",
+	)
+	if err == nil || !strings.Contains(err.Error(), "FOREIGN KEY constraint failed") {
+		t.Errorf("insert with unknown user_id: error = %v, want a foreign key failure", err)
 	}
 }
 
