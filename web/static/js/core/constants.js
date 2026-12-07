@@ -12,9 +12,12 @@ export const API = {
     posts: (query = {}) => {
     const path = '/api/posts';
     const params = new URLSearchParams();
+    const keys = ['category', 'filter', 'limit', 'offset'];
 
-    if (query.category !== undefined) {
-        params.append('category', query.category);
+    for (const key of keys) {
+        if (query[key] !== undefined) {
+            params.append(key, query[key]);
+        }
     }
 
     const queryString = params.toString();
