@@ -10,7 +10,7 @@ export const ROUTES = {
         FEED: '#/',
         POST: '#/post/:id',
         NEW_POST: '#/post/new',
-};      ``
+};      
 
 export const API = {
     me: () => '/api/me',
@@ -57,6 +57,8 @@ export const API = {
 
     return `${path}?before=${before}`;
     },
+
+    react: () => {},
 };
 
 export const WS_EVENTS = {
