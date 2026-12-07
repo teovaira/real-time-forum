@@ -142,6 +142,15 @@ test('rejects invalid reaction targets', () => {
     }
 });
 
+test('rejects invalid reaction ids', () => {
+    const invalidIds = [0, -1, 1.5, '15', null, undefined];
+
+    for (const id of invalidIds) {
+        expect(() => API.react('post', id, 1)).toThrow();
+        expect(() => API.react('comment', id, 1)).toThrow();
+    }
+});
+
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
             MESSAGE_SEND: 'message.send',
