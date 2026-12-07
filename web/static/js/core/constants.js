@@ -1,15 +1,21 @@
+function validateId(id) {
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new Error('ID must be a positive integer');
+    }
+}
+
 export const ROUTES = {
         LOGIN: '#/login',
         REGISTER: '#/register',
         FEED: '#/',
         POST: '#/post/:id',
         NEW_POST: '#/post/new',
-};
+};      ``
 
 export const API = {
     me: () => '/api/me',
     users: () => '/api/users',
-  posts: (query = {}) => {
+    posts: (query = {}) => {
     const path = '/api/posts';
     const params = new URLSearchParams();
     const keys = ['category', 'filter', 'limit', 'offset'];
@@ -28,7 +34,10 @@ export const API = {
 
     return `${path}?${queryString}`;
 },
-    post: (id) => `/api/posts/${id}`,
+    post: (id) => {
+    validateId(id);
+    return `/api/posts/${id}`;
+    },
     comments: (postId) => `/api/posts/${postId}/comments`,
     markRead: (userId) => `/api/messages/${userId}/read`,
     messages: (userId, before) => {
