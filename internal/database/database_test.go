@@ -82,6 +82,43 @@ func newDB(t *testing.T) *sql.DB {
 	return db
 }
 
+func TestSchemaAcceptsOnlyAgesFromThirteenToOneHundredTwenty(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		age     int
+		wantErr bool
+	}{
+		{name: "one below the minimum", age: 12, wantErr: true},
+		{name: "minimum", age: 13},
+		{name: "maximum", age: 120},
+		{name: "one above the maximum", age: 121, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+
+			_, err := db.Exec(
+				`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+				 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', ?, 'male', '2026-12-06T10:30:15Z')`,
+				tt.age,
+			)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("age %d: error = %v, want a CHECK failure", tt.age, err)
+				}
+			} else if err != nil {
+				t.Errorf("age %d: error = %v, want none", tt.age, err)
+			}
+		})
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
