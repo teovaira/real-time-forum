@@ -82,6 +82,17 @@ func newDB(t *testing.T) *sql.DB {
 	return db
 }
 
+// insertUser inserts a user with the given identifying fields and returns the
+// database's error, so a test can assert on a rejected row.
+func insertUser(db *sql.DB, nickname, email string, age int, gender string) error {
+	_, err := db.Exec(
+		`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+		 VALUES (?, ?, 'hash', 'Teo', 'V', ?, ?, '2026-12-06T10:30:15Z')`,
+		nickname, email, age, gender,
+	)
+	return err
+}
+
 func TestSchemaAcceptsOnlyAgesFromThirteenToOneHundredTwenty(t *testing.T) {
 	t.Parallel()
 
@@ -102,11 +113,7 @@ func TestSchemaAcceptsOnlyAgesFromThirteenToOneHundredTwenty(t *testing.T) {
 
 			db := newDB(t)
 
-			_, err := db.Exec(
-				`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
-				 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', ?, 'male', '2026-12-06T10:30:15Z')`,
-				tt.age,
-			)
+			err := insertUser(db, "teo", "teo@test.dev", tt.age, "male")
 
 			if tt.wantErr {
 				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
@@ -141,11 +148,7 @@ func TestSchemaAcceptsOnlyTheThreeGenders(t *testing.T) {
 
 			db := newDB(t)
 
-			_, err := db.Exec(
-				`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
-				 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, ?, '2026-12-06T10:30:15Z')`,
-				tt.gender,
-			)
+			err := insertUser(db, "teo", "teo@test.dev", 30, tt.gender)
 
 			if tt.wantErr {
 				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
@@ -172,19 +175,16 @@ func TestSchemaTreatsNicknameAndEmailAsCaseInsensitive(t *testing.T) {
 		{name: "different nickname and email", nickname: "other", email: "other@test.dev"},
 	}
 
-	const insertUser = `INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
-		VALUES (?, ?, 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z')`
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			db := newDB(t)
-			if _, err := db.Exec(insertUser, "Teo", "teo@test.dev"); err != nil {
+			if err := insertUser(db, "Teo", "teo@test.dev", 30, "male"); err != nil {
 				t.Fatalf("inserting the first user: %v", err)
 			}
 
-			_, err := db.Exec(insertUser, tt.nickname, tt.email)
+			err := insertUser(db, tt.nickname, tt.email, 30, "male")
 
 			if tt.wantFailOn != "" {
 				want := "UNIQUE constraint failed: " + tt.wantFailOn
@@ -217,16 +217,14 @@ func TestSchemaRejectsMessageToOneself(t *testing.T) {
 			t.Parallel()
 
 			db := newDB(t)
-			_, err := db.Exec(
-				`INSERT INTO users (id, nickname, email, password_hash, first_name, last_name, age, gender, created_at)
-				 VALUES (1, 'teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z'),
-				        (2, 'eleana', 'eleana@test.dev', 'hash', 'Eleana', 'G', 30, 'female', '2026-12-06T10:30:15Z')`,
-			)
-			if err != nil {
-				t.Fatalf("inserting the users: %v", err)
+			// A fresh database numbers its first two users 1 and 2.
+			for _, nickname := range []string{"teo", "eleana"} {
+				if err := insertUser(db, nickname, nickname+"@test.dev", 30, "male"); err != nil {
+					t.Fatalf("inserting user %q: %v", nickname, err)
+				}
 			}
 
-			_, err = db.Exec(
+			_, err := db.Exec(
 				"INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (?, ?, 'hi', '2026-12-06T10:30:15Z')",
 				tt.sender, tt.receiver,
 			)
@@ -247,11 +245,7 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 
 	db := newDB(t)
 
-	_, err := db.Exec(
-		`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
-		 VALUES ('teo', 'teo@test.dev', 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z')`,
-	)
-	if err != nil {
+	if err := insertUser(db, "teo", "teo@test.dev", 30, "male"); err != nil {
 		t.Fatalf("inserting a user: %v", err)
 	}
 
