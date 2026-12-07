@@ -85,13 +85,16 @@ test ('return the markread api path', () => {
         expect(API.markRead(32)).toBe('/api/messages/32/read');
     });
 
-test ('return the messages api path without a before', () => {
-        expect(API.messages(15)).toBe('/api/messages/15');
-});
+test('returns the messages api path without a before parameter', () => {
+    expect(API.messages(15)).toBe('/api/messages/15');
+    expect(API.messages(15, undefined)).toBe('/api/messages/15');
+    expect(API.messages(15, null)).toBe('/api/messages/15');
+    });
 
-test ('return the messages api path with a before', () => {
-        expect(API.messages(15, 80)).toBe('/api/messages/15?before=80');
-});
+test('returns the messages api path with a before parameter', () => {
+    expect(API.messages(15, 80)).toBe('/api/messages/15?before=80');
+    expect(API.messages(15, 0)).toBe('/api/messages/15?before=0');
+    });
 
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
