@@ -9,9 +9,22 @@ export const ROUTES = {
 export const API = {
     me: () => '/api/me',
     users: () => '/api/users',
-    posts: () => {
-        return '/api/posts';
-    },
+    posts: (query = {}) => {
+    const path = '/api/posts';
+    const params = new URLSearchParams();
+
+    if (query.category !== undefined) {
+        params.append('category', query.category);
+    }
+
+    const queryString = params.toString();
+
+    if (queryString === '') {
+        return path;
+    }
+
+    return `${path}?${queryString}`;
+},
     post: (id) => `/api/posts/${id}`,
     comments: (postId) => `/api/posts/${postId}/comments`,
     markRead: (userId) => `/api/messages/${userId}/read`,
