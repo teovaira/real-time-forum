@@ -9,13 +9,13 @@ export const ROUTES = {
 export const API = {
     me: () => '/api/me',
     users: () => '/api/users',
-    posts: (query = {}) => {
+  posts: (query = {}) => {
     const path = '/api/posts';
     const params = new URLSearchParams();
     const keys = ['category', 'filter', 'limit', 'offset'];
 
     for (const key of keys) {
-        if (query[key] !== undefined) {
+        if (query[key] !== undefined && query[key] !== null) {
             params.append(key, query[key]);
         }
     }
