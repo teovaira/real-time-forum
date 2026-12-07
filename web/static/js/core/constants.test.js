@@ -1,3 +1,7 @@
+/**
+ * @file Tests application constants, API path construction, and input validation.
+ * @module core/constants.test
+ */
 import {test, expect} from 'vitest';
 import {ROUTES, API, WS_EVENTS, LIMITS} from './constants.js';
 
