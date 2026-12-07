@@ -158,6 +158,46 @@ func TestSchemaAcceptsOnlyTheThreeGenders(t *testing.T) {
 	}
 }
 
+func TestSchemaTreatsNicknameAndEmailAsCaseInsensitive(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		nickname   string
+		email      string
+		wantFailOn string
+	}{
+		{name: "nickname differing in case", nickname: "TEO", email: "other@test.dev", wantFailOn: "users.nickname"},
+		{name: "email differing in case", nickname: "other", email: "TEO@TEST.DEV", wantFailOn: "users.email"},
+		{name: "different nickname and email", nickname: "other", email: "other@test.dev"},
+	}
+
+	const insertUser = `INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+		VALUES (?, ?, 'hash', 'Teo', 'V', 30, 'male', '2026-12-06T10:30:15Z')`
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+			if _, err := db.Exec(insertUser, "Teo", "teo@test.dev"); err != nil {
+				t.Fatalf("inserting the first user: %v", err)
+			}
+
+			_, err := db.Exec(insertUser, tt.nickname, tt.email)
+
+			if tt.wantFailOn != "" {
+				want := "UNIQUE constraint failed: " + tt.wantFailOn
+				if err == nil || !strings.Contains(err.Error(), want) {
+					t.Errorf("second user (%q, %q): error = %v, want %q", tt.nickname, tt.email, err, want)
+				}
+			} else if err != nil {
+				t.Errorf("second user (%q, %q): error = %v, want none", tt.nickname, tt.email, err)
+			}
+		})
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
