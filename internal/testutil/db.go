@@ -9,8 +9,8 @@ import (
 )
 
 // NewTestDB returns a database with the schema applied, stored in a temporary
-// file. A file, not :memory:, because every pooled connection would get its
-// own empty in-memory database.
+// file and closed when the test ends. A file, not :memory:, because every
+// pooled connection would get its own empty in-memory database.
 func NewTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 
@@ -18,6 +18,12 @@ func NewTestDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatalf("connecting the test database: %v", err)
 	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("closing the test database: %v", err)
+		}
+	})
+
 	if err := database.Init(db); err != nil {
 		t.Fatalf("applying the schema: %v", err)
 	}
