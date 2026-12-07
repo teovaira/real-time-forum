@@ -57,6 +57,19 @@ test('returns the posts api path with query parameters in fixed order', () => {
         ).toBe('/api/posts?category=5&filter=mine&limit=20&offset=10');
     });
 
+test('preserves zero and empty string posts query parameters', () => {
+    expect(API.posts({ offset: 0 })).toBe('/api/posts?offset=0');
+    expect(API.posts({ category: '' })).toBe('/api/posts?category=');
+});
+
+test('ignores unknown posts query parameters', () => {
+    expect(
+        API.posts({ category: 5, unknown: 'value' })
+    ).toBe('/api/posts?category=5');
+
+    expect(API.posts({ unknown: 'value' })).toBe('/api/posts');
+});
+
 test ('returns the post api path', () => {
         expect(API.post(15)).toBe('/api/posts/15');
         expect(API.post(32)).toBe('/api/posts/32');
