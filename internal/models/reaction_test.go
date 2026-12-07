@@ -10,7 +10,7 @@ func TestReactionStateGolden(t *testing.T) {
 	reaction := models.ReactionState{
 		Likes:      5,
 		Dislikes:   2,
-		MyReaction: 1,
+		MyReaction: models.NoReaction,
 	}
 	testutil.AssertGolden(t, "reaction-state", reaction)
 }
