@@ -10,23 +10,23 @@ test('contains the expected application routes', () => {
         POST: '#/post/:id',
         NEW_POST: '#/post/new',
     });
-});
+ });
 
  test('returns the user api path', () => {
         expect(API.me()).toBe('/api/me')
-    });
+ });
 
  test ('return the users api path', () => {
         expect(API.users()).toBe('/api/users')
-    });
+ });
 
 test('returns the posts api path without query parameters', () => {
     expect(API.posts()).toBe('/api/posts');
-    });
+ });
 
 test('returns the posts api path with a category parameter', () => {
     expect(API.posts({ category: 5 })).toBe('/api/posts?category=5');
-    });
+ });
 
 test('omits null and undefined posts query parameters', () => {
      expect(
@@ -44,7 +44,7 @@ test('omits null and undefined posts query parameters', () => {
             filter: undefined,
         })
      ).toBe('/api/posts');
-    });
+ });
 
 test('returns the posts api path with query parameters in fixed order', () => {
     expect(
@@ -55,12 +55,12 @@ test('returns the posts api path with query parameters in fixed order', () => {
             category: 5,
         })
         ).toBe('/api/posts?category=5&filter=mine&limit=20&offset=10');
-    });
+ });
 
 test('preserves zero and empty string posts query parameters', () => {
     expect(API.posts({ offset: 0 })).toBe('/api/posts?offset=0');
     expect(API.posts({ category: '' })).toBe('/api/posts?category=');
-});
+ });
 
 test('ignores unknown posts query parameters', () => {
     expect(
@@ -68,33 +68,41 @@ test('ignores unknown posts query parameters', () => {
     ).toBe('/api/posts?category=5');
 
     expect(API.posts({ unknown: 'value' })).toBe('/api/posts');
-});
+ });
 
 test ('returns the post api path', () => {
         expect(API.post(15)).toBe('/api/posts/15');
         expect(API.post(32)).toBe('/api/posts/32');
-    }); 
+ }); 
+
+test('rejects invalid post ids', () => {
+    const invalidIds = [0, -1, 1.5, '15', null, undefined];
+
+    for (const id of invalidIds) {
+        expect(() => API.post(id)).toThrow();
+    }
+ });
 
 test ('return the comments api path', () => {
         expect(API.comments(15)).toBe('/api/posts/15/comments');
         expect(API.comments(32)).toBe('/api/posts/32/comments');
-    });
+ });
 
 test ('return the markread api path', () => {
         expect(API.markRead(15)).toBe('/api/messages/15/read');
         expect(API.markRead(32)).toBe('/api/messages/32/read');
-    });
+  });
 
 test('returns the messages api path without a before parameter', () => {
     expect(API.messages(15)).toBe('/api/messages/15');
     expect(API.messages(15, undefined)).toBe('/api/messages/15');
     expect(API.messages(15, null)).toBe('/api/messages/15');
-    });
+ });
 
 test('returns the messages api path with a before parameter', () => {
     expect(API.messages(15, 80)).toBe('/api/messages/15?before=80');
     expect(API.messages(15, 0)).toBe('/api/messages/15?before=0');
-    });
+ });
 
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
@@ -103,7 +111,7 @@ test ('contains the expected ws events', () => {
             PRESENCE_UPDATE: 'presence.update',
             ERROR: 'error',
         });
-});
+ });
 
 test ('contains the expect page limits', () => {
     expect(LIMITS).toEqual({
@@ -114,4 +122,4 @@ test ('contains the expect page limits', () => {
         RECONNECT_MIN_MS: 1000,
         RECONNECT_MAX_MS: 30000,
     });
-});
+ });
