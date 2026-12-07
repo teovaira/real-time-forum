@@ -32,14 +32,14 @@ export const API = {
     comments: (postId) => `/api/posts/${postId}/comments`,
     markRead: (userId) => `/api/messages/${userId}/read`,
     messages: (userId, before) => {
-        const path = `/api/messages/${userId}`;
+    const path = `/api/messages/${userId}`;
 
-        if (before === undefined) {
-            return path;
-        }
+    if (before === undefined || before === null) {
+        return path;
+    }
 
-        return `${path}?before=${before}`;
-    },
+    return `${path}?before=${before}`;
+},
 };
 
 export const WS_EVENTS = {
