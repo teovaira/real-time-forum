@@ -7,10 +7,17 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+// connectionOptions are driver options, set in the DSN because they apply to
+// each connection of the pool and a one-off PRAGMA would reach only one:
+// foreign keys are off in SQLite unless asked for; WAL lets reads continue
+// during a write; the busy timeout (milliseconds) makes a second writer wait
+// instead of failing at once with "database is locked".
+const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"
+
 // Connect opens the SQLite database at path. Opening goes through here so that
 // every connection in the pool gets the same settings.
 func Connect(path string) (*sql.DB, error) {
-	return sql.Open("sqlite3", "file:"+path+"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000")
+	return sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
 }
 
 // Init creates the schema. It is safe to run on every start, so the server
