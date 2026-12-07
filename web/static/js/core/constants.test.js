@@ -75,6 +75,14 @@ test ('returns the post api path', () => {
         expect(API.post(32)).toBe('/api/posts/32');
  }); 
 
+test('rejects invalid comment post ids', () => {
+    const invalidIds = [0, -1, 1.5, '15', null, undefined];
+
+    for (const id of invalidIds) {
+        expect(() => API.comments(id)).toThrow();
+    }
+ });
+
 test('rejects invalid post ids', () => {
     const invalidIds = [0, -1, 1.5, '15', null, undefined];
 
