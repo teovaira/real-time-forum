@@ -134,6 +134,14 @@ test('returns the expected reaction api paths', () => {
     expect(API.react('comment', 15, -1)).toBe('/api/comments/15/dislike');
 });
 
+test('rejects invalid reaction targets', () => {
+    const invalidTargets = ['user', 'posts', '', null, undefined];
+
+    for (const target of invalidTargets) {
+        expect(() => API.react(target, 15, 1)).toThrow();
+    }
+});
+
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
             MESSAGE_SEND: 'message.send',
