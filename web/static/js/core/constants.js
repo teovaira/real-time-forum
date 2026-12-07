@@ -63,6 +63,8 @@ export const API = {
         throw new Error('Invalid reaction target');
     }
 
+    validateId(id);
+
     const resource = target === 'post' ? 'posts' : 'comments';
     const action = value === 1 ? 'like' : 'dislike';
 
