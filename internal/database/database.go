@@ -2,7 +2,7 @@ package database
 
 import (
 	"database/sql"
-	"errors"
+	_ "embed"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -20,8 +20,14 @@ func Connect(path string) (*sql.DB, error) {
 	return sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
 }
 
+// schema is embedded so the binary carries it and cannot start without it.
+//
+//go:embed schema.sql
+var schema string
+
 // Init creates the schema. It is safe to run on every start, so the server
 // needs no separate setup step.
 func Init(db *sql.DB) error {
-	return errors.New("not implemented")
+	_, err := db.Exec(schema)
+	return err
 }
