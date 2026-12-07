@@ -20,6 +20,25 @@ func openTemp(t *testing.T) *sql.DB {
 	return db
 }
 
+func TestInitCreatesTheSchema(t *testing.T) {
+	t.Parallel()
+
+	db := openTemp(t)
+
+	if err := Init(db); err != nil {
+		t.Fatalf("Init() error = %v", err)
+	}
+
+	var tables int
+	err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'").Scan(&tables)
+	if err != nil {
+		t.Fatalf("reading sqlite_master: %v", err)
+	}
+	if tables != 1 {
+		t.Errorf("users tables after Init() = %d, want 1", tables)
+	}
+}
+
 func TestConnectWaitsForALockedDatabase(t *testing.T) {
 	t.Parallel()
 
