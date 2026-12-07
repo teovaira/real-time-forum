@@ -116,3 +116,5 @@
  * @property {Object.<number, ConversationState>} conversations
  * @property {'connecting' | 'open' | 'reconnecting' | 'ended'} wsStatus
  */
+
+export {};
