@@ -151,6 +151,15 @@ test('rejects invalid reaction ids', () => {
     }
 });
 
+test('rejects invalid reaction values', () => {
+    const invalidValues = [0, 2, -2, 1.5, '1', '-1', null, undefined];
+
+    for (const value of invalidValues) {
+        expect(() => API.react('post', 15, value)).toThrow();
+        expect(() => API.react('comment', 15, value)).toThrow();
+    }
+});
+
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
             MESSAGE_SEND: 'message.send',
