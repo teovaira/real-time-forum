@@ -100,3 +100,10 @@
  * @property {string} error.message
  * @property {Object.<string, string>} [error.fields]
  */
+
+/**
+ * @typedef {Object} ConversationState
+ * @property {Message[]} messages
+ * @property {boolean} hasMore
+ * @property {boolean} loading
+ */
