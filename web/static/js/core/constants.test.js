@@ -119,6 +119,14 @@ test('returns the messages api path with a before parameter', () => {
     expect(API.messages(15, 0)).toBe('/api/messages/15?before=0');
  });
 
+test('rejects invalid messages user ids', () => {
+    const invalidIds = [0, -1, 1.5, '15', null, undefined];
+
+    for (const id of invalidIds) {
+        expect(() => API.messages(id)).toThrow();
+    }
+});
+
 test ('contains the expected ws events', () => {
         expect(WS_EVENTS).toEqual({
             MESSAGE_SEND: 'message.send',
