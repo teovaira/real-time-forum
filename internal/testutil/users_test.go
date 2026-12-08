@@ -89,6 +89,33 @@ func TestCreateUserStoresAHashOfThePassword(t *testing.T) {
 	}
 }
 
+func TestCreateUserReturnsEveryStoredField(t *testing.T) {
+	t.Parallel()
+
+	db := NewTestDB(t)
+
+	user := CreateUser(t, db, "teo")
+
+	var stored models.User
+	var createdAt string
+	err := db.QueryRow(
+		`SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
+		 FROM users WHERE id = ?`,
+		user.ID,
+	).Scan(&stored.ID, &stored.Nickname, &stored.Email, &stored.PasswordHash,
+		&stored.FirstName, &stored.LastName, &stored.Age, &stored.Gender, &createdAt)
+	if err != nil {
+		t.Fatalf("reading user %d from the database: %v", user.ID, err)
+	}
+	if stored.CreatedAt, err = clock.Parse(createdAt); err != nil {
+		t.Fatalf("parsing created_at %q: %v", createdAt, err)
+	}
+
+	if user != stored {
+		t.Errorf("returned user differs from the stored row:\nreturned %+v\nstored   %+v", user, stored)
+	}
+}
+
 func TestCreateUserReturnsTheStoredUser(t *testing.T) {
 	t.Parallel()
 
