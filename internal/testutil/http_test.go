@@ -5,7 +5,25 @@ import (
 	"net/http"
 	"reflect"
 	"testing"
+
+	"real-time-forum/internal/models"
 )
+
+func TestNewJSONRequestAttachesTheCookie(t *testing.T) {
+	t.Parallel()
+
+	cookie := &http.Cookie{Name: models.SessionCookieName, Value: "token-123"}
+
+	req := NewJSONRequest(t, http.MethodGet, "/api/me", nil, cookie)
+
+	got, err := req.Cookie(models.SessionCookieName)
+	if err != nil {
+		t.Fatalf("reading the session cookie from the request: %v", err)
+	}
+	if got.Value != cookie.Value {
+		t.Errorf("cookie value = %q, want %q", got.Value, cookie.Value)
+	}
+}
 
 func TestNewJSONRequestDeclaresItsBodyAsJSON(t *testing.T) {
 	t.Parallel()
