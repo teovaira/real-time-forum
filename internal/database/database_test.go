@@ -272,6 +272,47 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 	}
 }
 
+func TestSchemaAcceptsOnlyPostAndCommentReactionTargets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		targetType string
+		wantErr    bool
+	}{
+		{name: "post", targetType: "post"},
+		{name: "comment", targetType: "comment"},
+		{name: "unknown value", targetType: "message", wantErr: true},
+		{name: "wrong case", targetType: "Post", wantErr: true},
+		{name: "empty", targetType: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+			if err := insertUser(db, "teo", "teo@test.dev", 30, "male"); err != nil {
+				t.Fatalf("inserting the user: %v", err)
+			}
+
+			_, err := db.Exec(
+				`INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
+				 VALUES (1, 1, ?, 1, '2026-12-06T10:30:15Z')`,
+				tt.targetType,
+			)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("target type %q: error = %v, want a CHECK failure", tt.targetType, err)
+				}
+			} else if err != nil {
+				t.Errorf("target type %q: error = %v, want none", tt.targetType, err)
+			}
+		})
+	}
+}
+
 func TestSchemaAcceptsOnlyLikeAndDislikeReactionValues(t *testing.T) {
 	t.Parallel()
 
