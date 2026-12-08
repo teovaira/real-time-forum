@@ -6,6 +6,22 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+func TestCreateUserHashesAtTheMinimumCost(t *testing.T) {
+	t.Parallel()
+
+	db := NewTestDB(t)
+
+	user := CreateUser(t, db, "teo")
+
+	cost, err := bcrypt.Cost([]byte(user.PasswordHash))
+	if err != nil {
+		t.Fatalf("reading the cost of the hash: %v", err)
+	}
+	if cost != bcrypt.MinCost {
+		t.Errorf("bcrypt cost = %d, want the minimum %d", cost, bcrypt.MinCost)
+	}
+}
+
 func TestCreateUserStoresAHashOfThePassword(t *testing.T) {
 	t.Parallel()
 
