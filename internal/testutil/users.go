@@ -29,7 +29,8 @@ const (
 
 // LoginAs starts a session for the user and returns the cookie a request
 // carries to act as that user. It writes the session row itself because
-// testutil cannot import auth, which owns sessions in the product.
+// testutil cannot import auth, which owns sessions in the product. A user holds
+// one session at a time, so a second call for the same user fails the test.
 func LoginAs(t *testing.T, db *sql.DB, userID int64) *http.Cookie {
 	t.Helper()
 
