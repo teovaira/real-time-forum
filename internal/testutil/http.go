@@ -39,3 +39,13 @@ func NewJSONRequest(t *testing.T, method, path string, body any, cookie *http.Co
 
 	return req
 }
+
+// DecodeBody decodes the JSON body a handler wrote to rec into a T, so a test
+// asserts on typed values and not on raw text.
+func DecodeBody[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
+	t.Helper()
+
+	t.Fatal("not implemented")
+	var zero T
+	return zero
+}
