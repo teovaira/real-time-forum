@@ -10,8 +10,11 @@ import (
 	"real-time-forum/internal/models"
 )
 
-func TestLoginAsStartsASessionThatHasNotExpired(t *testing.T) {
+func TestLoginAsStartsASessionThatLastsAtLeastAnHour(t *testing.T) {
 	t.Parallel()
+
+	// Far longer than any test, so no test sees its session expire.
+	const minimumLifetime = time.Hour
 
 	db := NewTestDB(t)
 	user := CreateUser(t, db, "teo")
@@ -26,8 +29,8 @@ func TestLoginAsStartsASessionThatHasNotExpired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing expires_at %q: %v", stored, err)
 	}
-	if !expiresAt.After(time.Now()) {
-		t.Errorf("session expires at %v, want a time in the future", expiresAt)
+	if earliest := time.Now().Add(minimumLifetime); expiresAt.Before(earliest) {
+		t.Errorf("session expires at %v, want no earlier than %v", expiresAt, earliest)
 	}
 }
 
