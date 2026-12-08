@@ -114,8 +114,15 @@ func TestCreateUserReturnsEveryStoredField(t *testing.T) {
 		t.Fatalf("parsing created_at %q: %v", createdAt, err)
 	}
 
-	if user != stored {
-		t.Errorf("returned user differs from the stored row:\nreturned %+v\nstored   %+v", user, stored)
+	// Times are compared as instants with Equal; == would also compare their
+	// location and monotonic reading, which say nothing about the stored row.
+	if !user.CreatedAt.Equal(stored.CreatedAt) {
+		t.Errorf("returned CreatedAt %v, stored %v", user.CreatedAt, stored.CreatedAt)
+	}
+	returned := user
+	returned.CreatedAt, stored.CreatedAt = time.Time{}, time.Time{}
+	if returned != stored {
+		t.Errorf("returned user differs from the stored row:\nreturned %+v\nstored   %+v", returned, stored)
 	}
 }
 
