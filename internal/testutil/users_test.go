@@ -2,11 +2,34 @@ package testutil
 
 import (
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
 )
+
+func TestLoginAsStartsASessionThatHasNotExpired(t *testing.T) {
+	t.Parallel()
+
+	db := NewTestDB(t)
+	user := CreateUser(t, db, "teo")
+
+	LoginAs(t, db, user.ID)
+
+	var stored string
+	if err := db.QueryRow("SELECT expires_at FROM sessions WHERE user_id = ?", user.ID).Scan(&stored); err != nil {
+		t.Fatalf("reading the session of user %d: %v", user.ID, err)
+	}
+	expiresAt, err := clock.Parse(stored)
+	if err != nil {
+		t.Fatalf("parsing expires_at %q: %v", stored, err)
+	}
+	if !expiresAt.After(time.Now()) {
+		t.Errorf("session expires at %v, want a time in the future", expiresAt)
+	}
+}
 
 func TestLoginAsReturnsTheCookieOfTheStoredSession(t *testing.T) {
 	t.Parallel()
