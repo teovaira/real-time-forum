@@ -9,7 +9,8 @@ import (
 )
 
 // NewJSONRequest builds a request to pass to a handler's ServeHTTP in a test,
-// with body marshalled to JSON.
+// with body marshalled to JSON and declared as such, the one content type the
+// handlers accept.
 //
 // It builds an incoming server request, which an http.Client refuses to send,
 // so end-to-end tests against a live server build their own. A body that is
@@ -23,5 +24,8 @@ func NewJSONRequest(t *testing.T, method, path string, body any, cookie *http.Co
 		t.Fatalf("marshalling the request body: %v", err)
 	}
 
-	return httptest.NewRequest(method, path, bytes.NewReader(payload))
+	req := httptest.NewRequest(method, path, bytes.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+
+	return req
 }
