@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
@@ -20,6 +21,16 @@ const (
 	testAge       = 30
 	testGender    = "other"
 )
+
+// LoginAs starts a session for the user and returns the cookie a request
+// carries to act as that user. It writes the session row itself, for the same
+// reason CreateUser writes the user row.
+func LoginAs(t *testing.T, db *sql.DB, userID int64) *http.Cookie {
+	t.Helper()
+
+	t.Fatal("not implemented")
+	return nil
+}
 
 // CreateUser inserts a member with the given nickname and returns it. It
 // writes the row itself because testutil cannot import auth, which owns user
