@@ -272,6 +272,42 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 	}
 }
 
+func TestSchemaAcceptsOnlyTheFourCategoryKinds(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		kind    string
+		wantErr bool
+	}{
+		{name: "demographic", kind: "demographic"},
+		{name: "genre", kind: "genre"},
+		{name: "theme", kind: "theme"},
+		{name: "discussion", kind: "discussion"},
+		{name: "unknown value", kind: "unknown", wantErr: true},
+		{name: "wrong case", kind: "Genre", wantErr: true},
+		{name: "empty", kind: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+
+			_, err := db.Exec("INSERT INTO categories (name, kind) VALUES ('Test', ?)", tt.kind)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("kind %q: error = %v, want a CHECK failure", tt.kind, err)
+				}
+			} else if err != nil {
+				t.Errorf("kind %q: error = %v, want none", tt.kind, err)
+			}
+		})
+	}
+}
+
 func TestInitSeedsTheCategories(t *testing.T) {
 	t.Parallel()
 
