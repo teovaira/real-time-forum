@@ -7,6 +7,16 @@ import (
 	"testing"
 )
 
+func TestNewJSONRequestDeclaresItsBodyAsJSON(t *testing.T) {
+	t.Parallel()
+
+	req := NewJSONRequest(t, http.MethodPost, "/api/posts", map[string]any{"title": "hello"}, nil)
+
+	if got := req.Header.Get("Content-Type"); got != "application/json" {
+		t.Errorf("Content-Type = %q, want %q", got, "application/json")
+	}
+}
+
 func TestNewJSONRequestCarriesTheMethodPathAndBody(t *testing.T) {
 	t.Parallel()
 
