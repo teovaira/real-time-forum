@@ -1,6 +1,29 @@
 package testutil
 
-import "testing"
+import (
+	"testing"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+func TestCreateUserStoresAHashOfThePassword(t *testing.T) {
+	t.Parallel()
+
+	db := NewTestDB(t)
+
+	user := CreateUser(t, db, "teo")
+
+	var stored string
+	if err := db.QueryRow("SELECT password_hash FROM users WHERE id = ?", user.ID).Scan(&stored); err != nil {
+		t.Fatalf("reading the hash of user %d: %v", user.ID, err)
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(stored), []byte("password123")); err != nil {
+		t.Errorf("stored hash does not match the password %q: %v", "password123", err)
+	}
+	if user.PasswordHash != stored {
+		t.Errorf("returned hash %q differs from the stored hash %q", user.PasswordHash, stored)
+	}
+}
 
 func TestCreateUserReturnsTheStoredUser(t *testing.T) {
 	t.Parallel()
