@@ -45,7 +45,10 @@ func NewJSONRequest(t *testing.T, method, path string, body any, cookie *http.Co
 func DecodeBody[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	t.Helper()
 
-	t.Fatal("not implemented")
-	var zero T
-	return zero
+	var decoded T
+	if err := json.Unmarshal(rec.Body.Bytes(), &decoded); err != nil {
+		t.Fatalf("decoding the response body %q: %v", rec.Body.String(), err)
+	}
+
+	return decoded
 }
