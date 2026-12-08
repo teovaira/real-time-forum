@@ -40,7 +40,7 @@ func TestInitCreatesTheSchema(t *testing.T) {
 	}
 }
 
-func TestConnectWaitsForALockedDatabase(t *testing.T) {
+func TestConnectSetsTheBusyTimeout(t *testing.T) {
 	t.Parallel()
 
 	const wantMillis = 5000
