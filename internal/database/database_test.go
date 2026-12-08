@@ -272,6 +272,47 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 	}
 }
 
+func TestSchemaAcceptsOnlyLikeAndDislikeReactionValues(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		value   int
+		wantErr bool
+	}{
+		{name: "like", value: 1},
+		{name: "dislike", value: -1},
+		{name: "zero", value: 0, wantErr: true},
+		{name: "above like", value: 2, wantErr: true},
+		{name: "below dislike", value: -2, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+			if err := insertUser(db, "teo", "teo@test.dev", 30, "male"); err != nil {
+				t.Fatalf("inserting the user: %v", err)
+			}
+
+			_, err := db.Exec(
+				`INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
+				 VALUES (1, 1, 'post', ?, '2026-12-06T10:30:15Z')`,
+				tt.value,
+			)
+
+			if tt.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "CHECK constraint failed") {
+					t.Errorf("value %d: error = %v, want a CHECK failure", tt.value, err)
+				}
+			} else if err != nil {
+				t.Errorf("value %d: error = %v, want none", tt.value, err)
+			}
+		})
+	}
+}
+
 func TestSchemaAcceptsOnlyTheFourCategoryKinds(t *testing.T) {
 	t.Parallel()
 
