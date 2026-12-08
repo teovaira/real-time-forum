@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
 	"real-time-forum/internal/clock"
@@ -20,6 +22,9 @@ const (
 	testLastName  = "User"
 	testAge       = 30
 	testGender    = "other"
+
+	// testSessionLifetime is long enough that no test outlives its session.
+	testSessionLifetime = 2 * time.Hour
 )
 
 // LoginAs starts a session for the user and returns the cookie a request
@@ -28,8 +33,18 @@ const (
 func LoginAs(t *testing.T, db *sql.DB, userID int64) *http.Cookie {
 	t.Helper()
 
-	t.Fatal("not implemented")
-	return nil
+	token := uuid.NewString()
+	now := time.Now()
+
+	_, err := db.Exec(
+		"INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+		token, userID, clock.Format(now), clock.Format(now.Add(testSessionLifetime)),
+	)
+	if err != nil {
+		t.Fatalf("starting a session for user %d: %v", userID, err)
+	}
+
+	return &http.Cookie{Name: models.SessionCookieName, Value: token}
 }
 
 // CreateUser inserts a member with the given nickname and returns it. It
