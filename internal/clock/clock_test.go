@@ -98,6 +98,11 @@ func TestFormat(t *testing.T) {
 			in:   time.Date(2026, time.December, 6, 12, 30, 15, 0, athens),
 			want: "2026-12-06T10:30:15Z",
 		},
+		{
+			name: "fraction of a second is dropped",
+			in:   time.Date(2026, time.December, 6, 10, 30, 15, 123456789, time.UTC),
+			want: "2026-12-06T10:30:15Z",
+		},
 	}
 
 	for _, tt := range tests {
