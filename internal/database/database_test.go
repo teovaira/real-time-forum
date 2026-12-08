@@ -272,6 +272,71 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 	}
 }
 
+func TestSchemaRejectsRowsPointingAtAMissingParent(t *testing.T) {
+	t.Parallel()
+
+	// Every row points one reference at the missing id 999; the other ids
+	// (user 1, post 1, category 1) exist.
+	tests := []struct {
+		name   string
+		insert string
+	}{
+		{
+			name:   "comment on an unknown post",
+			insert: "INSERT INTO comments (post_id, user_id, body, created_at) VALUES (999, 1, 'b', '2026-12-06T10:30:15Z')",
+		},
+		{
+			name:   "comment by an unknown user",
+			insert: "INSERT INTO comments (post_id, user_id, body, created_at) VALUES (1, 999, 'b', '2026-12-06T10:30:15Z')",
+		},
+		{
+			name:   "session of an unknown user",
+			insert: "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ('t', 999, '2026-12-06T10:30:15Z', '2026-12-06T12:30:15Z')",
+		},
+		{
+			name:   "reaction by an unknown user",
+			insert: "INSERT INTO reactions (user_id, target_id, target_type, value, created_at) VALUES (999, 1, 'post', 1, '2026-12-06T10:30:15Z')",
+		},
+		{
+			name:   "category link of an unknown post",
+			insert: "INSERT INTO post_categories (post_id, category_id) VALUES (999, 1)",
+		},
+		{
+			name:   "category link of an unknown category",
+			insert: "INSERT INTO post_categories (post_id, category_id) VALUES (1, 999)",
+		},
+		{
+			name:   "message from an unknown sender",
+			insert: "INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (999, 1, 'hi', '2026-12-06T10:30:15Z')",
+		},
+		{
+			name:   "message to an unknown receiver",
+			insert: "INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (1, 999, 'hi', '2026-12-06T10:30:15Z')",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+			if err := insertUser(db, "teo", "teo@test.dev", 30, "male"); err != nil {
+				t.Fatalf("inserting the user: %v", err)
+			}
+			_, err := db.Exec("INSERT INTO posts (user_id, title, body, created_at) VALUES (1, 't', 'b', '2026-12-06T10:30:15Z')")
+			if err != nil {
+				t.Fatalf("inserting the post: %v", err)
+			}
+
+			_, err = db.Exec(tt.insert)
+
+			if err == nil || !strings.Contains(err.Error(), "FOREIGN KEY constraint failed") {
+				t.Errorf("error = %v, want a foreign key failure", err)
+			}
+		})
+	}
+}
+
 func TestSchemaAcceptsOnlyPostAndCommentReactionTargets(t *testing.T) {
 	t.Parallel()
 
