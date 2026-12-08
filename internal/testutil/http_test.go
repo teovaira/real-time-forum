@@ -2,12 +2,27 @@ package testutil
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"reflect"
 	"testing"
 
 	"real-time-forum/internal/models"
 )
+
+func TestNewJSONRequestWithoutABodySendsNone(t *testing.T) {
+	t.Parallel()
+
+	req := NewJSONRequest(t, http.MethodGet, "/api/me", nil, nil)
+
+	got, err := io.ReadAll(req.Body)
+	if err != nil {
+		t.Fatalf("reading the request body: %v", err)
+	}
+	if len(got) != 0 {
+		t.Errorf("request body = %q, want none", got)
+	}
+}
 
 func TestNewJSONRequestAttachesTheCookie(t *testing.T) {
 	t.Parallel()
