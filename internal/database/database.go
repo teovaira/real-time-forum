@@ -20,7 +20,8 @@ func Connect(path string) (*sql.DB, error) {
 	return sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
 }
 
-// schema is embedded so the binary carries it and cannot start without it.
+// schema is embedded at build time, so the binary carries it and needs no
+// schema file beside it at run time.
 //
 //go:embed schema.sql
 var schema string
