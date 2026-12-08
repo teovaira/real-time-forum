@@ -4,11 +4,28 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 
 	"real-time-forum/internal/models"
 )
+
+func TestDecodeBodyReadsTheRecordedJSON(t *testing.T) {
+	t.Parallel()
+
+	type member struct {
+		Nickname string `json:"nickname"`
+	}
+	rec := httptest.NewRecorder()
+	rec.WriteString(`{"nickname":"teo"}`)
+
+	got := DecodeBody[member](t, rec)
+
+	if got.Nickname != "teo" {
+		t.Errorf("decoded nickname = %q, want %q", got.Nickname, "teo")
+	}
+}
 
 func TestNewJSONRequestWithoutABodySendsNone(t *testing.T) {
 	t.Parallel()
