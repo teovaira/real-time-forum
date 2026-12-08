@@ -272,6 +272,36 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 	}
 }
 
+func TestInitSeedsTheCategories(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		kind string
+		want int
+	}{
+		{kind: "demographic", want: 4},
+		{kind: "genre", want: 9},
+		{kind: "theme", want: 5},
+		{kind: "discussion", want: 6},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.kind, func(t *testing.T) {
+			t.Parallel()
+
+			db := newDB(t)
+
+			var got int
+			if err := db.QueryRow("SELECT COUNT(*) FROM categories WHERE kind = ?", tt.kind).Scan(&got); err != nil {
+				t.Fatalf("counting %s categories: %v", tt.kind, err)
+			}
+			if got != tt.want {
+				t.Errorf("%s categories after Init() = %d, want %d", tt.kind, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSchemaRejectsPostOfUnknownUser(t *testing.T) {
 	t.Parallel()
 
