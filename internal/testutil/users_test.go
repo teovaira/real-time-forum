@@ -4,7 +4,32 @@ import (
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
+
+	"real-time-forum/internal/models"
 )
+
+func TestLoginAsReturnsTheCookieOfTheStoredSession(t *testing.T) {
+	t.Parallel()
+
+	db := NewTestDB(t)
+	user := CreateUser(t, db, "teo")
+
+	cookie := LoginAs(t, db, user.ID)
+
+	var token string
+	if err := db.QueryRow("SELECT token FROM sessions WHERE user_id = ?", user.ID).Scan(&token); err != nil {
+		t.Fatalf("reading the session of user %d: %v", user.ID, err)
+	}
+	if token == "" {
+		t.Fatal("stored session token is empty")
+	}
+	if cookie.Name != models.SessionCookieName {
+		t.Errorf("cookie name = %q, want %q", cookie.Name, models.SessionCookieName)
+	}
+	if cookie.Value != token {
+		t.Errorf("cookie value = %q, want the stored token %q", cookie.Value, token)
+	}
+}
 
 func TestCreateUserHashesAtTheMinimumCost(t *testing.T) {
 	t.Parallel()
