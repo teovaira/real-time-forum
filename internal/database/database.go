@@ -18,9 +18,20 @@ import (
 const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate"
 
 // Connect opens the SQLite database at path. Opening goes through here so that
-// every connection in the pool gets the same settings.
+// every connection in the pool gets the same settings. It opens one connection
+// at once, because sql.Open alone touches nothing and a bad path would only
+// fail at the first query.
 func Connect(path string) (*sql.DB, error) {
-	return sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
+	db, err := sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return db, nil
 }
 
 // schema is embedded at build time, so the binary carries it and needs no
