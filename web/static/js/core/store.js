@@ -1,0 +1,48 @@
+/* eslint-disable no-unused-vars -- Temporary module stub. */
+
+/**
+ * @file Provides the application state store.
+ * @module core/store
+ */
+
+/**
+ * Creates an application state store.
+ * @param {import('./types.js').StoreState} initial - The initial application state.
+ * @returns {{get: Function, set: Function, subscribe: Function}} The state store.
+ */
+export function createStore(initial) {
+  throw new Error('not implemented');
+}
+
+/**
+ * The shared application state store.
+ */
+export const store = {
+  /**
+   * Returns the value of a state key.
+   * @param {string} key - The state key.
+   * @returns {*} The stored value.
+   */
+  get(key) {
+    throw new Error('not implemented');
+  },
+
+  /**
+   * Updates part of the application state.
+   * @param {Partial<import('./types.js').StoreState>} partial - The state updates.
+   * @returns {void}
+   */
+  set(partial) {
+    throw new Error('not implemented');
+  },
+
+  /**
+   * Subscribes to changes of a state key.
+   * @param {string} key - The state key.
+   * @param {Function} fn - The subscriber callback.
+   * @returns {Function} The unsubscribe function.
+   */
+  subscribe(key, fn) {
+    throw new Error('not implemented');
+  },
+};
