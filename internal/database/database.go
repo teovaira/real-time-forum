@@ -19,10 +19,11 @@ import (
 // with no wait, if another connection wrote in between.
 const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate"
 
-// uriBreakingChars cannot appear in a database path: in the file: URI a "?"
-// starts the options, so the ones above would be misread and silently dropped,
-// and a "#" cuts the path, so a different file would be opened.
-const uriBreakingChars = "?#"
+// uriBreakingChars cannot appear in a database path, because the file: URI
+// reads each one as syntax and a different file would be opened: a "?" ends
+// the path and also swallows the first option above, a "#" ends the path, and
+// a "%" starts an escape that is decoded into another character.
+const uriBreakingChars = "?#%"
 
 // Connect opens the SQLite database at path. Opening goes through here so that
 // every connection in the pool gets the same settings. It opens one connection
