@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // openTemp connects to a fresh database file. A file, not :memory:, because
@@ -37,6 +38,62 @@ func TestInitCreatesTheSchema(t *testing.T) {
 	}
 	if tables != 1 {
 		t.Errorf("users tables after Init() = %d, want 1", tables)
+	}
+}
+
+func TestConnectLetsAReadThenWriteTransactionWaitItsTurn(t *testing.T) {
+	t.Parallel()
+
+	// How long the other writer gets to commit while the transaction is open,
+	// and how long its write may then wait for the lock.
+	const (
+		otherWriterHeadStart = 300 * time.Millisecond
+		otherWriterDeadline  = 6 * time.Second
+	)
+
+	db := newDB(t)
+
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatalf("Begin() error = %v", err)
+	}
+	var categories int
+	if err := tx.QueryRow("SELECT COUNT(*) FROM categories").Scan(&categories); err != nil {
+		t.Fatalf("reading in the transaction: %v", err)
+	}
+
+	otherDone := make(chan error, 1)
+	go func() {
+		_, err := db.Exec("INSERT INTO categories (name, kind) VALUES ('Other', 'genre')")
+		otherDone <- err
+	}()
+	var otherErr error
+	otherFinished := false
+	select {
+	case otherErr = <-otherDone:
+		otherFinished = true
+	case <-time.After(otherWriterHeadStart):
+	}
+
+	_, txErr := tx.Exec("INSERT INTO categories (name, kind) VALUES ('Mine', 'genre')")
+	if txErr == nil {
+		txErr = tx.Commit()
+	} else {
+		tx.Rollback()
+	}
+	if !otherFinished {
+		select {
+		case otherErr = <-otherDone:
+		case <-time.After(otherWriterDeadline):
+			t.Fatal("the other write never finished")
+		}
+	}
+
+	if txErr != nil {
+		t.Errorf("transaction write after reading: error = %v, want none", txErr)
+	}
+	if otherErr != nil {
+		t.Errorf("other connection's write: error = %v, want none", otherErr)
 	}
 }
 
