@@ -19,6 +19,10 @@ test('returns the register api path', () => {
   expect(API.register()).toBe('/api/register');
 });
 
+test('returns the logout api path', () => {
+  expect(API.logout()).toBe('/api/logout');
+});
+
 test('returns the login api path', () => {
   expect(API.login()).toBe('/api/login');
 });
