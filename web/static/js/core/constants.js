@@ -30,6 +30,11 @@ export const API = {
    */
   register: () => '/api/register',
   /**
+   * Builds the login API path.
+   * @returns {string} The API path.
+   */
+  login: () => '/api/login',
+  /**
    * Builds the current user API path.
    * @returns {string} The API path.
    */
