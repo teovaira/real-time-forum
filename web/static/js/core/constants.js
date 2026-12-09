@@ -35,6 +35,11 @@ export const API = {
    */
   login: () => '/api/login',
   /**
+   * Builds the logout API path.
+   * @returns {string} The API path.
+   */
+  logout: () => '/api/logout',
+  /**
    * Builds the current user API path.
    * @returns {string} The API path.
    */
