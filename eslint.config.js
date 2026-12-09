@@ -27,4 +27,13 @@ export default [
       },
     },
   },
+  {
+    files: ['web/testing/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.nodeBuiltin,
+      },
+    },
+  },
 ];
