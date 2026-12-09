@@ -41,6 +41,32 @@ func TestInitCreatesTheSchema(t *testing.T) {
 	}
 }
 
+func TestConnectRejectsAPathThatWouldBreakTheURI(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		file string
+	}{
+		{name: "question mark starts the options", file: "forum?.db"},
+		{name: "hash cuts the path", file: "forum#1.db"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), tt.file)
+
+			db, err := Connect(path)
+			if err == nil {
+				db.Close()
+				t.Errorf("Connect(%q) error = nil, want an error", path)
+			}
+		})
+	}
+}
+
 func TestConnectFailsForAPathInAMissingDirectory(t *testing.T) {
 	t.Parallel()
 
