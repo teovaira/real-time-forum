@@ -25,6 +25,11 @@ export const ROUTES = {
 /** API path builders for authentication, posts, comments, messages, and reactions. */
 export const API = {
   /**
+   * Builds the registration API path.
+   * @returns {string} The API path.
+   */
+  register: () => '/api/register',
+  /**
    * Builds the current user API path.
    * @returns {string} The API path.
    */
