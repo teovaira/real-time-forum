@@ -177,6 +177,10 @@ test('rejects invalid reaction values', () => {
   }
 });
 
+test('returns the websocket api path', () => {
+  expect(API.ws()).toBe('/ws');
+});
+
 test('contains the expected ws events', () => {
   expect(WS_EVENTS).toEqual({
     MESSAGE_SEND: 'message.send',
