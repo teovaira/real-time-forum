@@ -5,7 +5,8 @@
 
 import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { ROUTES } from './core/constants.js';
-import { registerRoute } from './core/router.js';
+import { registerRoute, startRouter } from './core/router.js';
+import { store } from './core/store.js';
 import { render as renderLogin } from './views/loginView.js';
 import { render as renderRegister } from './views/registerView.js';
 import { render as renderFeed } from './views/feedView.js';
@@ -14,6 +15,11 @@ import { render as renderPostDetail } from './views/postDetailView.js';
 
 vi.mock('./core/router.js', () => ({
   registerRoute: vi.fn(),
+  startRouter: vi.fn(),
+}));
+
+vi.mock('./core/store.js', () => ({
+  store: {},
 }));
 
 vi.mock('./views/loginView.js', () => ({
@@ -37,14 +43,23 @@ vi.mock('./views/newPostView.js', () => ({
 }));
 
 let calls;
+let startCalls;
+let container;
 
 beforeAll(async () => {
+  container = document.createElement('div');
+  container.id = 'app';
+  document.body.appendChild(container);
+
   await import('./main.js');
+
   calls = registerRoute.mock.calls.map(([path, render, options]) => ({
     path,
     render,
     options,
   }));
+
+  startCalls = [...startRouter.mock.calls];
 });
 
 describe('Route registration', () => {
@@ -91,5 +106,9 @@ describe('Route registration', () => {
   it('registers the new post route before the post detail route', () => {
     const paths = calls.map((c) => c.path);
     expect(paths.indexOf(ROUTES.NEW_POST)).toBeLessThan(paths.indexOf(ROUTES.POST));
+  });
+
+  it('starts the router once with the application container and store', () => {
+    expect(startCalls).toEqual([[{ container, store }]]);
   });
 });
