@@ -10,6 +10,10 @@ import (
 
 // openTemp connects to a fresh database file. A file, not :memory:, because
 // every pooled connection would get its own empty in-memory database.
+//
+// openTemp and newDB repeat what testutil.NewTestDB does on purpose: testutil
+// imports this package, so these tests cannot import testutil without an
+// import cycle.
 func openTemp(t *testing.T) *sql.DB {
 	t.Helper()
 
