@@ -2,11 +2,11 @@
  * @file Tests route registration and public access configuration.
  * @module main.test
  */
-import { describe, it, expect, vi } from 'vitest';
+
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { ROUTES } from './core/constants.js';
 import { registerRoute } from './core/router.js';
 import { render as renderLogin } from './views/loginView.js';
-import './main.js';
 import { render as renderRegister } from './views/registerView.js';
 import { render as renderFeed } from './views/feedView.js';
 import { render as renderNewPost } from './views/newPostView.js';
@@ -36,24 +36,55 @@ vi.mock('./views/newPostView.js', () => ({
   render: vi.fn(),
 }));
 
+let calls;
+
+beforeAll(async () => {
+  await import('./main.js');
+  calls = registerRoute.mock.calls.map(([path, render, options]) => ({
+    path,
+    render,
+    options,
+  }));
+});
+
 describe('Route registration', () => {
   it('registers the login route as public', () => {
-    expect(registerRoute).toHaveBeenCalledWith(ROUTES.LOGIN, renderLogin, { public: true });
+    expect(calls).toContainEqual({
+      path: ROUTES.LOGIN,
+      render: renderLogin,
+      options: { public: true },
+    });
   });
 
   it('registers the registration route as public', () => {
-    expect(registerRoute).toHaveBeenCalledWith(ROUTES.REGISTER, renderRegister, { public: true });
+    expect(calls).toContainEqual({
+      path: ROUTES.REGISTER,
+      render: renderRegister,
+      options: { public: true },
+    });
   });
 
   it('registers the feed route as protected', () => {
-    expect(registerRoute).toHaveBeenCalledWith(ROUTES.FEED, renderFeed, { public: false });
+    expect(calls).toContainEqual({
+      path: ROUTES.FEED,
+      render: renderFeed,
+      options: { public: false },
+    });
   });
 
   it('registers the new post route as protected', () => {
-    expect(registerRoute).toHaveBeenCalledWith(ROUTES.NEW_POST, renderNewPost, { public: false });
+    expect(calls).toContainEqual({
+      path: ROUTES.NEW_POST,
+      render: renderNewPost,
+      options: { public: false },
+    });
   });
 
   it('registers the post detail route as protected', () => {
-    expect(registerRoute).toHaveBeenCalledWith(ROUTES.POST, renderPostDetail, { public: false });
+    expect(calls).toContainEqual({
+      path: ROUTES.POST,
+      render: renderPostDetail,
+      options: { public: false },
+    });
   });
 });
