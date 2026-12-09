@@ -87,4 +87,9 @@ describe('Route registration', () => {
       options: { public: false },
     });
   });
+
+  it('registers the new post route before the post detail route', () => {
+    const paths = calls.map((c) => c.path);
+    expect(paths.indexOf(ROUTES.NEW_POST)).toBeLessThan(paths.indexOf(ROUTES.POST));
+  });
 });
