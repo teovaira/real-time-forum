@@ -5,59 +5,16 @@ import (
 	"sort"
 	"testing"
 
-	_ "github.com/mattn/go-sqlite3"
+	"real-time-forum/internal/testutil"
 )
-
-const categoryTestSchema = `
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE users (
-	id            INTEGER PRIMARY KEY,
-	username      TEXT NOT NULL UNIQUE,
-	email         TEXT NOT NULL UNIQUE,
-	password_hash TEXT NOT NULL,
-	created_at    TEXT NOT NULL
-);
-
-CREATE TABLE categories (
-	id   INTEGER PRIMARY KEY,
-	name TEXT NOT NULL UNIQUE,
-	kind TEXT NOT NULL CHECK (
-		kind IN ('demographic', 'genre', 'theme', 'discussion')
-	)
-);
-
-CREATE TABLE posts (
-	id         INTEGER PRIMARY KEY,
-	user_id    INTEGER NOT NULL REFERENCES users(id),
-	title      TEXT NOT NULL,
-	body       TEXT NOT NULL,
-	created_at TEXT NOT NULL
-);
-
-CREATE TABLE post_categories (
-	post_id     INTEGER NOT NULL REFERENCES posts(id),
-	category_id INTEGER NOT NULL REFERENCES categories(id),
-	PRIMARY KEY (post_id, category_id)
-);
-`
 
 func newCategoryTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 
-	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		t.Fatalf("sql.Open() error = %v", err)
-	}
-
-	db.SetMaxOpenConns(1)
-
-	t.Cleanup(func() {
-		_ = db.Close()
-	})
-
-	if _, err := db.Exec(categoryTestSchema); err != nil {
-		t.Fatalf("create test schema: %v", err)
+	db := testutil.NewTestDB(t)
+	// Clear seeded categories to preserve the original isolated test scenarios.
+	if _, err := db.Exec("DELETE FROM categories"); err != nil {
+		t.Fatalf("clear seeded categories: %v", err)
 	}
 
 	return db
@@ -83,33 +40,6 @@ func insertCategory(
 	id, err := result.LastInsertId()
 	if err != nil {
 		t.Fatalf("get category %q ID: %v", name, err)
-	}
-
-	return id
-}
-
-func insertUser(t *testing.T, db *sql.DB, username string) int64 {
-	t.Helper()
-
-	result, err := db.Exec(
-		`INSERT INTO users (
-			username,
-			email,
-			password_hash,
-			created_at
-		) VALUES (?, ?, ?, ?)`,
-		username,
-		username+"@example.com",
-		"test-password-hash",
-		"2026-01-01T00:00:00Z",
-	)
-	if err != nil {
-		t.Fatalf("insert user %q: %v", username, err)
-	}
-
-	id, err := result.LastInsertId()
-	if err != nil {
-		t.Fatalf("get user %q ID: %v", username, err)
 	}
 
 	return id
@@ -172,6 +102,8 @@ func connectPostToCategory(
 }
 
 func TestListCategoriesReturnsEmptySlice(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	got, err := ListCategories(db)
@@ -185,6 +117,8 @@ func TestListCategoriesReturnsEmptySlice(t *testing.T) {
 }
 
 func TestListCategoriesReturnsAllCategories(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	insertCategory(t, db, "Shonen", "demographic")
@@ -241,6 +175,8 @@ func TestListCategoriesReturnsAllCategories(t *testing.T) {
 }
 
 func TestListCategoriesPopulatesFieldsCorrectly(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	wantID := insertCategory(t, db, "Isekai", "genre")
@@ -270,6 +206,8 @@ func TestListCategoriesPopulatesFieldsCorrectly(t *testing.T) {
 }
 
 func TestListCategoriesReturnsQueryError(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	if _, err := db.Exec(`DROP TABLE categories`); err != nil {
@@ -287,9 +225,11 @@ func TestListCategoriesReturnsQueryError(t *testing.T) {
 }
 
 func TestPostIDsInCategoryReturnsTaggedPosts(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
-	userID := insertUser(t, db, "alice")
+	userID := testutil.CreateUser(t, db, "alice").ID
 	actionID := insertCategory(t, db, "Action", "genre")
 
 	firstPostID := insertPost(t, db, userID, "First post")
@@ -334,9 +274,11 @@ func TestPostIDsInCategoryReturnsTaggedPosts(t *testing.T) {
 }
 
 func TestPostIDsInCategoryExcludesOtherCategories(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
-	userID := insertUser(t, db, "bob")
+	userID := testutil.CreateUser(t, db, "bob").ID
 	actionID := insertCategory(t, db, "Action", "genre")
 	romanceID := insertCategory(t, db, "Romance", "genre")
 
@@ -365,9 +307,11 @@ func TestPostIDsInCategoryExcludesOtherCategories(t *testing.T) {
 }
 
 func TestPostIDsInCategorySupportsMultipleCategoriesPerPost(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
-	userID := insertUser(t, db, "carol")
+	userID := testutil.CreateUser(t, db, "carol").ID
 	shonenID := insertCategory(t, db, "Shonen", "demographic")
 	isekaiID := insertCategory(t, db, "Isekai", "genre")
 	fantasyID := insertCategory(t, db, "Fantasy", "genre")
@@ -413,6 +357,8 @@ func TestPostIDsInCategorySupportsMultipleCategoriesPerPost(t *testing.T) {
 func TestPostIDsInCategoryReturnsEmptyForCategoryWithoutPosts(
 	t *testing.T,
 ) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	categoryID := insertCategory(t, db, "Horror", "genre")
@@ -428,6 +374,8 @@ func TestPostIDsInCategoryReturnsEmptyForCategoryWithoutPosts(
 }
 
 func TestPostIDsInCategoryReturnsEmptyForUnknownCategory(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	got, err := PostIDsInCategory(db, 999_999)
@@ -441,6 +389,8 @@ func TestPostIDsInCategoryReturnsEmptyForUnknownCategory(t *testing.T) {
 }
 
 func TestPostIDsInCategoryReturnsQueryError(t *testing.T) {
+	t.Parallel()
+
 	db := newCategoryTestDB(t)
 
 	if _, err := db.Exec(`DROP TABLE post_categories`); err != nil {
@@ -457,33 +407,22 @@ func TestPostIDsInCategoryReturnsQueryError(t *testing.T) {
 	}
 }
 func TestPostCategories(t *testing.T) {
-	db := newPostTestDB(t)
-	userID := insertUser(t, db, "marios")
+	t.Parallel()
+
+	db := newCategoryTestDB(t)
+	userID := testutil.CreateUser(t, db, "marios").ID
 	catID1 := insertCategory(t, db, "Action", "genre")
 	catID2 := insertCategory(t, db, "Romance", "genre")
 
-	// Create a post with two categories
-	postID1, err := CreatePost(db, userID, "Post 1", "Body 1", []int64{catID1, catID2})
-	if err != nil {
-		t.Fatalf("failed to create post 1: %v", err)
-	}
+	// Create posts directly so the test does not depend on CreatePost.
+	postID1 := insertPost(t, db, userID, "Post 1")
+	connectPostToCategory(t, db, postID1, catID1)
+	connectPostToCategory(t, db, postID1, catID2)
 
-	// Create a post with one category
-	postID2, err := CreatePost(db, userID, "Post 2", "Body 2", []int64{catID1})
-	if err != nil {
-		t.Fatalf("failed to create post 2: %v", err)
-	}
+	postID2 := insertPost(t, db, userID, "Post 2")
+	connectPostToCategory(t, db, postID2, catID1)
 
-	// Create a post with no category mapping manually
-	var postID3 int64
-	err = db.QueryRow(
-		`INSERT INTO posts (user_id, title, body, created_at)
-		 VALUES (?, ?, ?, ?) RETURNING id`,
-		userID, "Post 3", "Body 3", "2026-01-01T00:00:00Z",
-	).Scan(&postID3)
-	if err != nil {
-		t.Fatalf("failed to insert post 3: %v", err)
-	}
+	postID3 := insertPost(t, db, userID, "Post 3")
 
 	t.Run("successfully retrieves categories for batch", func(t *testing.T) {
 		catMap, err := PostCategories(db, []int64{postID1, postID2, postID3})
@@ -532,13 +471,12 @@ func TestPostCategories(t *testing.T) {
 	})
 
 	t.Run("returns query error when database is closed", func(t *testing.T) {
-		closedDB, err := sql.Open("sqlite3", ":memory:")
-		if err != nil {
-			t.Fatalf("failed to open dummy db: %v", err)
+		closedDB := testutil.NewTestDB(t)
+		if err := closedDB.Close(); err != nil {
+			t.Fatalf("close test database: %v", err)
 		}
-		closedDB.Close()
 
-		_, err = PostCategories(closedDB, []int64{1})
+		_, err := PostCategories(closedDB, []int64{1})
 		if err == nil {
 			t.Error("expected error for closed database, got nil")
 		}
