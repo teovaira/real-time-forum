@@ -52,8 +52,9 @@ func TestConnectRejectsAPathThatWouldBreakTheURI(t *testing.T) {
 		name string
 		file string
 	}{
-		{name: "question mark starts the options", file: "forum?.db"},
+		{name: "question mark ends the path", file: "forum?.db"},
 		{name: "hash cuts the path", file: "forum#1.db"},
+		{name: "percent escape names another file", file: "forum%41.db"},
 	}
 
 	for _, tt := range tests {
