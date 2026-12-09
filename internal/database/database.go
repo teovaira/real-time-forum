@@ -11,8 +11,11 @@ import (
 // each connection of the pool and a one-off PRAGMA would reach only one:
 // foreign keys are off in SQLite unless asked for; WAL lets reads continue
 // during a write; the busy timeout (milliseconds) makes a second writer wait
-// instead of failing at once with "database is locked".
-const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"
+// instead of failing at once with "database is locked"; and an immediate
+// transaction lock takes the write lock when a transaction begins, because a
+// transaction that reads first and writes later would otherwise fail at once,
+// with no wait, if another connection wrote in between.
+const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate"
 
 // Connect opens the SQLite database at path. Opening goes through here so that
 // every connection in the pool gets the same settings.
