@@ -41,6 +41,18 @@ func TestInitCreatesTheSchema(t *testing.T) {
 	}
 }
 
+func TestConnectFailsForAPathInAMissingDirectory(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "missing", "forum.db")
+
+	db, err := Connect(path)
+	if err == nil {
+		db.Close()
+		t.Errorf("Connect(%q) error = nil, want an error", path)
+	}
+}
+
 func TestConnectLetsAReadThenWriteTransactionWaitItsTurn(t *testing.T) {
 	t.Parallel()
 
