@@ -15,6 +15,10 @@ test('contains the expected application routes', () => {
   });
 });
 
+test('returns the register api path', () => {
+  expect(API.register()).toBe('/api/register');
+});
+
 test('returns the user api path', () => {
   expect(API.me()).toBe('/api/me');
 });
