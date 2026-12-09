@@ -50,6 +50,11 @@ export const API = {
    */
   users: () => '/api/users',
   /**
+   * Builds the categories API path.
+   * @returns {string} The API path.
+   */
+  categories: () => '/api/categories',
+  /**
    * Builds the posts API path with optional query parameters.
    * Parameters follow a fixed order. Null and undefined values
    * and unknown keys are omitted; zero and empty strings are preserved.
