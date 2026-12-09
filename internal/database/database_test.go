@@ -344,27 +344,59 @@ func TestInitOnAnExistingDatabaseChangesNothing(t *testing.T) {
 		t.Fatalf("inserting a user: %v", err)
 	}
 
-	count := func(query string) int {
+	// Ids are part of the snapshot: posts link to categories by id, so a
+	// second Init that renumbered them would break every link.
+	snapshot := func() []string {
 		t.Helper()
 
-		var n int
-		if err := db.QueryRow(query).Scan(&n); err != nil {
-			t.Fatalf("%s: %v", query, err)
+		var rows []string
+		for _, query := range []string{
+			"SELECT id || '|' || name || '|' || kind FROM categories ORDER BY id",
+			"SELECT id || '|' || nickname || '|' || email || '|' || age || '|' || gender FROM users ORDER BY id",
+		} {
+			rows = append(rows, readStrings(t, db, query)...)
 		}
-		return n
+		return rows
 	}
-	categoriesBefore := count("SELECT COUNT(*) FROM categories")
+	before := snapshot()
 
 	if err := Init(db); err != nil {
 		t.Fatalf("second Init() error = %v", err)
 	}
 
-	if got := count("SELECT COUNT(*) FROM users"); got != 1 {
-		t.Errorf("users after a second Init() = %d, want the 1 inserted before", got)
+	after := snapshot()
+	if len(after) != len(before) {
+		t.Fatalf("rows after a second Init() = %d, want the %d from before", len(after), len(before))
 	}
-	if got := count("SELECT COUNT(*) FROM categories"); got != categoriesBefore {
-		t.Errorf("categories after a second Init() = %d, want %d", got, categoriesBefore)
+	for i := range before {
+		if after[i] != before[i] {
+			t.Errorf("row %d after a second Init() = %q, want %q", i, after[i], before[i])
+		}
 	}
+}
+
+// readStrings runs a query that selects one text column and returns its rows.
+func readStrings(t *testing.T, db *sql.DB, query string) []string {
+	t.Helper()
+
+	rows, err := db.Query(query)
+	if err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	defer rows.Close()
+
+	var values []string
+	for rows.Next() {
+		var value string
+		if err := rows.Scan(&value); err != nil {
+			t.Fatalf("%s: scanning: %v", query, err)
+		}
+		values = append(values, value)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	return values
 }
 
 func TestSchemaRejectsRowsPointingAtAMissingParent(t *testing.T) {
