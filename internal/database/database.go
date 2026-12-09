@@ -3,6 +3,8 @@ package database
 import (
 	"database/sql"
 	_ "embed"
+	"fmt"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -17,11 +19,20 @@ import (
 // with no wait, if another connection wrote in between.
 const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate"
 
+// uriBreakingChars cannot appear in a database path: in the file: URI a "?"
+// starts the options, so the ones above would be misread and silently dropped,
+// and a "#" cuts the path, so a different file would be opened.
+const uriBreakingChars = "?#"
+
 // Connect opens the SQLite database at path. Opening goes through here so that
 // every connection in the pool gets the same settings. It opens one connection
 // at once, because sql.Open alone touches nothing and a bad path would only
 // fail at the first query.
 func Connect(path string) (*sql.DB, error) {
+	if strings.ContainsAny(path, uriBreakingChars) {
+		return nil, fmt.Errorf("database path %q must not contain any of %q", path, uriBreakingChars)
+	}
+
 	db, err := sql.Open("sqlite3", "file:"+path+"?"+connectionOptions)
 	if err != nil {
 		return nil, err
