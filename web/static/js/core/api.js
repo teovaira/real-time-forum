@@ -1,0 +1,55 @@
+/* eslint-disable no-unused-vars -- Temporary module stub. */
+
+/**
+ * @file Provides the HTTP API client and API error type.
+ * @module core/api
+ */
+
+/**
+ * Represents an API request error.
+ */
+export class ApiError extends Error {
+  /** @type {number} */
+  status;
+
+  /** @type {import('./types.js').ErrorCode} */
+  code;
+
+  /** @type {Object.<string, string>|undefined} */
+  fields;
+}
+
+/**
+ * Creates an API client with injectable dependencies.
+ * @param {Object} options - The client dependencies.
+ * @param {Function} options.fetchImpl - The fetch implementation.
+ * @param {Function} options.onUnauthorized - The unauthorized response handler.
+ * @returns {{get: Function, post: Function}} The API client.
+ */
+export function createApi({ fetchImpl, onUnauthorized }) {
+  throw new Error('not implemented');
+}
+
+/**
+ * The shared API client.
+ */
+export const api = {
+  /**
+   * Sends a GET request.
+   * @param {string} path - The request path.
+   * @returns {Promise<*>} The response data.
+   */
+  async get(path) {
+    throw new Error('not implemented');
+  },
+
+  /**
+   * Sends a POST request.
+   * @param {string} path - The request path.
+   * @param {*} body - The request body.
+   * @returns {Promise<*>} The response data.
+   */
+  async post(path, body) {
+    throw new Error('not implemented');
+  },
+};
