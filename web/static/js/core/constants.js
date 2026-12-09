@@ -157,6 +157,11 @@ export const API = {
 
     return `/api/${resource}/${id}/${action}`;
   },
+  /**
+   * Builds the WebSocket endpoint path.
+   * @returns {string} The WebSocket path.
+   */
+  ws: () => '/ws',
 };
 
 /** WebSocket event names used by the application. */
