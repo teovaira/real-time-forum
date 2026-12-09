@@ -16,7 +16,9 @@ import (
 // instead of failing at once with "database is locked"; and an immediate
 // transaction lock takes the write lock when a transaction begins, because a
 // transaction that reads first and writes later would otherwise fail at once,
-// with no wait, if another connection wrote in between.
+// with no wait, if another connection wrote in between. Since even a read-only
+// transaction then holds the write lock until it ends, pure reads stay outside
+// transactions and transactions stay short.
 const connectionOptions = "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate"
 
 // uriBreakingChars cannot appear in a database path, because the file: URI
