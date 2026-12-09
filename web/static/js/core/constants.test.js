@@ -35,6 +35,10 @@ test('return the users api path', () => {
   expect(API.users()).toBe('/api/users');
 });
 
+test('returns the categories api path', () => {
+  expect(API.categories()).toBe('/api/categories');
+});
+
 test('returns the posts api path without query parameters', () => {
   expect(API.posts()).toBe('/api/posts');
 });
