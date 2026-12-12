@@ -1,0 +1,26 @@
+/* eslint-disable no-unused-vars -- Temporary module stub. */
+
+/**
+ * @file Provides helpers for creating and clearing DOM elements.
+ * @module core/dom
+ */
+
+/**
+ * Creates a DOM element with optional properties and children.
+ * @param {string} tag - The HTML tag name.
+ * @param {Object} [props] - The element properties.
+ * @param {...(Node|string)} children - The child nodes or text.
+ * @returns {HTMLElement} The created element.
+ */
+export function el(tag, props, ...children) {
+  throw new Error('not implemented');
+}
+
+/**
+ * Removes all children from a DOM node.
+ * @param {Node} node - The node to clear.
+ * @returns {void}
+ */
+export function clear(node) {
+  throw new Error('not implemented');
+}
