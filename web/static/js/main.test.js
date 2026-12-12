@@ -1,5 +1,5 @@
 /**
- * @file Tests route registration and public access configuration.
+ * @file Tests route registration, public access configuration, and router startup.
  * @module main.test
  */
 
@@ -44,6 +44,8 @@ vi.mock('./views/newPostView.js', () => ({
 
 let calls;
 let startCalls;
+let registerCallOrder;
+let startCallOrder;
 let container;
 
 beforeAll(async () => {
@@ -60,6 +62,8 @@ beforeAll(async () => {
   }));
 
   startCalls = [...startRouter.mock.calls];
+  registerCallOrder = [...registerRoute.mock.invocationCallOrder];
+  startCallOrder = [...startRouter.mock.invocationCallOrder];
 });
 
 describe('Route registration', () => {
@@ -110,5 +114,9 @@ describe('Route registration', () => {
 
   it('starts the router once with the application container and store', () => {
     expect(startCalls).toEqual([[{ container, store }]]);
+  });
+
+  it('starts the router after all routes have been registered', () => {
+    expect(startCallOrder[0]).toBeGreaterThan(Math.max(...registerCallOrder));
   });
 });
