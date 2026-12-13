@@ -35,7 +35,17 @@ func AssertGolden(t *testing.T, name string, v any) {
 // shape is written in the same layout every time and its diff shows only the
 // change.
 func writeGolden(dir, name string, v any) error {
-	return errors.New("writeGolden: not implemented")
+	text, err := json.MarshalIndent(v, "", goldenIndent)
+	if err != nil {
+		return fmt.Errorf("marshalling the value: %w", err)
+	}
+	path := filepath.Join(dir, name+".json")
+	// Readable by everyone, like any other file in the repository.
+	if err := os.WriteFile(path, append(text, '\n'), 0o644); err != nil {
+		return fmt.Errorf("writing the golden file: %w", err)
+	}
+
+	return nil
 }
 
 // moduleRoot returns the nearest directory at or above the working directory
