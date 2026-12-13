@@ -1,0 +1,8 @@
+{
+    "id": 3,
+    "nickname": "bob",
+    "online": true,
+    "lastMessageAt": "2026-12-01T10:10:00Z",
+    "lastMessageId": 25,
+    "unreadCount": 2
+}

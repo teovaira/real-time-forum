@@ -1,0 +1,7 @@
+{
+    "type": "presence.update",
+    "data": {
+        "userId": 3,
+        "online": true
+    }
+}

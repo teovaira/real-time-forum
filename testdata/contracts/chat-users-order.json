@@ -1,0 +1,66 @@
+[
+    {
+        "id": 3,
+        "nickname": "bob",
+        "online": true,
+        "lastMessageAt": "2026-12-01T10:10:00Z",
+        "lastMessageId": 25,
+        "unreadCount": 2
+    },
+    {
+        "id": 1,
+        "nickname": "anna",
+        "online": false,
+        "lastMessageAt": "2026-12-01T10:10:00Z",
+        "lastMessageId": 24,
+        "unreadCount": 0
+    },
+    {
+        "id": 5,
+        "nickname": "george",
+        "online": true,
+        "lastMessageAt": "2026-12-01T10:20:00Z",
+        "lastMessageId": 12,
+        "unreadCount": 1
+    },
+    {
+        "id": 9,
+        "nickname": "amy1",
+        "online": false,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    },
+    {
+        "id": 6,
+        "nickname": "amy_b",
+        "online": true,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    },
+    {
+        "id": 8,
+        "nickname": "amyb",
+        "online": false,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    },
+    {
+        "id": 4,
+        "nickname": "carol",
+        "online": false,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    },
+    {
+        "id": 7,
+        "nickname": "Dave",
+        "online": true,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    }
+]

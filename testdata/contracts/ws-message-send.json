@@ -1,0 +1,7 @@
+{
+    "type": "message.send",
+    "data": {
+        "receiverId": 2,
+        "body": "Did you watch the new episode?"
+    }
+}

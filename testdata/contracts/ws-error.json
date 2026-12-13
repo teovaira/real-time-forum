@@ -1,0 +1,7 @@
+{
+    "type": "error",
+    "data": {
+        "code": "validation_failed",
+        "message": "message must be 1 to 2000 characters"
+    }
+}

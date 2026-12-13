@@ -1,0 +1,10 @@
+{
+    "error": {
+        "code": "validation_failed",
+        "message": "some fields are invalid",
+        "fields": {
+            "nickname": "must be 3 to 20 letters, digits or underscores",
+            "password": "must be 8 to 72 bytes"
+        }
+    }
+}

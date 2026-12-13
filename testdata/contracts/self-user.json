@@ -1,0 +1,9 @@
+{
+    "id": 2,
+    "nickname": "alice",
+    "email": "alice@test.dev",
+    "firstName": "Alice",
+    "lastName": "Johnson",
+    "age": 25,
+    "gender": "female"
+}
