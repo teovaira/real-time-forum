@@ -202,6 +202,8 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 	}
 
 	query += " ORDER BY p.created_at DESC, p.id DESC"
+	query += " LIMIT ? OFFSET ?"
+	args = append(args, filter.Limit+1, filter.Offset)
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
@@ -227,11 +229,15 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 		return nil, false, fmt.Errorf("iterate list post rows: %w", err)
 	}
 
+	if len(posts) > filter.Limit {
+		posts = posts[:filter.Limit]
+		hasMore = true
+	}
 	if len(posts) == 0 {
-		return []models.Post{}, false, nil
+		return []models.Post{}, hasMore, nil
 	}
 
-	return posts, false, nil
+	return posts, hasMore, nil
 }
 
 // CountComments returns the number of comments of several posts at once, so a
