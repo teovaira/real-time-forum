@@ -1,6 +1,9 @@
 package testutil
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // AssertGolden fails the test unless v, marshalled to JSON, matches the golden
 // file testdata/contracts/<name>.json at the repository root. The golden files
@@ -11,4 +14,11 @@ import "testing"
 func AssertGolden(t *testing.T, name string, v any) {
 	t.Helper()
 	t.Fatal("AssertGolden: not implemented")
+}
+
+// compareGolden returns why v does not match <dir>/<name>.json, or nil when it
+// does. It takes the directory and returns an error, so the tests of the
+// failure cases can use their own files and need no failing *testing.T.
+func compareGolden(dir, name string, v any) error {
+	return errors.New("compareGolden: not implemented")
 }
