@@ -8,6 +8,8 @@ import (
 )
 
 func TestSelfUserGolden(t *testing.T) {
+	t.Parallel()
+
 	testutil.AssertGolden(t, "self-user", models.SelfUser{
 		ID:        2,
 		Nickname:  "alice",

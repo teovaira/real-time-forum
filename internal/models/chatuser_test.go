@@ -11,6 +11,8 @@ import (
 )
 
 func TestChatUserGolden(t *testing.T) {
+	t.Parallel()
+
 	lastMessageAt, err := clock.Parse("2026-12-01T10:10:00Z")
 	if err != nil {
 		t.Fatal(err)
@@ -30,6 +32,8 @@ func TestChatUserGolden(t *testing.T) {
 // A user with no messages must still send both keys: the client tells them
 // apart from the others by null, and a missing key is not null in JavaScript.
 func TestChatUserWithoutMessagesSendsNull(t *testing.T) {
+	t.Parallel()
+
 	encoded, err := json.Marshal(models.ChatUser{ID: 4, Nickname: "carol"})
 	if err != nil {
 		t.Fatal(err)

@@ -9,6 +9,8 @@ import (
 )
 
 func TestMessageGolden(t *testing.T) {
+	t.Parallel()
+
 	createdAt, err := clock.Parse("2026-12-01T10:10:00Z")
 	if err != nil {
 		t.Fatal(err)
