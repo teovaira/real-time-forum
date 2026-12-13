@@ -31,6 +31,13 @@ func AssertGolden(t *testing.T, name string, v any) {
 	}
 }
 
+// writeGolden replaces <dir>/<name>.json with v, so that an agreed change to a
+// shape is written in the same layout every time and its diff shows only the
+// change.
+func writeGolden(dir, name string, v any) error {
+	return errors.New("writeGolden: not implemented")
+}
+
 // moduleRoot returns the nearest directory at or above the working directory
 // that holds go.mod. go test runs each package from its own directory, so a
 // path relative to it would differ from one caller to the next.
