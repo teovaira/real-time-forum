@@ -12,10 +12,14 @@
  * @param {...(Node|string)} children - The child nodes or text.
  * @returns {HTMLElement} The created element.
  */
-export function el(tag) {
-    const element = document.createElement(tag)
+export function el(tag, props = {}, ...children)  {
+    const element = document.createElement(tag);
+   
+    for (const child of children) {
+      element.textContent += child;
+    }
     return element
-}
+};
 
 /**
  * Removes all children from a DOM node.
