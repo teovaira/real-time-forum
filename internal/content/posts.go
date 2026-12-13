@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
 )
 
@@ -56,7 +56,7 @@ func CreatePost(db *sql.DB, userID int64, title, body string, categoryIDs []int6
 	}
 	defer tx.Rollback()
 
-	createdAt := time.Now().UTC().Format(time.RFC3339)
+	createdAt := clock.NowString()
 
 	stmt, err := tx.Prepare("INSERT INTO posts (user_id, title, body, created_at) VALUES (?, ?, ?, ?)")
 	if err != nil {
@@ -123,7 +123,7 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 		return nil, fmt.Errorf("query post %d: %w", postID, err)
 	}
 
-	post.CreatedAt, err = time.Parse(time.RFC3339, createdAtStr)
+	post.CreatedAt, err = clock.Parse(createdAtStr)
 	if err != nil {
 		return nil, fmt.Errorf("parse post %d created_at %q: %w", postID, createdAtStr, err)
 	}
@@ -212,7 +212,7 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 		if err != nil {
 			return nil, false, fmt.Errorf("scan post row: %w", err)
 		}
-		post.CreatedAt, err = time.Parse(time.RFC3339, createdAtStr)
+		post.CreatedAt, err = clock.Parse(createdAtStr)
 		if err != nil {
 			return nil, false, fmt.Errorf("parse list post created_at %q: %w", createdAtStr, err)
 		}
