@@ -27,4 +27,16 @@ describe('el', () => {
 
         expect(element.firstChild).toBe(child);
     });
+
+    it('preserves the order of text and DOM node children', () => {
+        const child = document.createElement('span');
+        child.textContent = 'Maria';
+
+        const element = el('div', {}, 'Hello ', child, '!');
+
+        expect(element.childNodes.length).toBe(3);
+        expect(element.childNodes[0].textContent).toBe('Hello ');
+        expect(element.childNodes[1]).toBe(child);
+        expect(element.childNodes[2].textContent).toBe('!');
+    });
 });
