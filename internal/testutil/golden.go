@@ -11,7 +11,8 @@ import (
 	"testing"
 )
 
-// goldenIndent is the indentation of the golden files.
+// goldenIndent matches the hand-written golden files, so rewriting one with
+// -update does not reindent it.
 const goldenIndent = "    "
 
 // update exists only in the test binaries of packages that import testutil, so
