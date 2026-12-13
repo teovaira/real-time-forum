@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"real-time-forum/internal/app"
@@ -35,12 +36,19 @@ func main() {
 	}
 }
 
-// run serves until the server stops and returns why. index.html and the static
-// files are read from the relative path "web", so the server runs from the
-// repository root, as `make run` and the Docker image both do.
+// webDir holds index.html and the static files. It is relative, so the server
+// runs from the repository root, as `make run` and the Docker image both do.
+const webDir = "web"
+
+// run serves until the server stops and returns why. It checks for the page
+// before anything else, so a start from the wrong folder creates no database.
 func run() error {
 	port := lookupEnv("PORT", "8080")
 	dbPath := lookupEnv("DB_PATH", "./forum.db")
+
+	if _, err := os.Stat(filepath.Join(webDir, "index.html")); err != nil {
+		return fmt.Errorf("find the index page: %w", err)
+	}
 
 	db, err := database.Connect(dbPath)
 	if err != nil {
@@ -55,7 +63,7 @@ func run() error {
 	hub := chat.NewHub()
 	go hub.Run(context.Background())
 
-	srv := newServer(":"+port, app.NewHandler(db, hub, "web"))
+	srv := newServer(":"+port, app.NewHandler(db, hub, webDir))
 
 	log.Printf("listening on http://localhost:%s", port)
 	return srv.ListenAndServe()
