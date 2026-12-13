@@ -28,3 +28,36 @@ func TestSPAHandlerServesIndexAtRoot(t *testing.T) {
 		t.Errorf("body = %q, want %q", got, want)
 	}
 }
+
+func TestSPAHandlerAnswers404ForOtherPaths(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	indexPath := filepath.Join(dir, "index.html")
+	for _, name := range []string{"index.html", "secret.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
+			t.Fatalf("write test file: %v", err)
+		}
+	}
+	handler := SPAHandler(indexPath)
+
+	tests := []struct {
+		name   string
+		target string
+	}{
+		{name: "unknown path", target: "/nope"},
+		{name: "file beside the index page", target: "/secret.txt"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, tt.target, nil))
+
+			if w.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
+			}
+		})
+	}
+}
