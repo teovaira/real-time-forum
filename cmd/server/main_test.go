@@ -1,7 +1,10 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -19,6 +22,20 @@ func TestRunFailsWithoutTheIndexPage(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "web/index.html") {
 		t.Errorf("run() error = %v, want one naming web/index.html", err)
+	}
+}
+
+func TestRunCreatesNoDatabaseWithoutTheIndexPage(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "forum.db")
+	t.Setenv("PORT", "-1")
+	t.Setenv("DB_PATH", dbPath)
+
+	if err := run(); err == nil {
+		t.Fatal("run() error = nil, want a refusal to start")
+	}
+
+	if _, err := os.Stat(dbPath); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat database error = %v, want %v", err, fs.ErrNotExist)
 	}
 }
 
