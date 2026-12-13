@@ -64,3 +64,19 @@ func TestNewHandlerServesStaticFiles(t *testing.T) {
 		t.Errorf("body = %q, want %q", got, want)
 	}
 }
+
+// The "/" mount takes every method, so the page handler answers this request.
+// Were it mounted for GET only, the router would answer 405 and unknown API
+// calls would never reach the handler either.
+func TestNewHandlerAnswers404ForAWrongMethod(t *testing.T) {
+	t.Parallel()
+
+	handler := app.NewHandler(testutil.NewTestDB(t), chat.NewHub(), newWebDir(t))
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/static/style.css", nil))
+
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
+	}
+}
