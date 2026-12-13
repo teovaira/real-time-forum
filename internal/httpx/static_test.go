@@ -32,3 +32,18 @@ func TestRegisterStaticRoutes(t *testing.T) {
 		t.Errorf("body = %q, want %q", got, want)
 	}
 }
+
+func TestRegisterStaticRoutesMissingFile(t *testing.T) {
+	t.Parallel()
+
+	mux := http.NewServeMux()
+	RegisterStaticRoutes(mux, t.TempDir())
+
+	req := httptest.NewRequest(http.MethodGet, "/static/missing.css", nil)
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
+	}
+}
