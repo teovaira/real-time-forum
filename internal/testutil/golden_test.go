@@ -1,6 +1,8 @@
 package testutil
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +25,15 @@ func TestCompareGoldenIgnoresWhitespaceAndKeyOrder(t *testing.T) {
 
 	if err := compareGolden(dir, "category", category); err != nil {
 		t.Errorf("compareGolden() = %v, want nil", err)
+	}
+}
+
+func TestCompareGoldenReportsAMissingFile(t *testing.T) {
+	t.Parallel()
+
+	err := compareGolden(t.TempDir(), "category", models.Category{})
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("compareGolden() = %v, want fs.ErrNotExist", err)
 	}
 }
 
