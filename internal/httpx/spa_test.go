@@ -61,3 +61,26 @@ func TestSPAHandlerAnswers404ForOtherPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestSPAHandlerAnswers404ForOtherMethods(t *testing.T) {
+	t.Parallel()
+
+	indexPath := filepath.Join(t.TempDir(), "index.html")
+	if err := os.WriteFile(indexPath, []byte("index"), 0o644); err != nil {
+		t.Fatalf("write test file: %v", err)
+	}
+	handler := SPAHandler(indexPath)
+
+	for _, method := range []string{http.MethodPost, http.MethodDelete} {
+		t.Run(method, func(t *testing.T) {
+			t.Parallel()
+
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(method, "/", nil))
+
+			if w.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
+			}
+		})
+	}
+}
