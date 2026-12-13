@@ -29,6 +29,22 @@ func TestSPAHandlerServesIndexAtRoot(t *testing.T) {
 	}
 }
 
+func TestSPAHandlerAnswersHeadAtRoot(t *testing.T) {
+	t.Parallel()
+
+	indexPath := filepath.Join(t.TempDir(), "index.html")
+	if err := os.WriteFile(indexPath, []byte("index"), 0o644); err != nil {
+		t.Fatalf("write test file: %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	SPAHandler(indexPath).ServeHTTP(w, httptest.NewRequest(http.MethodHead, "/", nil))
+
+	if w.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusOK)
+	}
+}
+
 func TestSPAHandlerAnswers404ForOtherPaths(t *testing.T) {
 	t.Parallel()
 
