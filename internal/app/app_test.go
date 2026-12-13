@@ -66,8 +66,8 @@ func TestNewHandlerServesStaticFiles(t *testing.T) {
 }
 
 // The "/" mount takes every method, so the page handler answers this request.
-// Were it mounted for GET only, the router would answer 405 and unknown API
-// calls would never reach the handler either.
+// Were it mounted for GET only, the router would answer 405, and API calls with
+// other methods would never reach the handler either.
 func TestNewHandlerAnswers404ForAWrongMethod(t *testing.T) {
 	t.Parallel()
 
