@@ -28,6 +28,27 @@ func TestCompareGoldenIgnoresWhitespaceAndKeyOrder(t *testing.T) {
 	}
 }
 
+func TestWriteGoldenUsesTheStandardLayout(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	category := models.Category{ID: 1, Name: "Shonen", Kind: "demographic"}
+
+	if err := writeGolden(dir, "category", category); err != nil {
+		t.Fatalf("writeGolden() = %v, want nil", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(dir, "category.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Four spaces, keys in struct order and a final newline.
+	want := "{\n    \"id\": 1,\n    \"name\": \"Shonen\",\n    \"kind\": \"demographic\"\n}\n"
+	if string(got) != want {
+		t.Errorf("written file = %q, want %q", got, want)
+	}
+}
+
 func TestCompareGoldenReportsAMissingFile(t *testing.T) {
 	t.Parallel()
 
