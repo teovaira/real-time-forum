@@ -12,8 +12,9 @@
  * @param {...(Node|string)} children - The child nodes or text.
  * @returns {HTMLElement} The created element.
  */
-export function el(tag, props, ...children) {
-  throw new Error('not implemented');
+export function el(tag) {
+    const element = document.createElement(tag)
+    return element
 }
 
 /**
