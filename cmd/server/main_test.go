@@ -2,8 +2,25 @@ package main
 
 import (
 	"net/http"
+	"path/filepath"
+	"strings"
 	"testing"
 )
+
+// Started from the wrong folder, the server would listen and answer 404 for
+// every page, so it has to refuse and say which file it looked for.
+func TestRunFailsWithoutTheIndexPage(t *testing.T) {
+	// Tests run in this package's folder, where there is no web/index.html.
+	// The invalid port makes run return instead of serving if the check is gone.
+	t.Setenv("PORT", "-1")
+	t.Setenv("DB_PATH", filepath.Join(t.TempDir(), "forum.db"))
+
+	err := run()
+
+	if err == nil || !strings.Contains(err.Error(), "web/index.html") {
+		t.Errorf("run() error = %v, want one naming web/index.html", err)
+	}
+}
 
 func TestLookupEnv(t *testing.T) {
 	t.Run("returns the fallback when the variable is unset", func(t *testing.T) {
