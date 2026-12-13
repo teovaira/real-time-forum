@@ -112,7 +112,7 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 	var createdAtStr string
 
 	err := db.QueryRow(
-		`SELECT p.id, p.user_id, u.username, p.title, p.body, p.created_at
+		`SELECT p.id, p.user_id, u.nickname, p.title, p.body, p.created_at
 		 FROM posts p
 		 JOIN users u ON p.user_id = u.id
 		 WHERE p.id = ?`,
@@ -150,7 +150,7 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 	var conditions []string
 
 	// Base query
-	query = `SELECT p.id, p.user_id, u.username, p.title, p.body, p.created_at
+	query = `SELECT p.id, p.user_id, u.nickname, p.title, p.body, p.created_at
 			 FROM posts p
 			 JOIN users u ON p.user_id = u.id`
 
