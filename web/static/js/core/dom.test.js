@@ -6,4 +6,9 @@ describe('el', () => {
         const element = el("div");
         expect (element.tagName).toBe('DIV');
     });
+
+    it('sets text content', () => {
+        const element =el('p', {}, 'Hello world')
+        expect (element.textContent).toBe('Hello world')
+    })
 });
