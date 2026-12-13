@@ -48,3 +48,19 @@ func TestNewHandlerServesThePage(t *testing.T) {
 		t.Errorf("body = %q, want %q", got, want)
 	}
 }
+
+func TestNewHandlerServesStaticFiles(t *testing.T) {
+	t.Parallel()
+
+	handler := app.NewHandler(testutil.NewTestDB(t), chat.NewHub(), newWebDir(t))
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/static/style.css", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", w.Code, http.StatusOK, w.Body.String())
+	}
+	if got, want := w.Body.String(), "body{color:red}"; got != want {
+		t.Errorf("body = %q, want %q", got, want)
+	}
+}
