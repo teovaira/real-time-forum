@@ -21,7 +21,11 @@ export function el(tag, props = {}, ...children)  {
     }
 
     for (const child of children) {
+      if (child instanceof Node) {
+        element.appendChild(child);
+      }else {
       element.textContent += child;
+      }
     }
 
     return element
