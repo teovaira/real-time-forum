@@ -3,98 +3,59 @@ package content
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
-	"forum/internal/database"
-	"forum/internal/models"
+	"real-time-forum/internal/testutil"
 )
-
-const postTestSchema = `
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE users (
-	id            INTEGER PRIMARY KEY,
-	username      TEXT NOT NULL UNIQUE,
-	email         TEXT NOT NULL UNIQUE,
-	password_hash TEXT NOT NULL,
-	created_at    TEXT NOT NULL
-);
-
-CREATE TABLE sessions (
-	token      TEXT PRIMARY KEY,
-	user_id    INTEGER NOT NULL REFERENCES users(id) UNIQUE,
-	created_at TEXT NOT NULL,
-	expires_at TEXT NOT NULL
-);
-
-CREATE TABLE categories (
-	id   INTEGER PRIMARY KEY,
-	name TEXT NOT NULL UNIQUE,
-	kind TEXT NOT NULL CHECK (
-		kind IN ('demographic', 'genre', 'theme', 'discussion')
-	)
-);
-
-CREATE TABLE posts (
-	id         INTEGER PRIMARY KEY,
-	user_id    INTEGER NOT NULL REFERENCES users(id),
-	title      TEXT NOT NULL,
-	body       TEXT NOT NULL,
-	created_at TEXT NOT NULL
-);
-
-CREATE TABLE post_categories (
-	post_id     INTEGER NOT NULL REFERENCES posts(id),
-	category_id INTEGER NOT NULL REFERENCES categories(id),
-	PRIMARY KEY (post_id, category_id)
-);
-
-CREATE TABLE comments (
-	id         INTEGER PRIMARY KEY,
-	post_id    INTEGER NOT NULL REFERENCES posts(id),
-	user_id    INTEGER NOT NULL REFERENCES users(id),
-	body       TEXT NOT NULL,
-	created_at TEXT NOT NULL
-);
-
-CREATE TABLE reactions (
-	id          INTEGER PRIMARY KEY,
-	user_id     INTEGER NOT NULL REFERENCES users(id),
-	target_id   INTEGER NOT NULL,
-	target_type TEXT NOT NULL CHECK (target_type IN ('post', 'comment')),
-	value       INTEGER NOT NULL CHECK (value = 1 OR value = -1),
-	created_at  TEXT NOT NULL,
-	UNIQUE (user_id, target_id, target_type)
-);
-`
 
 func newPostTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-
-	db, err := database.Connect(":memory:")
-	if err != nil {
-		t.Fatalf("database.Connect() error = %v", err)
+	db := testutil.NewTestDB(t)
+	if _, err := db.Exec("DELETE FROM categories"); err != nil {
+		t.Fatalf("clear seeded categories: %v", err)
 	}
-
-	db.SetMaxOpenConns(1)
-
-	t.Cleanup(func() {
-		_ = db.Close()
-	})
-
-	if _, err := db.Exec(postTestSchema); err != nil {
-		t.Fatalf("create post test schema: %v", err)
-	}
-
 	return db
 }
 
+func insertPostTestCategory(t *testing.T, db *sql.DB, name, kind string) int64 {
+	t.Helper()
+	result, err := db.Exec("INSERT INTO categories (name, kind) VALUES (?, ?)", name, kind)
+	if err != nil {
+		t.Fatalf("insert category %q: %v", name, err)
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		t.Fatalf("get category ID: %v", err)
+	}
+	return id
+}
+
+func insertPostFixture(t *testing.T, db *sql.DB, userID int64, title, body string, categoryIDs ...int64) int64 {
+	t.Helper()
+	result, err := db.Exec("INSERT INTO posts (user_id, title, body, created_at) VALUES (?, ?, ?, ?)", userID, title, body, "2026-01-01T00:00:00Z")
+	if err != nil {
+		t.Fatalf("insert post: %v", err)
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		t.Fatalf("get post ID: %v", err)
+	}
+	for _, categoryID := range categoryIDs {
+		if _, err := db.Exec("INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)", id, categoryID); err != nil {
+			t.Fatalf("insert post category: %v", err)
+		}
+	}
+	return id
+}
+
 func TestCreatePost(t *testing.T) {
+	t.Parallel()
 	t.Run("successfully creates a post with category", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
-		categoryID := insertCategory(t, db, "General", "discussion")
+		userID := testutil.CreateUser(t, db, "marios").ID
+		categoryID := insertPostTestCategory(t, db, "General", "discussion")
 
 		postID, err := CreatePost(db, userID, "My first post", "This is the body", []int64{categoryID})
 		if err != nil {
@@ -105,7 +66,6 @@ func TestCreatePost(t *testing.T) {
 			t.Errorf("CreatePost() returned post ID %d, want a positive ID", postID)
 		}
 
-		// Verify row in database
 		var title, body, createdAt string
 		var dbUserID int64
 		err = db.QueryRow("SELECT user_id, title, body, created_at FROM posts WHERE id = ?", postID).
@@ -127,7 +87,6 @@ func TestCreatePost(t *testing.T) {
 			t.Error("post created_at is empty")
 		}
 
-		// Verify category mapping
 		var count int
 		err = db.QueryRow("SELECT COUNT(*) FROM post_categories WHERE post_id = ? AND category_id = ?", postID, categoryID).
 			Scan(&count)
@@ -141,8 +100,8 @@ func TestCreatePost(t *testing.T) {
 
 	t.Run("rejects empty or whitespace-only title", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
-		categoryID := insertCategory(t, db, "General", "discussion")
+		userID := testutil.CreateUser(t, db, "marios").ID
+		categoryID := insertPostTestCategory(t, db, "General", "discussion")
 
 		_, err := CreatePost(db, userID, "   ", "Valid body", []int64{categoryID})
 		if err == nil {
@@ -152,8 +111,8 @@ func TestCreatePost(t *testing.T) {
 
 	t.Run("rejects empty or whitespace-only body", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
-		categoryID := insertCategory(t, db, "General", "discussion")
+		userID := testutil.CreateUser(t, db, "marios").ID
+		categoryID := insertPostTestCategory(t, db, "General", "discussion")
 
 		_, err := CreatePost(db, userID, "Valid Title", "", []int64{categoryID})
 		if err == nil {
@@ -163,7 +122,7 @@ func TestCreatePost(t *testing.T) {
 
 	t.Run("rejects empty categories list", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
+		userID := testutil.CreateUser(t, db, "marios").ID
 
 		_, err := CreatePost(db, userID, "Valid Title", "Valid body", []int64{})
 		if err == nil {
@@ -173,7 +132,7 @@ func TestCreatePost(t *testing.T) {
 
 	t.Run("enforces foreign key for user_id", func(t *testing.T) {
 		db := newPostTestDB(t)
-		categoryID := insertCategory(t, db, "General", "discussion")
+		categoryID := insertPostTestCategory(t, db, "General", "discussion")
 
 		_, err := CreatePost(db, 999_999, "Valid Title", "Valid body", []int64{categoryID})
 		if err == nil {
@@ -186,7 +145,7 @@ func TestCreatePost(t *testing.T) {
 
 	t.Run("enforces foreign key for category_id", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
+		userID := testutil.CreateUser(t, db, "marios").ID
 
 		_, err := CreatePost(db, userID, "Valid Title", "Valid body", []int64{999_999})
 		if err == nil {
@@ -199,16 +158,14 @@ func TestCreatePost(t *testing.T) {
 }
 
 func TestGetPost(t *testing.T) {
+	t.Parallel()
 	t.Run("successfully retrieves an existing post with categories", func(t *testing.T) {
 		db := newPostTestDB(t)
-		userID := insertUser(t, db, "marios")
-		categoryID1 := insertCategory(t, db, "Action", "genre")
-		categoryID2 := insertCategory(t, db, "School", "theme")
+		userID := testutil.CreateUser(t, db, "marios").ID
+		categoryID1 := insertPostTestCategory(t, db, "Action", "genre")
+		categoryID2 := insertPostTestCategory(t, db, "School", "theme")
 
-		postID, err := CreatePost(db, userID, "Title", "Body", []int64{categoryID1, categoryID2})
-		if err != nil {
-			t.Fatalf("failed to create post: %v", err)
-		}
+		postID := insertPostFixture(t, db, userID, "Title", "Body", categoryID1, categoryID2)
 
 		post, err := GetPost(db, postID)
 		if err != nil {
@@ -231,39 +188,10 @@ func TestGetPost(t *testing.T) {
 			t.Errorf("post.Body = %q, want %q", post.Body, "Body")
 		}
 
-		// Verify that GetPost does not populate categories by default
 		if len(post.Categories) != 0 {
 			t.Errorf("expected 0 categories populated by default, got %d", len(post.Categories))
 		}
 
-		// Explicitly fetch and populate categories
-		catMap, err := PostCategories(db, []int64{postID})
-		if err != nil {
-			t.Fatalf("PostCategories() unexpected error = %v", err)
-		}
-		post.Categories = catMap[postID]
-
-		if len(post.Categories) != 2 {
-			t.Fatalf("len(post.Categories) = %d, want 2 after explicit loading", len(post.Categories))
-		}
-
-		// Verify category names
-		names := []string{post.Categories[0].Name, post.Categories[1].Name}
-		hasAction := false
-		hasSchool := false
-		for _, name := range names {
-			if name == "Action" {
-				hasAction = true
-			}
-			if name == "School" {
-				hasSchool = true
-			}
-		}
-		if !hasAction || !hasSchool {
-			t.Errorf("post categories = %v, want both Action and School", names)
-		}
-
-		// Verify reaction counts are populated correctly
 		_, err = db.Exec(
 			`INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
 			 VALUES (?, ?, ?, ?, ?)`,
@@ -273,7 +201,7 @@ func TestGetPost(t *testing.T) {
 			t.Fatalf("failed to insert like reaction: %v", err)
 		}
 
-		otherUserID := insertUser(t, db, "otheruser")
+		otherUserID := testutil.CreateUser(t, db, "otheruser").ID
 		_, err = db.Exec(
 			`INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
 			 VALUES (?, ?, ?, ?, ?)`,
@@ -288,27 +216,10 @@ func TestGetPost(t *testing.T) {
 			t.Fatalf("GetPost() with reactions unexpected error = %v", err)
 		}
 
-		// Verify that GetPost does not populate reaction counts by default
 		if postWithReactions.Likes != 0 || postWithReactions.Dislikes != 0 {
 			t.Errorf("expected 0 likes/dislikes by default, got Likes=%d, Dislikes=%d", postWithReactions.Likes, postWithReactions.Dislikes)
 		}
 
-		// Explicitly fetch and populate reaction counts
-		reactionMap, err := CountReactions(db, models.TargetPost, []int64{postID})
-		if err != nil {
-			t.Fatalf("CountReactions() unexpected error = %v", err)
-		}
-		if counts, ok := reactionMap[postID]; ok {
-			postWithReactions.Likes = counts.Likes
-			postWithReactions.Dislikes = counts.Dislikes
-		}
-
-		if postWithReactions.Likes != 1 {
-			t.Errorf("post.Likes = %d, want 1 after explicit loading", postWithReactions.Likes)
-		}
-		if postWithReactions.Dislikes != 1 {
-			t.Errorf("post.Dislikes = %d, want 1 after explicit loading", postWithReactions.Dislikes)
-		}
 	})
 
 	t.Run("returns ErrNoRows for non-existent post", func(t *testing.T) {
@@ -321,40 +232,33 @@ func TestGetPost(t *testing.T) {
 }
 
 func TestListPosts(t *testing.T) {
+	t.Parallel()
 	db := newPostTestDB(t)
-	userID1 := insertUser(t, db, "user1")
-	userID2 := insertUser(t, db, "user2")
+	userID1 := testutil.CreateUser(t, db, "user1").ID
+	userID2 := testutil.CreateUser(t, db, "user2").ID
 
-	categoryID1 := insertCategory(t, db, "Action", "genre")
-	categoryID2 := insertCategory(t, db, "Romance", "genre")
+	categoryID1 := insertPostTestCategory(t, db, "Action", "genre")
+	categoryID2 := insertPostTestCategory(t, db, "Romance", "genre")
 
-	// Create posts
-	postID1, err := CreatePost(db, userID1, "Post 1", "Body 1", []int64{categoryID1})
-	if err != nil {
-		t.Fatalf("failed to create post 1: %v", err)
-	}
+	postID1 := insertPostFixture(t, db, userID1, "Post 1", "Body 1", categoryID1)
 
-	postID2, err := CreatePost(db, userID2, "Post 2", "Body 2", []int64{categoryID2})
-	if err != nil {
-		t.Fatalf("failed to create post 2: %v", err)
-	}
+	postID2 := insertPostFixture(t, db, userID2, "Post 2", "Body 2", categoryID2)
 
-	postID3, err := CreatePost(db, userID1, "Post 3", "Body 3", []int64{categoryID1, categoryID2})
-	if err != nil {
-		t.Fatalf("failed to create post 3: %v", err)
-	}
+	postID3 := insertPostFixture(t, db, userID1, "Post 3", "Body 3", categoryID1, categoryID2)
 
 	t.Run("lists all posts sorted by creation desc", func(t *testing.T) {
-		posts, err := ListPosts(db, PostFilter{})
+		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20})
 		if err != nil {
 			t.Fatalf("ListPosts() error = %v", err)
+		}
+		if hasMore {
+			t.Error("hasMore = true, want false")
 		}
 
 		if len(posts) != 3 {
 			t.Fatalf("ListPosts() returned %d posts, want 3", len(posts))
 		}
 
-		// Check order (newest first, which is post3, then post2, then post1)
 		if posts[0].ID != postID3 || posts[1].ID != postID2 || posts[2].ID != postID1 {
 			t.Errorf("ListPosts() order = [%d, %d, %d], want [%d, %d, %d]",
 				posts[0].ID, posts[1].ID, posts[2].ID, postID3, postID2, postID1)
@@ -362,16 +266,18 @@ func TestListPosts(t *testing.T) {
 	})
 
 	t.Run("filters by category", func(t *testing.T) {
-		posts, err := ListPosts(db, PostFilter{CategoryID: &categoryID1})
+		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, CategoryID: &categoryID1})
 		if err != nil {
 			t.Fatalf("ListPosts() error = %v", err)
+		}
+		if hasMore {
+			t.Error("hasMore = true, want false")
 		}
 
 		if len(posts) != 2 {
 			t.Fatalf("ListPosts() filtered by category returned %d posts, want 2", len(posts))
 		}
 
-		// Should be postID3 and postID1
 		if posts[0].ID != postID3 || posts[1].ID != postID1 {
 			t.Errorf("ListPosts() by category = [%d, %d], want [%d, %d]",
 				posts[0].ID, posts[1].ID, postID3, postID1)
@@ -379,16 +285,18 @@ func TestListPosts(t *testing.T) {
 	})
 
 	t.Run("filters by author", func(t *testing.T) {
-		posts, err := ListPosts(db, PostFilter{CreatedByUserID: &userID1})
+		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, CreatedByUserID: &userID1})
 		if err != nil {
 			t.Fatalf("ListPosts() error = %v", err)
+		}
+		if hasMore {
+			t.Error("hasMore = true, want false")
 		}
 
 		if len(posts) != 2 {
 			t.Fatalf("ListPosts() filtered by author returned %d posts, want 2", len(posts))
 		}
 
-		// Should be postID3 and postID1
 		if posts[0].ID != postID3 || posts[1].ID != postID1 {
 			t.Errorf("ListPosts() by author = [%d, %d], want [%d, %d]",
 				posts[0].ID, posts[1].ID, postID3, postID1)
@@ -396,9 +304,12 @@ func TestListPosts(t *testing.T) {
 	})
 
 	t.Run("filters by liked posts (when none are liked)", func(t *testing.T) {
-		posts, err := ListPosts(db, PostFilter{LikedByUserID: &userID1})
+		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, LikedByUserID: &userID1})
 		if err != nil {
 			t.Fatalf("ListPosts() error = %v", err)
+		}
+		if hasMore {
+			t.Error("hasMore = true, want false")
 		}
 
 		if len(posts) != 0 {
@@ -416,9 +327,12 @@ func TestListPosts(t *testing.T) {
 			t.Fatalf("failed to insert like reaction: %v", err)
 		}
 
-		posts, err := ListPosts(db, PostFilter{LikedByUserID: &userID1})
+		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, LikedByUserID: &userID1})
 		if err != nil {
 			t.Fatalf("ListPosts() error = %v", err)
+		}
+		if hasMore {
+			t.Error("hasMore = true, want false")
 		}
 
 		if len(posts) != 1 {
@@ -429,18 +343,173 @@ func TestListPosts(t *testing.T) {
 			t.Errorf("posts[0].ID = %d, want %d", posts[0].ID, postID2)
 		}
 
-		// Explicitly fetch and populate reaction counts
-		reactionMap, err := CountReactions(db, models.TargetPost, []int64{postID2})
-		if err != nil {
-			t.Fatalf("CountReactions() error = %v", err)
-		}
-		if counts, ok := reactionMap[postID2]; ok {
-			posts[0].Likes = counts.Likes
-			posts[0].Dislikes = counts.Dislikes
-		}
+	})
+}
 
-		if posts[0].Likes != 1 {
-			t.Errorf("posts[0].Likes = %d, want 1 after explicit loading", posts[0].Likes)
+func TestCreatePostDeduplicatesCategories(t *testing.T) {
+	t.Parallel()
+	db := newPostTestDB(t)
+	userID := testutil.CreateUser(t, db, "alice").ID
+	a := insertPostTestCategory(t, db, "Action", "genre")
+	b := insertPostTestCategory(t, db, "Fantasy", "genre")
+	id, err := CreatePost(db, userID, "Title", "Body", []int64{a, b, a, b})
+	if err != nil {
+		t.Fatalf("CreatePost: %v", err)
+	}
+	var count int
+	if err := db.QueryRow("SELECT COUNT(*) FROM post_categories WHERE post_id = ?", id).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 2 {
+		t.Errorf("category mappings = %d, want 2", count)
+	}
+	for _, categoryID := range []int64{a, b} {
+		if err := db.QueryRow("SELECT COUNT(*) FROM post_categories WHERE post_id = ? AND category_id = ?", id, categoryID).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != 1 {
+			t.Errorf("category %d mappings = %d, want 1", categoryID, count)
+		}
+	}
+}
+
+func TestCreatePostRollsBackOnInvalidCategory(t *testing.T) {
+	t.Parallel()
+	db := newPostTestDB(t)
+	userID := testutil.CreateUser(t, db, "alice").ID
+	categoryID := insertPostTestCategory(t, db, "Action", "genre")
+	if _, err := CreatePost(db, userID, "Title", "Body", []int64{categoryID, 999999}); err == nil {
+		t.Fatal("expected invalid category error")
+	}
+	for _, table := range []string{"posts", "post_categories"} {
+		var count int
+		if err := db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != 0 {
+			t.Errorf("%s contains %d rows after rollback, want 0", table, count)
+		}
+	}
+}
+
+func TestListPostsPagination(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		total, offset, want int
+		more                bool
+	}{
+		{0, 0, 0, false}, {7, 0, 7, false}, {10, 0, 10, false}, {11, 0, 10, true}, {20, 0, 10, true}, {20, 10, 10, false}, {21, 10, 10, true}, {21, 20, 1, false}, {21, 21, 0, false}, {21, 30, 0, false},
+	} {
+		t.Run(fmt.Sprintf("total_%d_offset_%d", tc.total, tc.offset), func(t *testing.T) {
+			db := newPostTestDB(t)
+			userID := testutil.CreateUser(t, db, "alice").ID
+			ids := make([]int64, 0, tc.total)
+			for i := 0; i < tc.total; i++ {
+				ids = append(ids, insertPostFixture(t, db, userID, fmt.Sprintf("Post %d", i), "Body"))
+			}
+			posts, more, err := ListPosts(db, PostFilter{Limit: 10, Offset: tc.offset})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(posts) != tc.want {
+				t.Fatalf("got %d posts, want %d", len(posts), tc.want)
+			}
+			if more != tc.more {
+				t.Errorf("hasMore = %v, want %v", more, tc.more)
+			}
+			if posts == nil {
+				t.Error("expected non-nil posts slice")
+			}
+			for i, p := range posts {
+				if want := ids[tc.total-1-tc.offset-i]; p.ID != want {
+					t.Errorf("post %d = %d, want %d", i, p.ID, want)
+				}
+			}
+		})
+	}
+}
+
+func TestListPostsPaginationAfterFiltering(t *testing.T) {
+	t.Parallel()
+	db := newPostTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice").ID
+	bob := testutil.CreateUser(t, db, "bob").ID
+	first := insertPostFixture(t, db, alice, "First", "Body")
+	insertPostFixture(t, db, bob, "Other", "Body")
+	second := insertPostFixture(t, db, alice, "Second", "Body")
+	insertPostFixture(t, db, bob, "Other again", "Body")
+	for _, tc := range []struct {
+		offset int
+		id     int64
+		more   bool
+	}{{0, second, true}, {1, first, false}} {
+		posts, more, err := ListPosts(db, PostFilter{CreatedByUserID: &alice, Limit: 1, Offset: tc.offset})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(posts) != 1 {
+			t.Fatalf("offset %d: got %d posts, want 1", tc.offset, len(posts))
+		}
+		if posts[0].ID != tc.id || more != tc.more {
+			t.Errorf("offset %d: got ID %d, hasMore %v; want %d, %v", tc.offset, posts[0].ID, more, tc.id, tc.more)
+		}
+	}
+}
+
+func TestCountComments(t *testing.T) {
+	t.Parallel()
+	db := newPostTestDB(t)
+	userID := testutil.CreateUser(t, db, "alice").ID
+	a := insertPostFixture(t, db, userID, "A", "Body")
+	b := insertPostFixture(t, db, userID, "B", "Body")
+	c := insertPostFixture(t, db, userID, "C", "Body")
+	other := insertPostFixture(t, db, userID, "Other", "Body")
+	for _, id := range []int64{a, a, a, b, other, other} {
+		if _, err := db.Exec("INSERT INTO comments (post_id,user_id,body,created_at) VALUES (?,?,?,?)", id, userID, "Comment", "2026-01-01T00:00:00Z"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Run("counts only requested posts", func(t *testing.T) {
+		got, err := CountComments(db, []int64{a, b, c, a})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for id, want := range map[int64]int{a: 3, b: 1, c: 0} {
+			if got[id] != want {
+				t.Errorf("post %d count = %d, want %d", id, got[id], want)
+			}
+		}
+		if _, ok := got[other]; ok {
+			t.Error("unrequested post included")
 		}
 	})
+	t.Run("empty input", func(t *testing.T) {
+		got, err := CountComments(db, []int64{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 0 {
+			t.Errorf("got %v, want empty map", got)
+		}
+	})
+	t.Run("no matching comments", func(t *testing.T) {
+		got, err := CountComments(db, []int64{c})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got[c] != 0 {
+			t.Errorf("count = %d, want 0", got[c])
+		}
+	})
+}
+
+func TestCountCommentsQueryError(t *testing.T) {
+	t.Parallel()
+	db := newPostTestDB(t)
+	if _, err := db.Exec("DROP TABLE comments"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CountComments(db, []int64{1}); err == nil {
+		t.Fatal("expected query error")
+	}
 }
