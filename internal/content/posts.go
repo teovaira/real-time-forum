@@ -144,7 +144,7 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 // Returns:
 //   - A slice of Posts matching the filter, or empty slice if none match.
 //   - An error if any database operations fail.
-func ListPosts(db *sql.DB, filter PostFilter) ([]models.Post, error) {
+func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool, err error) {
 	var query string
 	var args []any
 	var conditions []string
@@ -162,10 +162,10 @@ func ListPosts(db *sql.DB, filter PostFilter) ([]models.Post, error) {
 	if filter.CategoryID != nil {
 		postIDs, err := PostIDsInCategory(db, *filter.CategoryID)
 		if err != nil {
-			return nil, fmt.Errorf("get post IDs in category %d: %w", *filter.CategoryID, err)
+			return nil, false, fmt.Errorf("get post IDs in category %d: %w", *filter.CategoryID, err)
 		}
 		if len(postIDs) == 0 {
-			return []models.Post{}, nil
+			return []models.Post{}, false, nil
 		}
 		// Construct IN clause
 		var placeholders []string
@@ -179,10 +179,10 @@ func ListPosts(db *sql.DB, filter PostFilter) ([]models.Post, error) {
 	if filter.LikedByUserID != nil {
 		postIDs, err := PostIDsLikedByUser(db, *filter.LikedByUserID)
 		if err != nil {
-			return nil, fmt.Errorf("get post IDs liked by user %d: %w", *filter.LikedByUserID, err)
+			return nil, false, fmt.Errorf("get post IDs liked by user %d: %w", *filter.LikedByUserID, err)
 		}
 		if len(postIDs) == 0 {
-			return []models.Post{}, nil
+			return []models.Post{}, false, nil
 		}
 		// Construct IN clause
 		var placeholders []string
@@ -201,35 +201,33 @@ func ListPosts(db *sql.DB, filter PostFilter) ([]models.Post, error) {
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("query list posts: %w", err)
+		return nil, false, fmt.Errorf("query list posts: %w", err)
 	}
 	defer rows.Close()
-
-	var posts []models.Post
 
 	for rows.Next() {
 		var post models.Post
 		var createdAtStr string
 		err = rows.Scan(&post.ID, &post.UserID, &post.Author, &post.Title, &post.Body, &createdAtStr)
 		if err != nil {
-			return nil, fmt.Errorf("scan post row: %w", err)
+			return nil, false, fmt.Errorf("scan post row: %w", err)
 		}
 		post.CreatedAt, err = time.Parse(time.RFC3339, createdAtStr)
 		if err != nil {
-			return nil, fmt.Errorf("parse list post created_at %q: %w", createdAtStr, err)
+			return nil, false, fmt.Errorf("parse list post created_at %q: %w", createdAtStr, err)
 		}
 		posts = append(posts, post)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate list post rows: %w", err)
+		return nil, false, fmt.Errorf("iterate list post rows: %w", err)
 	}
 
 	if len(posts) == 0 {
-		return []models.Post{}, nil
+		return []models.Post{}, false, nil
 	}
 
-	return posts, nil
+	return posts, false, nil
 }
 
 // CountComments returns the number of comments of several posts at once, so a
