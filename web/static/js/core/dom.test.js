@@ -39,4 +39,20 @@ describe('el', () => {
         expect(element.childNodes[1]).toBe(child);
         expect(element.childNodes[2].textContent).toBe('!');
     });
+
+    it('treats HTML strings as plain text', () => {
+        const content = '<strong>Hello</strong>';
+        const element = el('div', {}, content);
+
+        expect(element.textContent).toBe(content);
+        expect(element.children.length).toBe(0);
+    });
+
+    it('rejects innerHTML properties', () => {
+        expect(() => {
+            el('div', {
+                innerHTML: '<strong>Hello</strong>'
+            });
+        }).toThrow();
+    });
 });
