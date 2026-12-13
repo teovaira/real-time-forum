@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,7 +21,34 @@ const goldenIndent = "    "
 // hand-written file never fail a test; only a different key or value does.
 func AssertGolden(t *testing.T, name string, v any) {
 	t.Helper()
-	t.Fatal("AssertGolden: not implemented")
+
+	root, err := moduleRoot()
+	if err != nil {
+		t.Fatalf("finding the repository root: %v", err)
+	}
+	if err := compareGolden(filepath.Join(root, "testdata", "contracts"), name, v); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// moduleRoot returns the nearest directory at or above the working directory
+// that holds go.mod. go test runs each package from its own directory, so a
+// path relative to it would differ from one caller to the next.
+func moduleRoot() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir, nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", errors.New("no go.mod above the working directory")
+		}
+		dir = parent
+	}
 }
 
 // compareGolden returns why v does not match <dir>/<name>.json, or nil when it
