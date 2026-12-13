@@ -11,6 +11,12 @@ import (
 	"real-time-forum/internal/models"
 )
 
+func TestAssertGoldenFindsTheContractsFromAPackageDirectory(t *testing.T) {
+	t.Parallel()
+
+	AssertGolden(t, "category", models.Category{ID: 1, Name: "Shonen", Kind: "demographic"})
+}
+
 func TestCompareGoldenIgnoresWhitespaceAndKeyOrder(t *testing.T) {
 	t.Parallel()
 
