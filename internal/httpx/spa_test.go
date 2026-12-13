@@ -87,7 +87,8 @@ func TestSPAHandlerAnswers404ForOtherMethods(t *testing.T) {
 	}
 	handler := SPAHandler(indexPath)
 
-	for _, method := range []string{http.MethodPost, http.MethodDelete} {
+	methods := []string{http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions}
+	for _, method := range methods {
 		t.Run(method, func(t *testing.T) {
 			t.Parallel()
 
