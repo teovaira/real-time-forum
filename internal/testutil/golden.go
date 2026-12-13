@@ -3,6 +3,7 @@ package testutil
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,12 +14,18 @@ import (
 // goldenIndent is the indentation of the golden files.
 const goldenIndent = "    "
 
+// update exists only in the test binaries of packages that import testutil, so
+// go test fails on it in any other package: run it on one package at a time.
+var update = flag.Bool("update", false, "rewrite the golden files instead of comparing")
+
 // AssertGolden fails the test unless v, marshalled to JSON, matches the golden
 // file testdata/contracts/<name>.json at the repository root. The golden files
 // are the shapes the Go and JavaScript sides agree on, so a Go change that
 // alters a shared shape fails here before it can break the other side. The
 // comparison is on decoded JSON, so whitespace and key order in a
 // hand-written file never fail a test; only a different key or value does.
+// Run with -update, it rewrites the file from v instead, which is only for an
+// agreed change to the shape.
 func AssertGolden(t *testing.T, name string, v any) {
 	t.Helper()
 
@@ -26,7 +33,12 @@ func AssertGolden(t *testing.T, name string, v any) {
 	if err != nil {
 		t.Fatalf("finding the repository root: %v", err)
 	}
-	if err := compareGolden(filepath.Join(root, "testdata", "contracts"), name, v); err != nil {
+	dir := filepath.Join(root, "testdata", "contracts")
+	check := compareGolden
+	if *update {
+		check = writeGolden
+	}
+	if err := check(dir, name, v); err != nil {
 		t.Fatal(err)
 	}
 }
