@@ -108,6 +108,29 @@ func TestCompareGoldenReportsAMissingFile(t *testing.T) {
 	}
 }
 
+func TestCompareGoldenReportsAKeyOnOneSideOnly(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct{ name, golden string }{
+		{"the value has a key the file lacks", `{"id":1,"name":"Shonen"}`},
+		{"the file has a key the value lacks", `{"id":1,"name":"Shonen","kind":"demographic","color":null}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "category.json"), []byte(tt.golden), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			category := models.Category{ID: 1, Name: "Shonen", Kind: "demographic"}
+
+			if err := compareGolden(dir, "category", category); err == nil {
+				t.Error("compareGolden() = nil, want a mismatch error")
+			}
+		})
+	}
+}
+
 func TestCompareGoldenReportsBothSidesOfAMismatch(t *testing.T) {
 	t.Parallel()
 
