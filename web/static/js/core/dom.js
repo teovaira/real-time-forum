@@ -14,10 +14,16 @@
  */
 export function el(tag, props = {}, ...children)  {
     const element = document.createElement(tag);
-   
+    const entries = Object.entries(props);
+    
+    for (const [key, value] of entries) {
+      element[key] = value
+    }
+
     for (const child of children) {
       element.textContent += child;
     }
+
     return element
 };
 
