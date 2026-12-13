@@ -1,0 +1,14 @@
+{
+    "type": "message.new",
+    "data": {
+        "message": {
+            "id": 25,
+            "senderId": 3,
+            "senderNickname": "bob",
+            "receiverId": 2,
+            "body": "Did you watch the new episode?",
+            "imageUrl": null,
+            "createdAt": "2026-12-01T10:10:00Z"
+        }
+    }
+}
