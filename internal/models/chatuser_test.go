@@ -1,6 +1,8 @@
 package models_test
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/clock"
@@ -23,4 +25,19 @@ func TestChatUserGolden(t *testing.T) {
 		LastMessageID: &lastMessageID,
 		UnreadCount:   2,
 	})
+}
+
+// A user with no messages must still send both keys: the client tells them
+// apart from the others by null, and a missing key is not null in JavaScript.
+func TestChatUserWithoutMessagesSendsNull(t *testing.T) {
+	encoded, err := json.Marshal(models.ChatUser{ID: 4, Nickname: "carol"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, field := range []string{`"lastMessageAt":null`, `"lastMessageId":null`} {
+		if !strings.Contains(string(encoded), field) {
+			t.Errorf("encoded = %s, want it to contain %s", encoded, field)
+		}
+	}
 }
