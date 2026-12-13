@@ -8,7 +8,7 @@
         "unreadCount": 2
     },
     {
-        "id": 4,
+        "id": 1,
         "nickname": "anna",
         "online": false,
         "lastMessageAt": "2026-12-01T10:10:00Z",
@@ -24,7 +24,7 @@
         "unreadCount": 1
     },
     {
-        "id": 6,
+        "id": 9,
         "nickname": "amy1",
         "online": false,
         "lastMessageAt": null,
@@ -32,7 +32,7 @@
         "unreadCount": 0
     },
     {
-        "id": 7,
+        "id": 6,
         "nickname": "amy_b",
         "online": true,
         "lastMessageAt": null,
@@ -40,7 +40,15 @@
         "unreadCount": 0
     },
     {
-        "id": 8,
+        "id": 10,
+        "nickname": "amyb",
+        "online": false,
+        "lastMessageAt": null,
+        "lastMessageId": null,
+        "unreadCount": 0
+    },
+    {
+        "id": 4,
         "nickname": "carol",
         "online": false,
         "lastMessageAt": null,
@@ -48,7 +56,7 @@
         "unreadCount": 0
     },
     {
-        "id": 9,
+        "id": 7,
         "nickname": "Dave",
         "online": true,
         "lastMessageAt": null,
