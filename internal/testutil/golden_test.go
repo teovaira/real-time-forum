@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,10 +12,53 @@ import (
 	"real-time-forum/internal/models"
 )
 
-func TestAssertGoldenFindsTheContractsFromAPackageDirectory(t *testing.T) {
+// AssertGolden fails a test by stopping it, so it is checked from outside: the
+// test binary runs itself again in a temporary module, where a failure is an
+// exit status and -update can rewrite files that belong to no one.
+func TestAssertGoldenInAnotherModule(t *testing.T) {
+	const helperEnv = "TESTUTIL_GOLDEN_HELPER"
+	if os.Getenv(helperEnv) != "" {
+		AssertGolden(t, "category", models.Category{ID: 1, Name: "Shonen", Kind: "demographic"})
+		return
+	}
 	t.Parallel()
 
-	AssertGolden(t, "category", models.Category{ID: 1, Name: "Shonen", Kind: "demographic"})
+	root := t.TempDir()
+	contracts := filepath.Join(root, "testdata", "contracts")
+	// Two levels below go.mod, as a package of this repository is.
+	pkg := filepath.Join(root, "internal", "pkg")
+	for _, dir := range []string{contracts, pkg} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files := map[string]string{
+		filepath.Join(root, "go.mod"):             "module golden\n",
+		filepath.Join(contracts, "category.json"): `{"id":1,"name":"Seinen","kind":"demographic"}`,
+	}
+	for path, content := range files {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assert := func(args ...string) (string, error) {
+		args = append([]string{"-test.run=^TestAssertGoldenInAnotherModule$"}, args...)
+		cmd := exec.Command(os.Args[0], args...)
+		cmd.Dir = pkg
+		cmd.Env = append(os.Environ(), helperEnv+"=1")
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+
+	if out, err := assert(); err == nil || !strings.Contains(out, "does not match") {
+		t.Fatalf("a mismatch: err = %v, want a failing test, output:\n%s", err, out)
+	}
+	if out, err := assert("-update"); err != nil {
+		t.Fatalf("-update: %v, output:\n%s", err, out)
+	}
+	if out, err := assert(); err != nil {
+		t.Fatalf("after -update: %v, output:\n%s", err, out)
+	}
 }
 
 func TestCompareGoldenIgnoresWhitespaceAndKeyOrder(t *testing.T) {
