@@ -111,9 +111,16 @@ func TestCompareGoldenReportsAMissingFile(t *testing.T) {
 func TestCompareGoldenReportsAKeyOnOneSideOnly(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct{ name, golden string }{
-		{"the value has a key the file lacks", `{"id":1,"name":"Shonen"}`},
-		{"the file has a key the value lacks", `{"id":1,"name":"Shonen","kind":"demographic","color":null}`},
+	category := models.Category{ID: 1, Name: "Shonen", Kind: "demographic"}
+	complete := `{"id":1,"name":"Shonen","kind":"demographic"}`
+	tests := []struct {
+		name, golden string
+		value        any
+	}{
+		{"the value has a key the file lacks", `{"id":1,"name":"Shonen"}`, category},
+		{"the file has a key the value lacks", `{"id":1,"name":"Shonen","kind":"demographic","color":null}`, category},
+		{"the value sends null for a key the file lacks", complete,
+			map[string]any{"id": 1, "name": "Shonen", "kind": "demographic", "color": nil}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,9 +129,7 @@ func TestCompareGoldenReportsAKeyOnOneSideOnly(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			category := models.Category{ID: 1, Name: "Shonen", Kind: "demographic"}
-
-			if err := compareGolden(dir, "category", category); err == nil {
+			if err := compareGolden(dir, "category", tt.value); err == nil {
 				t.Error("compareGolden() = nil, want a mismatch error")
 			}
 		})
