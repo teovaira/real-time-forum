@@ -11,4 +11,11 @@ describe('el', () => {
         const element =el('p', {}, 'Hello world')
         expect (element.textContent).toBe('Hello world')
     })
+
+    it('sets element properties', () => {
+        const element = el('div', {
+            className: 'container'
+        })
+        expect(element.className).toBe('container')
+    })
 });
