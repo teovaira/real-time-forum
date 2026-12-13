@@ -27,8 +27,8 @@ func NewHandler(db *sql.DB, hub *chat.Hub, webDir string) http.Handler {
 	httpx.RegisterStaticRoutes(mux, filepath.Join(webDir, "static"))
 	// Mounted without a method, so it matches every method: the mux never
 	// answers 405, and every request no other route matches, a wrong method
-	// on a known path included, reaches SPAHandler, which owns the JSON 404
-	// for /api/ paths.
+	// on a known path included, reaches SPAHandler, which answers it with a
+	// 404.
 	mux.Handle("/", httpx.SPAHandler(filepath.Join(webDir, "index.html")))
 
 	// A package that registers protected routes wraps them in auth.RequireAuth
