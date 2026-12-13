@@ -79,12 +79,16 @@ func CreatePost(db *sql.DB, userID int64, title, body string, categoryIDs []int6
 		return 0, fmt.Errorf("prepare insert post category stmt: %w", err)
 	}
 	defer pcStmt.Close()
-
+	seen := make(map[int64]bool)
 	for _, categoryID := range categoryIDs {
+		if seen[categoryID] {
+			continue
+		}
 		_, err = pcStmt.Exec(postID, categoryID)
 		if err != nil {
 			return 0, fmt.Errorf("exec insert post_category (post %d, category %d): %w", postID, categoryID, err)
 		}
+		seen[categoryID] = true
 	}
 
 	if err = tx.Commit(); err != nil {
