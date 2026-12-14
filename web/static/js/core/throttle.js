@@ -12,5 +12,7 @@
  * @returns {Function & {cancel: Function}} The throttled function with a cancellation method.
  */
 export function throttle(fn, waitMs) {
-    return function () {};
+    return function (...args) {
+        return fn.apply(this, args);
+    };
 }
