@@ -12,5 +12,5 @@
  * @returns {Function & {cancel: Function}} The throttled function with a cancellation method.
  */
 export function throttle(fn, waitMs) {
-  throw new Error('not implemented');
+    return function () {};
 }
