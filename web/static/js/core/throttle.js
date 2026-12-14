@@ -17,7 +17,7 @@ export function throttle(fn, waitMs) {
     let lastArgs;
     let lastThis;
 
-    return function (...args) {
+    function throttled(...args) {
         const now = Date.now();
         const remaining = waitMs - (now - lastCall);
 
@@ -42,5 +42,9 @@ export function throttle(fn, waitMs) {
                 fn.apply(lastThis, lastArgs);
             }, remaining);
         }
-    };
+    }
+
+    throttled.cancel = function () {};
+
+    return throttled;
 }

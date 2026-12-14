@@ -83,4 +83,26 @@ it('uses the latest arguments for the trailing call', () => {
         vi.useRealTimers();
     }
 });
+
+it('cancels a pending trailing call', () => {
+    vi.useFakeTimers();
+
+    try {
+        const fn = vi.fn();
+        const throttled = throttle(fn, 1000);
+
+        throttled();
+
+        vi.advanceTimersByTime(200);
+        throttled();
+
+        throttled.cancel();
+
+        vi.advanceTimersByTime(1000);
+
+        expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+        vi.useRealTimers();
+    }
+});
 });
