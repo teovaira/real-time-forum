@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars -- Temporary module stub. */
-
 /**
  * @file Provides function throttling utilities.
  * @module core/throttle
@@ -7,6 +5,9 @@
 
 /**
  * Limits how frequently a function can execute, with leading and trailing calls.
+ * Trailing calls preserve the latest arguments and context.
+ * Cancellation discards pending calls and allows immediate execution again.
+ *
  * @param {Function} fn - The function to throttle.
  * @param {number} waitMs - The minimum interval in milliseconds.
  * @returns {Function & {cancel: Function}} The throttled function with a cancellation method.
@@ -16,6 +17,17 @@ export function throttle(fn, waitMs) {
     let timerId = null;
     let lastArgs;
     let lastThis;
+
+    function invoke() {
+        const args = lastArgs;
+        const context = lastThis;
+
+        lastArgs = undefined;
+        lastThis = undefined;
+        lastCall = Date.now();
+
+        return fn.apply(context, args);
+    }
 
     function throttled(...args) {
         const now = Date.now();
@@ -30,16 +42,13 @@ export function throttle(fn, waitMs) {
                 timerId = null;
             }
 
-            lastCall = now;
-            return fn.apply(lastThis, lastArgs);
+            return invoke();
         }
 
         if (timerId === null) {
             timerId = setTimeout(() => {
                 timerId = null;
-                lastCall = Date.now();
-
-                fn.apply(lastThis, lastArgs);
+                invoke();
             }, remaining);
         }
     }
