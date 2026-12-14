@@ -55,6 +55,14 @@ describe('el', () => {
       });
     }).toThrow();
   });
+
+  it('rejects outerHTML properties', () => {
+  expect(() => {
+    el('div', {
+      outerHTML: '<strong>Hello</strong>',
+    });
+  }).toThrow();
+});
 });
 
 describe('clear', () => {
