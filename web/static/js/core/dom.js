@@ -17,6 +17,10 @@ export function el(tag, props = {}, ...children)  {
     const entries = Object.entries(props);
 
     for (const [key, value] of entries) {
+
+      if (key === 'innerHTML') {
+      throw new Error('innerHTML is not allowed');
+      }
       element[key] = value
     }
 
