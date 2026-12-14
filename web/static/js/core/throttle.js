@@ -12,7 +12,14 @@
  * @returns {Function & {cancel: Function}} The throttled function with a cancellation method.
  */
 export function throttle(fn, waitMs) {
+    let lastCall = -Infinity;
+
     return function (...args) {
-        return fn.apply(this, args);
+        const now = Date.now();
+
+        if (now - lastCall >= waitMs) {
+            lastCall = now;
+            return fn.apply(this, args);
+        }
     };
 }
