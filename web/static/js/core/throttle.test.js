@@ -199,3 +199,33 @@ describe('throttle edge cases', () => {
         }
     });
 });
+
+describe('throttle pending timer', () => {
+    it('clears an outdated timer before immediate execution', () => {
+        vi.useFakeTimers();
+
+        try {
+            vi.setSystemTime(0);
+
+            const fn = vi.fn();
+            const throttled = throttle(fn, 1000);
+
+            throttled('first');
+
+            vi.advanceTimersByTime(200);
+            throttled('second');
+
+            vi.setSystemTime(1000);
+            throttled('third');
+
+            expect(fn).toHaveBeenCalledTimes(2);
+            expect(fn).toHaveBeenLastCalledWith('third');
+
+            vi.advanceTimersByTime(1000);
+
+            expect(fn).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
