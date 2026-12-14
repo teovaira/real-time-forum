@@ -39,8 +39,9 @@ export function el(tag, props = {}, ...children) {
 }
 
 /**
- * Removes all children from a DOM node.
- * @param {Node} node - The node to clear.
+ * Removes all child nodes from an HTML element.
+ *
+ * @param {HTMLElement} node - The element to clear.
  * @returns {void}
  */
 export function clear(node) {
