@@ -1,15 +1,8 @@
-/* eslint-disable no-unused-vars -- Temporary module stub. */
-
 /**
- * @file Provides date and time formatting helpers.
+ * @file Provides helpers for formatting absolute and relative timestamps.
  * @module core/time
  */
 
-/**
- * Formats an ISO timestamp as a readable date and time.
- * @param {string} iso - The ISO timestamp.
- * @returns {string} The formatted date and time.
- */
 /**
  * Formats an ISO timestamp into a readable local date and time.
  *
@@ -30,13 +23,8 @@ export function formatDateTime(iso) {
 }
 
 /**
- * Formats an ISO timestamp as a relative time.
- * @param {string} iso - The ISO timestamp.
- * @param {number} [nowMs] - The reference time in milliseconds.
- * @returns {string} The formatted relative time.
- */
-/**
  * Formats an ISO timestamp as a human-readable elapsed time.
+ * Future and invalid timestamps fall back to 'just now'.
  *
  * @param {string} iso - The ISO timestamp to format.
  * @param {number} [nowMs=Date.now()] - The reference time in milliseconds.
