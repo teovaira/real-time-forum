@@ -5,10 +5,13 @@
 
 /**
  * Creates a DOM element with optional properties and children.
+ * String children are inserted as plain text rather than HTML.
+ *
  * @param {string} tag - The HTML tag name.
- * @param {Object} [props] - The element properties.
+ * @param {Object} [props] - Trusted DOM element properties.
  * @param {...(Node|string)} children - The child nodes or text.
  * @returns {HTMLElement} The created element.
+ * @throws {Error} If props contains the innerHTML property.
  */
 export function el(tag, props = {}, ...children) {
   const element = document.createElement(tag);
