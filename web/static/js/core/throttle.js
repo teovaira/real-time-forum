@@ -44,7 +44,16 @@ export function throttle(fn, waitMs) {
         }
     }
 
-    throttled.cancel = function () {};
+    throttled.cancel = function () {
+        if (timerId !== null) {
+            clearTimeout(timerId);
+            timerId = null;
+        }
+
+        lastCall = -Infinity;
+        lastArgs = undefined;
+        lastThis = undefined;
+    };
 
     return throttled;
 }
