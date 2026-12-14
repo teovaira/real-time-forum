@@ -43,4 +43,5 @@ export function el(tag, props = {}, ...children)  {
  * @returns {void}
  */
 export function clear(node) {
+    node.textContent = '';
 }
