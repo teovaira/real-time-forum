@@ -14,10 +14,15 @@
 export function throttle(fn, waitMs) {
     let lastCall = -Infinity;
     let timerId = null;
+    let lastArgs;
+    let lastThis;
 
     return function (...args) {
         const now = Date.now();
         const remaining = waitMs - (now - lastCall);
+
+        lastArgs = args;
+        lastThis = this;
 
         if (remaining <= 0) {
             if (timerId !== null) {
@@ -26,7 +31,7 @@ export function throttle(fn, waitMs) {
             }
 
             lastCall = now;
-            return fn.apply(this, args);
+            return fn.apply(lastThis, lastArgs);
         }
 
         if (timerId === null) {
@@ -34,7 +39,7 @@ export function throttle(fn, waitMs) {
                 timerId = null;
                 lastCall = Date.now();
 
-                fn.apply(this, args);
+                fn.apply(lastThis, lastArgs);
             }, remaining);
         }
     };
