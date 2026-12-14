@@ -229,3 +229,66 @@ describe('throttle pending timer', () => {
     }
   });
 });
+
+describe('throttle lifecycle', () => {
+  it('handles cancellation without a pending timer', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
+
+      throttled('first');
+      throttled.cancel();
+      throttled.cancel();
+
+      throttled('second');
+
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('second');
+
+      vi.advanceTimersByTime(1000);
+
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('supports consecutive trailing execution cycles', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
+
+      throttled('first');
+
+      vi.advanceTimersByTime(200);
+      throttled('second');
+
+      vi.advanceTimersByTime(800);
+
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('second');
+
+      vi.advanceTimersByTime(200);
+      throttled('third');
+
+      vi.advanceTimersByTime(799);
+
+      expect(fn).toHaveBeenCalledTimes(2);
+
+      vi.advanceTimersByTime(1);
+
+      expect(fn).toHaveBeenCalledTimes(3);
+      expect(fn).toHaveBeenLastCalledWith('third');
+
+      vi.advanceTimersByTime(1000);
+
+      expect(fn).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
