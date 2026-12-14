@@ -11,15 +11,15 @@
  * @param {Object} [props] - Trusted DOM element properties.
  * @param {...(Node|string)} children - The child nodes or text.
  * @returns {HTMLElement} The created element.
- * @throws {Error} If props contains the innerHTML property.
+ * @throws {Error} If props contains innerHTML or outerHTML.
  */
 export function el(tag, props = {}, ...children) {
   const element = document.createElement(tag);
   const entries = Object.entries(props);
 
   for (const [key, value] of entries) {
-    if (key === 'innerHTML') {
-      throw new Error('innerHTML is not allowed');
+    if (key === 'innerHTML' || key === 'outerHTML') {
+      throw new Error(`${key} is not allowed`);
     }
 
     element[key] = value;
