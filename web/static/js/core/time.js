@@ -36,5 +36,5 @@ export function formatDateTime(iso) {
  * @returns {string} The formatted relative time.
  */
 export function formatRelative(iso, nowMs) {
-  throw new Error('not implemented');
+    return '';
 }
