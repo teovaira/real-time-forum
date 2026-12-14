@@ -57,12 +57,12 @@ describe('el', () => {
   });
 
   it('rejects outerHTML properties', () => {
-  expect(() => {
-    el('div', {
-      outerHTML: '<strong>Hello</strong>',
-    });
-  }).toThrow();
-});
+    expect(() => {
+      el('div', {
+        outerHTML: '<strong>Hello</strong>',
+      });
+    }).toThrow();
+  });
 });
 
 describe('clear', () => {
