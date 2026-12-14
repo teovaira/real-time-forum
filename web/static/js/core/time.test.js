@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatDateTime, formatRelative } from './time.js';
 
 describe('formatDateTime', () => {
@@ -30,5 +30,34 @@ describe('formatRelative', () => {
         const iso = new Date(nowMs - seconds * 1000).toISOString();
 
         expect(formatRelative(iso, nowMs)).toBe(expected);
+    });
+});
+
+describe('formatRelative edge cases', () => {
+    it('uses the current time when nowMs is omitted', () => {
+        vi.useFakeTimers();
+
+        try {
+            vi.setSystemTime(new Date('2026-11-19T18:55:00Z'));
+
+            expect(formatRelative('2026-11-19T18:50:00Z'))
+                .toBe('5 minutes ago');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('returns just now for future timestamps', () => {
+        const nowMs = Date.parse('2026-11-19T18:55:00Z');
+
+        expect(formatRelative('2026-11-19T19:00:00Z', nowMs))
+            .toBe('just now');
+    });
+
+    it('preserves the fallback for invalid timestamps', () => {
+        const nowMs = Date.parse('2026-11-19T18:55:00Z');
+
+        expect(formatRelative('invalid-date', nowMs))
+            .toBe('just now');
     });
 });
