@@ -43,5 +43,4 @@ export function el(tag, props = {}, ...children)  {
  * @returns {void}
  */
 export function clear(node) {
-  throw new Error('not implemented');
 }

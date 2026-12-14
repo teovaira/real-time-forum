@@ -1,4 +1,4 @@
-import { el } from "./dom.js";
+import { el, clear } from "./dom.js";
 import { describe, it, expect } from "vitest";
 
 describe('el', () => {
@@ -54,5 +54,19 @@ describe('el', () => {
                 innerHTML: '<strong>Hello</strong>'
             });
         }).toThrow();
+    });
+});
+
+describe('clear', () => {
+    it('removes all children from a DOM node', () => {
+        const element = document.createElement('div');
+        const child = document.createElement('span');
+
+        element.appendChild(child);
+        element.appendChild(document.createTextNode('Hello'));
+
+        clear(element);
+
+        expect(element.childNodes.length).toBe(0);
     });
 });
