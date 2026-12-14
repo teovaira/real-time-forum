@@ -59,4 +59,28 @@ describe('throttle', () => {
         vi.useRealTimers();
     }
 });
+
+it('uses the latest arguments for the trailing call', () => {
+    vi.useFakeTimers();
+
+    try {
+        const fn = vi.fn();
+        const throttled = throttle(fn, 1000);
+
+        throttled('first');
+
+        vi.advanceTimersByTime(200);
+        throttled('second');
+
+        vi.advanceTimersByTime(200);
+        throttled('third');
+
+        vi.advanceTimersByTime(600);
+
+        expect(fn).toHaveBeenCalledTimes(2);
+        expect(fn).toHaveBeenLastCalledWith('third');
+    } finally {
+        vi.useRealTimers();
+    }
+});
 });
