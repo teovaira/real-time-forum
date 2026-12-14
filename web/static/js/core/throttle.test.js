@@ -2,230 +2,230 @@ import { describe, it, expect, vi } from 'vitest';
 import { throttle } from './throttle.js';
 
 describe('throttle', () => {
-    it('executes the first call immediately', () => {
-        vi.useFakeTimers();
-
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
-
-            throttled();
-
-            expect(fn).toHaveBeenCalledTimes(1);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
-
-    it('limits execution within the wait interval', () => {
-        vi.useFakeTimers();
-
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
-
-            throttled();
-
-            vi.advanceTimersByTime(200);
-            throttled();
-
-            vi.advanceTimersByTime(200);
-            throttled();
-
-            expect(fn).toHaveBeenCalledTimes(1);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
-
-    it('executes a trailing call after the wait interval', () => {
+  it('executes the first call immediately', () => {
     vi.useFakeTimers();
 
     try {
-        const fn = vi.fn();
-        const throttled = throttle(fn, 1000);
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-        throttled();
+      throttled();
 
-        vi.advanceTimersByTime(200);
-        throttled();
-
-        vi.advanceTimersByTime(799);
-        expect(fn).toHaveBeenCalledTimes(1);
-
-        vi.advanceTimersByTime(1);
-        expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenCalledTimes(1);
     } finally {
-        vi.useRealTimers();
+      vi.useRealTimers();
     }
-});
+  });
 
-it('uses the latest arguments for the trailing call', () => {
+  it('limits execution within the wait interval', () => {
     vi.useFakeTimers();
 
     try {
-        const fn = vi.fn();
-        const throttled = throttle(fn, 1000);
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-        throttled('first');
+      throttled();
 
-        vi.advanceTimersByTime(200);
-        throttled('second');
+      vi.advanceTimersByTime(200);
+      throttled();
 
-        vi.advanceTimersByTime(200);
-        throttled('third');
+      vi.advanceTimersByTime(200);
+      throttled();
 
-        vi.advanceTimersByTime(600);
-
-        expect(fn).toHaveBeenCalledTimes(2);
-        expect(fn).toHaveBeenLastCalledWith('third');
+      expect(fn).toHaveBeenCalledTimes(1);
     } finally {
-        vi.useRealTimers();
+      vi.useRealTimers();
     }
-});
+  });
 
-it('cancels a pending trailing call', () => {
+  it('executes a trailing call after the wait interval', () => {
     vi.useFakeTimers();
 
     try {
-        const fn = vi.fn();
-        const throttled = throttle(fn, 1000);
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-        throttled();
+      throttled();
 
-        vi.advanceTimersByTime(200);
-        throttled();
+      vi.advanceTimersByTime(200);
+      throttled();
 
-        throttled.cancel();
+      vi.advanceTimersByTime(799);
+      expect(fn).toHaveBeenCalledTimes(1);
 
-        vi.advanceTimersByTime(1000);
-
-        expect(fn).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(fn).toHaveBeenCalledTimes(2);
     } finally {
-        vi.useRealTimers();
+      vi.useRealTimers();
     }
-});
+  });
+
+  it('uses the latest arguments for the trailing call', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
+
+      throttled('first');
+
+      vi.advanceTimersByTime(200);
+      throttled('second');
+
+      vi.advanceTimersByTime(200);
+      throttled('third');
+
+      vi.advanceTimersByTime(600);
+
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('third');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending trailing call', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
+
+      throttled();
+
+      vi.advanceTimersByTime(200);
+      throttled();
+
+      throttled.cancel();
+
+      vi.advanceTimersByTime(1000);
+
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('throttle edge cases', () => {
-    it('allows an immediate call after cancellation', () => {
-        vi.useFakeTimers();
+  it('allows an immediate call after cancellation', () => {
+    vi.useFakeTimers();
 
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-            throttled('first');
+      throttled('first');
 
-            vi.advanceTimersByTime(200);
-            throttled('second');
+      vi.advanceTimersByTime(200);
+      throttled('second');
 
-            throttled.cancel();
-            throttled('third');
+      throttled.cancel();
+      throttled('third');
 
-            expect(fn).toHaveBeenCalledTimes(2);
-            expect(fn).toHaveBeenLastCalledWith('third');
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('third');
 
-            vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
 
-            expect(fn).toHaveBeenCalledTimes(2);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    it('preserves the latest context for the trailing call', () => {
-        vi.useFakeTimers();
+  it('preserves the latest context for the trailing call', () => {
+    vi.useFakeTimers();
 
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-            const first = { name: 'first' };
-            const second = { name: 'second' };
-            const third = { name: 'third' };
+      const first = { name: 'first' };
+      const second = { name: 'second' };
+      const third = { name: 'third' };
 
-            throttled.call(first);
+      throttled.call(first);
 
-            vi.advanceTimersByTime(200);
-            throttled.call(second);
+      vi.advanceTimersByTime(200);
+      throttled.call(second);
 
-            vi.advanceTimersByTime(200);
-            throttled.call(third);
+      vi.advanceTimersByTime(200);
+      throttled.call(third);
 
-            vi.advanceTimersByTime(600);
+      vi.advanceTimersByTime(600);
 
-            expect(fn).toHaveBeenCalledTimes(2);
-            expect(fn.mock.contexts[0]).toBe(first);
-            expect(fn.mock.contexts[1]).toBe(third);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn.mock.contexts[0]).toBe(first);
+      expect(fn.mock.contexts[1]).toBe(third);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    it('does not execute a trailing call without pending calls', () => {
-        vi.useFakeTimers();
+  it('does not execute a trailing call without pending calls', () => {
+    vi.useFakeTimers();
 
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-            throttled();
+      throttled();
 
-            vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
 
-            expect(fn).toHaveBeenCalledTimes(1);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    it('executes immediately after the wait interval has elapsed', () => {
-        vi.useFakeTimers();
+  it('executes immediately after the wait interval has elapsed', () => {
+    vi.useFakeTimers();
 
-        try {
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
+    try {
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-            throttled('first');
+      throttled('first');
 
-            vi.advanceTimersByTime(1000);
-            throttled('second');
+      vi.advanceTimersByTime(1000);
+      throttled('second');
 
-            expect(fn).toHaveBeenCalledTimes(2);
-            expect(fn).toHaveBeenLastCalledWith('second');
-        } finally {
-            vi.useRealTimers();
-        }
-    });
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('second');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('throttle pending timer', () => {
-    it('clears an outdated timer before immediate execution', () => {
-        vi.useFakeTimers();
+  it('clears an outdated timer before immediate execution', () => {
+    vi.useFakeTimers();
 
-        try {
-            vi.setSystemTime(0);
+    try {
+      vi.setSystemTime(0);
 
-            const fn = vi.fn();
-            const throttled = throttle(fn, 1000);
+      const fn = vi.fn();
+      const throttled = throttle(fn, 1000);
 
-            throttled('first');
+      throttled('first');
 
-            vi.advanceTimersByTime(200);
-            throttled('second');
+      vi.advanceTimersByTime(200);
+      throttled('second');
 
-            vi.setSystemTime(1000);
-            throttled('third');
+      vi.setSystemTime(1000);
+      throttled('third');
 
-            expect(fn).toHaveBeenCalledTimes(2);
-            expect(fn).toHaveBeenLastCalledWith('third');
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('third');
 
-            vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
 
-            expect(fn).toHaveBeenCalledTimes(2);
-        } finally {
-            vi.useRealTimers();
-        }
-    });
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -13,56 +13,56 @@
  * @returns {Function & {cancel: Function}} The throttled function with a cancellation method.
  */
 export function throttle(fn, waitMs) {
-    let lastCall = -Infinity;
-    let timerId = null;
-    let lastArgs;
-    let lastThis;
+  let lastCall = -Infinity;
+  let timerId = null;
+  let lastArgs;
+  let lastThis;
 
-    function invoke() {
-        const args = lastArgs;
-        const context = lastThis;
+  function invoke() {
+    const args = lastArgs;
+    const context = lastThis;
 
-        lastArgs = undefined;
-        lastThis = undefined;
-        lastCall = Date.now();
+    lastArgs = undefined;
+    lastThis = undefined;
+    lastCall = Date.now();
 
-        return fn.apply(context, args);
+    return fn.apply(context, args);
+  }
+
+  function throttled(...args) {
+    const now = Date.now();
+    const remaining = waitMs - (now - lastCall);
+
+    lastArgs = args;
+    lastThis = this;
+
+    if (remaining <= 0) {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+
+      return invoke();
     }
 
-    function throttled(...args) {
-        const now = Date.now();
-        const remaining = waitMs - (now - lastCall);
+    if (timerId === null) {
+      timerId = setTimeout(() => {
+        timerId = null;
+        invoke();
+      }, remaining);
+    }
+  }
 
-        lastArgs = args;
-        lastThis = this;
-
-        if (remaining <= 0) {
-            if (timerId !== null) {
-                clearTimeout(timerId);
-                timerId = null;
-            }
-
-            return invoke();
-        }
-
-        if (timerId === null) {
-            timerId = setTimeout(() => {
-                timerId = null;
-                invoke();
-            }, remaining);
-        }
+  throttled.cancel = function () {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
     }
 
-    throttled.cancel = function () {
-        if (timerId !== null) {
-            clearTimeout(timerId);
-            timerId = null;
-        }
+    lastCall = -Infinity;
+    lastArgs = undefined;
+    lastThis = undefined;
+  };
 
-        lastCall = -Infinity;
-        lastArgs = undefined;
-        lastThis = undefined;
-    };
-
-    return throttled;
+  return throttled;
 }
