@@ -35,6 +35,36 @@ export function formatDateTime(iso) {
  * @param {number} [nowMs] - The reference time in milliseconds.
  * @returns {string} The formatted relative time.
  */
-export function formatRelative(iso, nowMs) {
-    return '';
+/**
+ * Formats an ISO timestamp as a human-readable elapsed time.
+ *
+ * @param {string} iso - The ISO timestamp to format.
+ * @param {number} [nowMs=Date.now()] - The reference time in milliseconds.
+ * @returns {string} The formatted relative time.
+ */
+export function formatRelative(iso, nowMs = Date.now()) {
+    const date = new Date(iso);
+    const seconds = Math.floor((nowMs - date.getTime()) / 1000);
+
+    if (seconds < 60) {
+        return 'just now';
+    }
+
+    const units = [
+        ['year', 31536000],
+        ['month', 2592000],
+        ['day', 86400],
+        ['hour', 3600],
+        ['minute', 60]
+    ];
+
+    for (const [name, secondsInUnit] of units) {
+        const count = Math.floor(seconds / secondsInUnit);
+
+        if (count >= 1) {
+            return count + ' ' + name + (count > 1 ? 's' : '') + ' ago';
+        }
+    }
+
+    return 'just now';
 }
