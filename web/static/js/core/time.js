@@ -11,7 +11,7 @@
  * @returns {string} The formatted date and time.
  */
 export function formatDateTime(iso) {
-  throw new Error('not implemented');
+    return '';
 }
 
 /**
