@@ -37,4 +37,26 @@ describe('throttle', () => {
             vi.useRealTimers();
         }
     });
+
+    it('executes a trailing call after the wait interval', () => {
+    vi.useFakeTimers();
+
+    try {
+        const fn = vi.fn();
+        const throttled = throttle(fn, 1000);
+
+        throttled();
+
+        vi.advanceTimersByTime(200);
+        throttled();
+
+        vi.advanceTimersByTime(799);
+        expect(fn).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(1);
+        expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+        vi.useRealTimers();
+    }
+});
 });
