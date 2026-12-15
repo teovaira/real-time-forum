@@ -18,9 +18,20 @@ const (
 	CodeInternal           ErrorCode = "internal_error"
 )
 
+// errorEnvelope is the one shape every failure uses, so a client reads
+// error.code and error.message the same way from every route.
+type errorEnvelope struct {
+	Error errorBody `json:"error"`
+}
+
+type errorBody struct {
+	Code    ErrorCode `json:"code"`
+	Message string    `json:"message"`
+}
+
 // WriteError sends the error envelope, the one shape every failure uses.
 func WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
+	WriteJSON(w, status, errorEnvelope{Error: errorBody{Code: code, Message: message}})
 }
 
 // WriteValidationError sends a 422 that names each rejected field, so a form can
