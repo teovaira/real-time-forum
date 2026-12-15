@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"real-time-forum/internal/testutil"
 )
 
 func TestSPAHandlerServesIndexAtRoot(t *testing.T) {
@@ -98,6 +100,32 @@ func TestSPAHandlerAnswers404ForOtherMethods(t *testing.T) {
 			if w.Code != http.StatusNotFound {
 				t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
 			}
+		})
+	}
+}
+
+func TestSPAHandlerAnswersAJSON404ForAPIPaths(t *testing.T) {
+	t.Parallel()
+
+	handler := SPAHandler(filepath.Join(t.TempDir(), "index.html"))
+
+	tests := []struct {
+		name   string
+		method string
+		target string
+	}{
+		{"unknown path", http.MethodGet, "/api/nope"},
+		{"wrong method on a known path", http.MethodDelete, "/api/posts"},
+		{"unknown path with a body method", http.MethodPost, "/api/nope"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(tt.method, tt.target, nil))
+
+			testutil.AssertError(t, w, http.StatusNotFound, CodeNotFound)
 		})
 	}
 }
