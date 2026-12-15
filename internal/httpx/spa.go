@@ -16,8 +16,6 @@ const (
 // gets a plain 404, so a mistyped path never receives HTML as if it had worked.
 func SPAHandler(indexPath string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The client reads every failure under /api/ as the error envelope, so
-		// a plain-text 404 would break its JSON parsing.
 		if strings.HasPrefix(r.URL.Path, apiPrefix) {
 			WriteError(w, http.StatusNotFound, CodeNotFound, notFoundMessage)
 			return

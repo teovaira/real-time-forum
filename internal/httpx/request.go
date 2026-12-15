@@ -28,8 +28,9 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	}
 
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	// A key the target has no field for is refused, so a client cannot set a
-	// field the handler never meant to expose.
+	// A key the target has no field for is refused. That keeps a client from
+	// setting a field only when dst is an input struct holding just the fields
+	// the client may send; a model such as Post also has userId and likes.
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
 		WriteError(w, http.StatusBadRequest, CodeBadRequest, "request body is not valid")
