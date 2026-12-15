@@ -39,6 +39,18 @@ func TestCheckErrorAcceptsTheMatchingEnvelope(t *testing.T) {
 	}
 }
 
+func TestCheckErrorRejectsAWrongStatus(t *testing.T) {
+	t.Parallel()
+
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(http.StatusBadRequest)
+	rec.WriteString(`{"error":{"code":"not_found","message":"post not found"}}`)
+
+	if err := checkError(rec, http.StatusNotFound, "not_found"); err == nil {
+		t.Error("checkError = nil, want an error for status 400 when 404 is expected")
+	}
+}
+
 func TestNewJSONRequestWithoutABodySendsNone(t *testing.T) {
 	t.Parallel()
 
