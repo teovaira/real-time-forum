@@ -29,6 +29,17 @@ func TestWriteValidationErrorBodyMatchesGoldenEnvelope(t *testing.T) {
 	testutil.AssertGolden(t, "error-validation", testutil.DecodeBody[any](t, w))
 }
 
+func TestWriteValidationErrorSendsUnprocessableEntity(t *testing.T) {
+	t.Parallel()
+
+	w := httptest.NewRecorder()
+	WriteValidationError(w, map[string]string{"nickname": "required"})
+
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusUnprocessableEntity)
+	}
+}
+
 func TestWriteErrorSendsTheGivenStatus(t *testing.T) {
 	t.Parallel()
 
