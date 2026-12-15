@@ -27,6 +27,18 @@ func TestDecodeBodyReadsTheRecordedJSON(t *testing.T) {
 	}
 }
 
+func TestCheckErrorAcceptsTheMatchingEnvelope(t *testing.T) {
+	t.Parallel()
+
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(http.StatusNotFound)
+	rec.WriteString(`{"error":{"code":"not_found","message":"post not found"}}`)
+
+	if err := checkError(rec, http.StatusNotFound, "not_found"); err != nil {
+		t.Errorf("checkError = %v, want nil", err)
+	}
+}
+
 func TestNewJSONRequestWithoutABodySendsNone(t *testing.T) {
 	t.Parallel()
 
