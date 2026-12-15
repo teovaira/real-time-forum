@@ -151,6 +151,18 @@ func TestQueryIntRejectsAValueThatIsNotAnInteger(t *testing.T) {
 	}
 }
 
+func TestQueryIntErrorForANonIntegerNamesTheParameterOnly(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts?limit=abc", nil)
+
+	_, err := QueryInt(req, "limit", 20, 1, 100)
+
+	if err == nil || err.Error() != "limit must be an integer" {
+		t.Errorf("QueryInt error = %v, want %q", err, "limit must be an integer")
+	}
+}
+
 func TestQueryIntAcceptsTheBoundsThemselves(t *testing.T) {
 	t.Parallel()
 
