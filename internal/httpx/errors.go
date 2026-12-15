@@ -1,6 +1,9 @@
 package httpx
 
-import "net/http"
+import (
+	"log"
+	"net/http"
+)
 
 // ErrorCode is the machine-readable reason in an error response, so clients can
 // branch on it without reading the message text.
@@ -53,5 +56,6 @@ func WriteValidationError(w http.ResponseWriter, fields map[string]string) {
 // WriteInternal logs err with context and sends a generic 500, so internal
 // details never reach the client.
 func WriteInternal(w http.ResponseWriter, err error, context string) {
+	log.Printf("%s: %v", context, err)
 	WriteError(w, http.StatusInternalServerError, CodeInternal, internalMessage)
 }
