@@ -1,8 +1,12 @@
 package httpx
 
 import (
+	"bytes"
+	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"real-time-forum/internal/testutil"
@@ -38,6 +42,27 @@ func TestWriteValidationErrorSendsUnprocessableEntity(t *testing.T) {
 	if w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("status = %d, want %d", w.Code, http.StatusUnprocessableEntity)
 	}
+}
+
+// captureLog redirects the standard logger into the returned buffer until the
+// test ends. The logger is global, so a test that uses it must not be parallel.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	return &buf
+}
+
+func TestWriteInternalSendsAnInternalErrorEnvelope(t *testing.T) {
+	captureLog(t)
+
+	w := httptest.NewRecorder()
+	WriteInternal(w, errors.New("disk on fire"), "listing posts")
+
+	testutil.AssertError(t, w, http.StatusInternalServerError, CodeInternal)
 }
 
 func TestWriteErrorSendsTheGivenStatus(t *testing.T) {
