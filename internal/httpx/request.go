@@ -23,8 +23,12 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 		return false
 	}
 
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
-		http.Error(w, "not implemented", http.StatusNotImplemented)
+	decoder := json.NewDecoder(r.Body)
+	// A key the target has no field for is refused, so a client cannot set a
+	// field the handler never meant to expose.
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		WriteError(w, http.StatusBadRequest, CodeBadRequest, "request body is not valid")
 		return false
 	}
 
