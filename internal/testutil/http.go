@@ -3,6 +3,7 @@ package testutil
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -70,5 +71,9 @@ func AssertError[C ~string](t *testing.T, rec *httptest.ResponseRecorder, status
 // code, or nil when it is. It returns an error, so the tests of the failure
 // cases need no failing *testing.T.
 func checkError(rec *httptest.ResponseRecorder, status int, code string) error {
+	if rec.Code != status {
+		return fmt.Errorf("status = %d, want %d; body: %s", rec.Code, status, rec.Body.String())
+	}
+
 	return nil
 }
