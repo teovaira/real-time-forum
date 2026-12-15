@@ -17,6 +17,18 @@ func TestWriteErrorBodyMatchesGoldenEnvelope(t *testing.T) {
 	testutil.AssertGolden(t, "error", testutil.DecodeBody[any](t, w))
 }
 
+func TestWriteValidationErrorBodyMatchesGoldenEnvelope(t *testing.T) {
+	t.Parallel()
+
+	w := httptest.NewRecorder()
+	WriteValidationError(w, map[string]string{
+		"nickname": "must be 3 to 20 letters, digits or underscores",
+		"password": "must be 8 to 72 bytes",
+	})
+
+	testutil.AssertGolden(t, "error-validation", testutil.DecodeBody[any](t, w))
+}
+
 func TestWriteErrorSendsTheGivenStatus(t *testing.T) {
 	t.Parallel()
 
