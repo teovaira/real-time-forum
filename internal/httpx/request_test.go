@@ -3,6 +3,7 @@ package httpx
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/testutil"
@@ -51,6 +52,28 @@ func TestDecodeJSONRejectsAnUnknownField(t *testing.T) {
 
 	body := map[string]any{"title": "hello", "admin": true}
 	req := testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", body, nil)
+	w := httptest.NewRecorder()
+
+	var got decodeTarget
+	ok := DecodeJSON(w, req, &got)
+
+	if ok {
+		t.Error("DecodeJSON = true, want false")
+	}
+	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
+}
+
+func TestDecodeJSONRejectsABodyOverOneMebibyte(t *testing.T) {
+	t.Parallel()
+
+	const limit = 1 << 20
+	// The padding makes the whole body exactly one byte over the limit.
+	padding := limit + 1 - len(`{"title":""}`)
+	body := decodeTarget{Title: strings.Repeat("a", padding)}
+	req := testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", body, nil)
+	if req.ContentLength != limit+1 {
+		t.Fatalf("test body is %d bytes, want %d", req.ContentLength, limit+1)
+	}
 	w := httptest.NewRecorder()
 
 	var got decodeTarget
