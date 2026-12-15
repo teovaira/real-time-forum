@@ -7,7 +7,10 @@ import (
 	"net/http"
 )
 
-const jsonMediaType = "application/json"
+const (
+	jsonMediaType = "application/json"
+	maxBodyBytes  = 1 << 20
+)
 
 // DecodeJSON reads the request body into dst. A false result means the error
 // response is already written and the handler must only return. A body needs
@@ -23,7 +26,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 		return false
 	}
 
-	decoder := json.NewDecoder(r.Body)
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	// A key the target has no field for is refused, so a client cannot set a
 	// field the handler never meant to expose.
 	decoder.DisallowUnknownFields()
