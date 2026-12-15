@@ -71,6 +71,21 @@ func TestQueryIntUsesTheDefaultWhenTheParameterIsAbsent(t *testing.T) {
 	}
 }
 
+func TestQueryIntReadsAValueInsideTheBounds(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts?limit=50", nil)
+
+	got, err := QueryInt(req, "limit", 20, 1, 100)
+
+	if err != nil {
+		t.Fatalf("QueryInt error = %v, want nil", err)
+	}
+	if got != 50 {
+		t.Errorf("QueryInt = %d, want 50", got)
+	}
+}
+
 func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	t.Parallel()
 
