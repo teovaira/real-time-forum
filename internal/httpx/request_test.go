@@ -56,6 +56,21 @@ func TestPathInt64RejectsAValueThatIsNotAnInteger(t *testing.T) {
 	}
 }
 
+func TestQueryIntUsesTheDefaultWhenTheParameterIsAbsent(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts", nil)
+
+	got, err := QueryInt(req, "limit", 20, 1, 100)
+
+	if err != nil {
+		t.Fatalf("QueryInt error = %v, want nil", err)
+	}
+	if got != 20 {
+		t.Errorf("QueryInt = %d, want the default 20", got)
+	}
+}
+
 func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	t.Parallel()
 
