@@ -12,6 +12,40 @@ type decodeTarget struct {
 	Title string `json:"title"`
 }
 
+func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		contentType string
+	}{
+		{"plain text", "text/plain"},
+		{"url-encoded form", "application/x-www-form-urlencoded"},
+		{"missing", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", decodeTarget{Title: "hello"}, nil)
+			if tt.contentType == "" {
+				req.Header.Del("Content-Type")
+			} else {
+				req.Header.Set("Content-Type", tt.contentType)
+			}
+			w := httptest.NewRecorder()
+
+			var got decodeTarget
+			ok := DecodeJSON(w, req, &got)
+
+			if ok {
+				t.Error("DecodeJSON = true, want false")
+			}
+			testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
+		})
+	}
+}
+
 func TestDecodeJSONAcceptsAContentTypeWithACharset(t *testing.T) {
 	t.Parallel()
 
