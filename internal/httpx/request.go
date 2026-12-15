@@ -41,7 +41,14 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 
 // PathInt64 reads the named path value as an ID, so handlers parse IDs alike.
 func PathInt64(r *http.Request, name string) (int64, error) {
-	return strconv.ParseInt(r.PathValue(name), 10, 64)
+	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
+	if err != nil {
+		// strconv's text quotes the client's input, so a handler could not send
+		// it back as the error message.
+		return 0, fmt.Errorf("%s must be an integer", name)
+	}
+
+	return id, nil
 }
 
 // QueryInt reads the named query parameter, using def when it is absent and
