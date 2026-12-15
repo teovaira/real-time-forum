@@ -51,6 +51,18 @@ func TestCheckErrorRejectsAWrongStatus(t *testing.T) {
 	}
 }
 
+func TestCheckErrorRejectsAWrongCode(t *testing.T) {
+	t.Parallel()
+
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(http.StatusNotFound)
+	rec.WriteString(`{"error":{"code":"bad_request","message":"post not found"}}`)
+
+	if err := checkError(rec, http.StatusNotFound, "not_found"); err == nil {
+		t.Error("checkError = nil, want an error for code bad_request when not_found is expected")
+	}
+}
+
 func TestNewJSONRequestWithoutABodySendsNone(t *testing.T) {
 	t.Parallel()
 
