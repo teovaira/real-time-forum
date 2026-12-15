@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/models"
@@ -60,6 +61,20 @@ func TestCheckErrorRejectsAWrongCode(t *testing.T) {
 
 	if err := checkError(rec, http.StatusNotFound, "not_found"); err == nil {
 		t.Error("checkError = nil, want an error for code bad_request when not_found is expected")
+	}
+}
+
+func TestCheckErrorRejectsABodyThatIsNotJSON(t *testing.T) {
+	t.Parallel()
+
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(http.StatusNotFound)
+	rec.WriteString("404 page not found\n")
+
+	err := checkError(rec, http.StatusNotFound, "not_found")
+
+	if err == nil || !strings.Contains(err.Error(), "not an error envelope") {
+		t.Errorf("checkError = %v, want an error saying the body is not an error envelope", err)
 	}
 }
 
