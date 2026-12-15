@@ -32,7 +32,10 @@ type errorBody struct {
 	Fields  map[string]string `json:"fields,omitempty"`
 }
 
-const validationMessage = "some fields are invalid"
+const (
+	validationMessage = "some fields are invalid"
+	internalMessage   = "internal server error"
+)
 
 // WriteError sends the error envelope, the one shape every failure uses.
 func WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) {
@@ -50,5 +53,5 @@ func WriteValidationError(w http.ResponseWriter, fields map[string]string) {
 // WriteInternal logs err with context and sends a generic 500, so internal
 // details never reach the client.
 func WriteInternal(w http.ResponseWriter, err error, context string) {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
+	WriteError(w, http.StatusInternalServerError, CodeInternal, internalMessage)
 }
