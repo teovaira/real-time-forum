@@ -29,6 +29,33 @@ func TestPathInt64ReadsTheNamedValue(t *testing.T) {
 	}
 }
 
+func TestPathInt64RejectsAValueThatIsNotAnInteger(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		value string
+	}{
+		{"text", "abc"},
+		{"empty", ""},
+		{"fraction", "4.2"},
+		{"hex", "0x2A"},
+		{"one past the int64 maximum", "9223372036854775808"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequest(http.MethodGet, "/api/posts/x", nil)
+			req.SetPathValue("id", tt.value)
+
+			if got, err := PathInt64(req, "id"); err == nil {
+				t.Errorf("PathInt64(%q) = %d, want an error", tt.value, got)
+			}
+		})
+	}
+}
+
 func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	t.Parallel()
 
