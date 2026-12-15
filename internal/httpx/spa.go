@@ -10,9 +10,10 @@ const (
 	notFoundMessage = "not found"
 )
 
-// SPAHandler serves the single page to GET and HEAD at the root. It answers
-// every other request with a 404, so a mistyped path never receives HTML as if
-// it had worked.
+// SPAHandler serves the single page to GET and HEAD at the root. A request
+// under /api/ that no other route matched gets the not_found error envelope,
+// because the client parses every failure there as JSON. Any other request
+// gets a plain 404, so a mistyped path never receives HTML as if it had worked.
 func SPAHandler(indexPath string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The client reads every failure under /api/ as the error envelope, so
