@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/testutil"
@@ -63,6 +64,18 @@ func TestWriteInternalSendsAnInternalErrorEnvelope(t *testing.T) {
 	WriteInternal(w, errors.New("disk on fire"), "listing posts")
 
 	testutil.AssertError(t, w, http.StatusInternalServerError, CodeInternal)
+}
+
+func TestWriteInternalLogsTheErrorAndItsContext(t *testing.T) {
+	logged := captureLog(t)
+
+	WriteInternal(httptest.NewRecorder(), errors.New("disk on fire"), "listing posts")
+
+	for _, want := range []string{"disk on fire", "listing posts"} {
+		if !strings.Contains(logged.String(), want) {
+			t.Errorf("log = %q, want it to contain %q", logged.String(), want)
+		}
+	}
 }
 
 func TestWriteErrorSendsTheGivenStatus(t *testing.T) {
