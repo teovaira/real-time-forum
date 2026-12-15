@@ -5,6 +5,7 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"strconv"
 )
 
 const (
@@ -40,7 +41,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 
 // PathInt64 reads the named path value as an ID, so handlers parse IDs alike.
 func PathInt64(r *http.Request, name string) (int64, error) {
-	return 0, errors.New("not implemented")
+	return strconv.ParseInt(r.PathValue(name), 10, 64)
 }
 
 // QueryInt reads the named query parameter, using def when it is absent and
