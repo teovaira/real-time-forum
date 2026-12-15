@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 )
@@ -11,8 +12,12 @@ import (
 // SameSite=Strict cookies that is the CSRF defence: a plain HTML form from
 // another site cannot send that content type.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
-	return false
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		http.Error(w, "not implemented", http.StatusNotImplemented)
+		return false
+	}
+
+	return true
 }
 
 // PathInt64 reads the named path value as an ID, so handlers parse IDs alike.
