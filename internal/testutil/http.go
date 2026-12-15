@@ -75,5 +75,17 @@ func checkError(rec *httptest.ResponseRecorder, status int, code string) error {
 		return fmt.Errorf("status = %d, want %d; body: %s", rec.Code, status, rec.Body.String())
 	}
 
+	var envelope struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil {
+		return fmt.Errorf("body %q is not an error envelope: %w", rec.Body.String(), err)
+	}
+	if envelope.Error.Code != code {
+		return fmt.Errorf("error code = %q, want %q", envelope.Error.Code, code)
+	}
+
 	return nil
 }
