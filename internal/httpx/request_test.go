@@ -46,6 +46,22 @@ func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	}
 }
 
+func TestDecodeJSONRejectsAnUnknownField(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{"title": "hello", "admin": true}
+	req := testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", body, nil)
+	w := httptest.NewRecorder()
+
+	var got decodeTarget
+	ok := DecodeJSON(w, req, &got)
+
+	if ok {
+		t.Error("DecodeJSON = true, want false")
+	}
+	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
+}
+
 func TestDecodeJSONAcceptsAContentTypeWithACharset(t *testing.T) {
 	t.Parallel()
 
