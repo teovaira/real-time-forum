@@ -110,6 +110,35 @@ func TestQueryIntRejectsAValueOutsideTheBounds(t *testing.T) {
 	}
 }
 
+func TestQueryIntAcceptsTheBoundsThemselves(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		query string
+		want  int
+	}{
+		{"lo", "limit=1", 1},
+		{"hi", "limit=100", 100},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequest(http.MethodGet, "/api/posts?"+tt.query, nil)
+
+			got, err := QueryInt(req, "limit", 20, 1, 100)
+
+			if err != nil {
+				t.Fatalf("QueryInt(%q) error = %v, want nil", tt.query, err)
+			}
+			if got != tt.want {
+				t.Errorf("QueryInt(%q) = %d, want %d", tt.query, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	t.Parallel()
 
