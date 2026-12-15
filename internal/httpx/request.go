@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"encoding/json"
+	"fmt"
 	"mime"
 	"net/http"
 	"strconv"
@@ -50,5 +51,13 @@ func QueryInt(r *http.Request, name string, def, lo, hi int) (int, error) {
 		return def, nil
 	}
 
-	return strconv.Atoi(r.URL.Query().Get(name))
+	value, err := strconv.Atoi(r.URL.Query().Get(name))
+	if err != nil {
+		return 0, err
+	}
+	if value < lo || value > hi {
+		return 0, fmt.Errorf("%s must be between %d and %d", name, lo, hi)
+	}
+
+	return value, nil
 }
