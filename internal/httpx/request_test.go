@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -26,6 +27,22 @@ func TestPathInt64ReadsTheNamedValue(t *testing.T) {
 	}
 	if got != 42 {
 		t.Errorf("PathInt64 = %d, want 42", got)
+	}
+}
+
+func TestPathInt64AcceptsTheInt64Maximum(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts/x", nil)
+	req.SetPathValue("id", "9223372036854775807")
+
+	got, err := PathInt64(req, "id")
+
+	if err != nil {
+		t.Fatalf("PathInt64 error = %v, want nil", err)
+	}
+	if got != math.MaxInt64 {
+		t.Errorf("PathInt64 = %d, want %d", got, int64(math.MaxInt64))
 	}
 }
 
