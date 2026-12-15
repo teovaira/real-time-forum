@@ -9,6 +9,7 @@ import (
 
 	"real-time-forum/internal/app"
 	"real-time-forum/internal/chat"
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/testutil"
 )
 
@@ -63,6 +64,17 @@ func TestNewHandlerServesStaticFiles(t *testing.T) {
 	if got, want := w.Body.String(), "body{color:red}"; got != want {
 		t.Errorf("body = %q, want %q", got, want)
 	}
+}
+
+func TestNewHandlerAnswersAJSON404ForAnUnroutedAPIRequest(t *testing.T) {
+	t.Parallel()
+
+	handler := app.NewHandler(testutil.NewTestDB(t), chat.NewHub(), newWebDir(t))
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodDelete, "/api/posts", nil))
+
+	testutil.AssertError(t, w, http.StatusNotFound, httpx.CodeNotFound)
 }
 
 // The "/" mount takes every method, so the page handler answers this request.
