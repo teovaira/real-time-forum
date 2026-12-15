@@ -66,6 +66,19 @@ func TestWriteInternalSendsAnInternalErrorEnvelope(t *testing.T) {
 	testutil.AssertError(t, w, http.StatusInternalServerError, CodeInternal)
 }
 
+func TestWriteInternalKeepsTheErrorOutOfTheResponse(t *testing.T) {
+	captureLog(t)
+
+	w := httptest.NewRecorder()
+	WriteInternal(w, errors.New("disk on fire"), "listing posts")
+
+	for _, secret := range []string{"disk on fire", "listing posts"} {
+		if strings.Contains(w.Body.String(), secret) {
+			t.Errorf("body = %q, must not contain %q", w.Body.String(), secret)
+		}
+	}
+}
+
 func TestWriteInternalLogsTheErrorAndItsContext(t *testing.T) {
 	logged := captureLog(t)
 
