@@ -3,6 +3,7 @@ package testutil
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -51,4 +52,24 @@ func DecodeBody[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	}
 
 	return decoded
+}
+
+// AssertError fails the test unless rec holds the error envelope with the given
+// status and code, so a handler test states a failure in one line. The code is
+// any string type, which lets a test pass httpx's ErrorCode without testutil
+// importing httpx: that import would be a cycle, since httpx's own tests use
+// testutil.
+func AssertError[C ~string](t *testing.T, rec *httptest.ResponseRecorder, status int, code C) {
+	t.Helper()
+
+	if err := checkError(rec, status, string(code)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// checkError returns why rec is not the error envelope with that status and
+// code, or nil when it is. It returns an error, so the tests of the failure
+// cases need no failing *testing.T.
+func checkError(rec *httptest.ResponseRecorder, status int, code string) error {
+	return errors.New("not implemented")
 }
