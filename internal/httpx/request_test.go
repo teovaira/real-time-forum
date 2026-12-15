@@ -46,6 +46,19 @@ func TestPathInt64AcceptsTheInt64Maximum(t *testing.T) {
 	}
 }
 
+func TestPathInt64ErrorNamesTheParameterOnly(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts/x", nil)
+	req.SetPathValue("id", "abc")
+
+	_, err := PathInt64(req, "id")
+
+	if err == nil || err.Error() != "id must be an integer" {
+		t.Errorf("PathInt64 error = %v, want %q", err, "id must be an integer")
+	}
+}
+
 func TestPathInt64RejectsAValueThatIsNotAnInteger(t *testing.T) {
 	t.Parallel()
 
