@@ -13,6 +13,22 @@ type decodeTarget struct {
 	Title string `json:"title"`
 }
 
+func TestPathInt64ReadsTheNamedValue(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts/42", nil)
+	req.SetPathValue("id", "42")
+
+	got, err := PathInt64(req, "id")
+
+	if err != nil {
+		t.Fatalf("PathInt64 error = %v, want nil", err)
+	}
+	if got != 42 {
+		t.Errorf("PathInt64 = %d, want 42", got)
+	}
+}
+
 func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 	t.Parallel()
 
