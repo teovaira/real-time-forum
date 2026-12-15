@@ -85,6 +85,29 @@ func TestDecodeJSONRejectsABodyOverOneMebibyte(t *testing.T) {
 	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
 }
 
+func TestDecodeJSONAcceptsABodyOfExactlyOneMebibyte(t *testing.T) {
+	t.Parallel()
+
+	const limit = 1 << 20
+	padding := limit - len(`{"title":""}`)
+	body := decodeTarget{Title: strings.Repeat("a", padding)}
+	req := testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", body, nil)
+	if req.ContentLength != limit {
+		t.Fatalf("test body is %d bytes, want %d", req.ContentLength, limit)
+	}
+	w := httptest.NewRecorder()
+
+	var got decodeTarget
+	ok := DecodeJSON(w, req, &got)
+
+	if !ok {
+		t.Fatalf("DecodeJSON = false, want true; response: %d %s", w.Code, w.Body.String())
+	}
+	if len(got.Title) != padding {
+		t.Errorf("title length = %d, want %d", len(got.Title), padding)
+	}
+}
+
 func TestDecodeJSONAcceptsAContentTypeWithACharset(t *testing.T) {
 	t.Parallel()
 
