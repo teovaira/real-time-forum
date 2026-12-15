@@ -53,7 +53,9 @@ func QueryInt(r *http.Request, name string, def, lo, hi int) (int, error) {
 
 	value, err := strconv.Atoi(r.URL.Query().Get(name))
 	if err != nil {
-		return 0, err
+		// strconv's text quotes the client's input, so a handler could not send
+		// it back as the error message.
+		return 0, fmt.Errorf("%s must be an integer", name)
 	}
 	if value < lo || value > hi {
 		return 0, fmt.Errorf("%s must be between %d and %d", name, lo, hi)
