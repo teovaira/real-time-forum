@@ -24,10 +24,15 @@ type errorEnvelope struct {
 	Error errorBody `json:"error"`
 }
 
+// errorBody carries fields only for a validation failure, so omitempty keeps it
+// out of every other error.
 type errorBody struct {
-	Code    ErrorCode `json:"code"`
-	Message string    `json:"message"`
+	Code    ErrorCode         `json:"code"`
+	Message string            `json:"message"`
+	Fields  map[string]string `json:"fields,omitempty"`
 }
+
+const validationMessage = "some fields are invalid"
 
 // WriteError sends the error envelope, the one shape every failure uses.
 func WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) {
@@ -37,7 +42,9 @@ func WriteError(w http.ResponseWriter, status int, code ErrorCode, message strin
 // WriteValidationError sends a 422 that names each rejected field, so a form can
 // show every message next to its input.
 func WriteValidationError(w http.ResponseWriter, fields map[string]string) {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
+	WriteJSON(w, http.StatusUnprocessableEntity, errorEnvelope{
+		Error: errorBody{Code: CodeValidation, Message: validationMessage, Fields: fields},
+	})
 }
 
 // WriteInternal logs err with context and sends a generic 500, so internal
