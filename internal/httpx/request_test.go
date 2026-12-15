@@ -110,6 +110,30 @@ func TestQueryIntRejectsAValueOutsideTheBounds(t *testing.T) {
 	}
 }
 
+func TestQueryIntRejectsAValueThatIsNotAnInteger(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		query string
+	}{
+		{"text", "limit=abc"},
+		{"present but empty", "limit="},
+		{"fraction", "limit=1.5"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequest(http.MethodGet, "/api/posts?"+tt.query, nil)
+
+			if got, err := QueryInt(req, "limit", 20, 1, 100); err == nil {
+				t.Errorf("QueryInt(%q) = %d, want an error", tt.query, got)
+			}
+		})
+	}
+}
+
 func TestQueryIntAcceptsTheBoundsThemselves(t *testing.T) {
 	t.Parallel()
 
