@@ -3,8 +3,11 @@ package httpx
 import (
 	"encoding/json"
 	"errors"
+	"mime"
 	"net/http"
 )
+
+const jsonMediaType = "application/json"
 
 // DecodeJSON reads the request body into dst. A false result means the error
 // response is already written and the handler must only return. A body needs
@@ -12,6 +15,14 @@ import (
 // SameSite=Strict cookies that is the CSRF defence: a plain HTML form from
 // another site cannot send that content type.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	// Parsing, not comparing the raw header, lets "application/json;
+	// charset=utf-8" through while a form's content type still fails.
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != jsonMediaType {
+		WriteError(w, http.StatusBadRequest, CodeBadRequest, "content type must be "+jsonMediaType)
+		return false
+	}
+
 	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
 		http.Error(w, "not implemented", http.StatusNotImplemented)
 		return false
