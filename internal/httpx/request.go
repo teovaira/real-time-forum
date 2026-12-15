@@ -2,7 +2,6 @@ package httpx
 
 import (
 	"encoding/json"
-	"errors"
 	"mime"
 	"net/http"
 	"strconv"
@@ -51,5 +50,5 @@ func QueryInt(r *http.Request, name string, def, lo, hi int) (int, error) {
 		return def, nil
 	}
 
-	return 0, errors.New("not implemented")
+	return strconv.Atoi(r.URL.Query().Get(name))
 }
