@@ -31,7 +31,9 @@ func TestWriteJSONDeclaresJSONContentType(t *testing.T) {
 	w := httptest.NewRecorder()
 	WriteJSON(w, http.StatusOK, map[string]int{"id": 7})
 
-	if got, want := w.Header().Get("Content-Type"), "application/json"; got != want {
+	// Result holds the headers as they were sent; w.Header() would also show
+	// one set after WriteHeader, which a real server drops.
+	if got, want := w.Result().Header.Get("Content-Type"), "application/json"; got != want {
 		t.Errorf("Content-Type = %q, want %q", got, want)
 	}
 }
