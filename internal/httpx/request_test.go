@@ -215,6 +215,7 @@ func TestDecodeJSONRejectsAWrongContentType(t *testing.T) {
 		{"plain text", "text/plain"},
 		{"url-encoded form", "application/x-www-form-urlencoded"},
 		{"missing", ""},
+		{"json with a malformed parameter", "application/json; charset"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
