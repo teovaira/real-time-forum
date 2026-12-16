@@ -176,6 +176,18 @@ func TestQueryIntErrorForANonIntegerNamesTheParameterOnly(t *testing.T) {
 	}
 }
 
+func TestQueryIntErrorForAnOutOfRangeValueNamesTheBounds(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/posts?limit=101", nil)
+
+	_, err := QueryInt(req, "limit", 20, 1, 100)
+
+	if err == nil || err.Error() != "limit must be between 1 and 100" {
+		t.Errorf("QueryInt error = %v, want %q", err, "limit must be between 1 and 100")
+	}
+}
+
 func TestQueryIntAcceptsTheBoundsThemselves(t *testing.T) {
 	t.Parallel()
 
