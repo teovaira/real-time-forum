@@ -201,7 +201,7 @@ describe('throttle edge cases', () => {
 });
 
 describe('throttle pending timer', () => {
-  it('clears an outdated timer before immediate execution', () => {
+  it('clears an outdated timer and supports subsequent trailing calls', () => {
     vi.useFakeTimers();
 
     try {
@@ -221,9 +221,21 @@ describe('throttle pending timer', () => {
       expect(fn).toHaveBeenCalledTimes(2);
       expect(fn).toHaveBeenLastCalledWith('third');
 
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(200);
+      throttled('fourth');
+
+      vi.advanceTimersByTime(799);
 
       expect(fn).toHaveBeenCalledTimes(2);
+
+      vi.advanceTimersByTime(1);
+
+      expect(fn).toHaveBeenCalledTimes(3);
+      expect(fn).toHaveBeenLastCalledWith('fourth');
+
+      vi.advanceTimersByTime(1000);
+
+      expect(fn).toHaveBeenCalledTimes(3);
     } finally {
       vi.useRealTimers();
     }
