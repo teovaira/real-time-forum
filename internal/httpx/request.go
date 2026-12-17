@@ -30,9 +30,9 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	}
 
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	// A key the target has no field for is refused. That keeps a client from
-	// setting a field only when dst is an input struct holding just the fields
-	// the client may send; a model such as Post also has userId and likes.
+	// A key dst has no field for is refused. So dst must be an input struct
+	// with just the fields a client may send: a model such as Post also has
+	// userId and likes, and the client could then set those too.
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
 		WriteError(w, http.StatusBadRequest, CodeBadRequest, invalidBodyMessage)
