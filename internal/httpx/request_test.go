@@ -292,6 +292,7 @@ func TestDecodeJSONRejectsDataAfterTheObject(t *testing.T) {
 	}{
 		{"text", `{"title":"hello"} garbage`},
 		{"second object", `{"title":"hello"}{"title":"bye"}`},
+		{"empty second object", `{"title":"hello"}{}`},
 		{"extra closing brace", `{"title":"hello"}}`},
 	}
 	for _, tt := range tests {
