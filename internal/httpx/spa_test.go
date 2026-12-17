@@ -5,7 +5,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"real-time-forum/internal/testutil"
 )
 
 func TestSPAHandlerServesIndexAtRoot(t *testing.T) {
@@ -98,6 +101,47 @@ func TestSPAHandlerAnswers404ForOtherMethods(t *testing.T) {
 			if w.Code != http.StatusNotFound {
 				t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
 			}
+		})
+	}
+}
+
+func TestSPAHandlerAnswersAPlain404ForAPathThatOnlyStartsLikeTheAPI(t *testing.T) {
+	t.Parallel()
+
+	w := httptest.NewRecorder()
+	SPAHandler(filepath.Join(t.TempDir(), "index.html")).
+		ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/apiary", nil))
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", w.Code, http.StatusNotFound)
+	}
+	if got := w.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/plain") {
+		t.Errorf("Content-Type = %q, want the plain-text 404", got)
+	}
+}
+
+func TestSPAHandlerAnswersAJSON404ForAPIPaths(t *testing.T) {
+	t.Parallel()
+
+	handler := SPAHandler(filepath.Join(t.TempDir(), "index.html"))
+
+	tests := []struct {
+		name   string
+		method string
+		target string
+	}{
+		{"unknown path", http.MethodGet, "/api/nope"},
+		{"wrong method on a known path", http.MethodDelete, "/api/posts"},
+		{"unknown path with a body method", http.MethodPost, "/api/nope"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(tt.method, tt.target, nil))
+
+			testutil.AssertError(t, w, http.StatusNotFound, CodeNotFound)
 		})
 	}
 }
