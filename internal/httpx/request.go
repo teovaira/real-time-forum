@@ -3,21 +3,23 @@ package httpx
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"strconv"
 )
 
 const (
-	jsonMediaType = "application/json"
-	maxBodyBytes  = 1 << 20
+	jsonMediaType      = "application/json"
+	maxBodyBytes       = 1 << 20
+	invalidBodyMessage = "request body is not valid"
 )
 
 // DecodeJSON reads the request body into dst. A false result means the error
 // response is already written and the handler must only return. A body needs
-// the Content-Type application/json, at most 1 MiB and no unknown fields. With
-// SameSite=Strict cookies that is the CSRF defence: a plain HTML form from
-// another site cannot send that content type.
+// the Content-Type application/json, at most 1 MiB, no unknown fields and
+// nothing after the JSON value. With SameSite=Strict cookies that is the CSRF
+// defence: a plain HTML form from another site cannot send that content type.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	// Parsing, not comparing the raw header, lets "application/json;
 	// charset=utf-8" through while a form's content type still fails.
@@ -33,7 +35,14 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	// the client may send; a model such as Post also has userId and likes.
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
-		WriteError(w, http.StatusBadRequest, CodeBadRequest, "request body is not valid")
+		WriteError(w, http.StatusBadRequest, CodeBadRequest, invalidBodyMessage)
+		return false
+	}
+	// Decode stops after one value, so bytes behind it would be ignored and
+	// would never count towards the size limit. Only io.EOF means none are
+	// left; decoder.More misses a stray closing brace and a read error.
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		WriteError(w, http.StatusBadRequest, CodeBadRequest, invalidBodyMessage)
 		return false
 	}
 
