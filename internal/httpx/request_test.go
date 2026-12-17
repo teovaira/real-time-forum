@@ -351,6 +351,26 @@ func TestDecodeJSONRejectsABodyOverOneMebibyte(t *testing.T) {
 	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
 }
 
+func TestDecodeJSONCountsTheBytesAfterTheObjectTowardsTheLimit(t *testing.T) {
+	t.Parallel()
+
+	const limit = 1 << 20
+	object := `{"title":"hello"}`
+	// Spaces are valid after the object, so only the size can refuse this body.
+	body := object + strings.Repeat(" ", limit+1-len(object))
+	req := httptest.NewRequest(http.MethodPost, "/api/posts", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	var got decodeTarget
+	ok := DecodeJSON(w, req, &got)
+
+	if ok {
+		t.Error("DecodeJSON = true, want false")
+	}
+	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
+}
+
 func TestDecodeJSONAcceptsABodyOfExactlyOneMebibyte(t *testing.T) {
 	t.Parallel()
 
