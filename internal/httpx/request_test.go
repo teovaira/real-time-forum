@@ -371,6 +371,27 @@ func TestDecodeJSONCountsTheBytesAfterTheObjectTowardsTheLimit(t *testing.T) {
 	testutil.AssertError(t, w, http.StatusBadRequest, CodeBadRequest)
 }
 
+func TestDecodeJSONAcceptsSpacesAfterTheObjectUpToTheLimit(t *testing.T) {
+	t.Parallel()
+
+	const limit = 1 << 20
+	object := `{"title":"hello"}`
+	body := object + strings.Repeat(" ", limit-len(object))
+	req := httptest.NewRequest(http.MethodPost, "/api/posts", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	var got decodeTarget
+	ok := DecodeJSON(w, req, &got)
+
+	if !ok {
+		t.Fatalf("DecodeJSON = false, want true; response: %d %s", w.Code, w.Body.String())
+	}
+	if got.Title != "hello" {
+		t.Errorf("title = %q, want %q", got.Title, "hello")
+	}
+}
+
 func TestDecodeJSONAcceptsABodyOfExactlyOneMebibyte(t *testing.T) {
 	t.Parallel()
 
