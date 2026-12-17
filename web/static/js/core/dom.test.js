@@ -19,6 +19,22 @@ describe('el', () => {
     expect(element.className).toBe('container');
   });
 
+  it('sets data attributes', () => {
+  const element = el('button', {
+    'data-action': 'like',
+  });
+
+  expect(element.getAttribute('data-action')).toBe('like');
+});
+
+it('sets aria attributes', () => {
+  const element = el('button', {
+    'aria-label': 'Like post',
+  });
+
+  expect(element.getAttribute('aria-label')).toBe('Like post');
+});
+
   it('appends a DOM node as a child', () => {
     const child = document.createElement('span');
     child.textContent = 'Hello';
