@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/testutil"
@@ -36,6 +37,18 @@ func TestWriteJSONAnswersAnInternalErrorWhenTheValueCannotBeEncoded(t *testing.T
 	WriteJSON(w, http.StatusOK, math.NaN())
 
 	testutil.AssertError(t, w, http.StatusInternalServerError, CodeInternal)
+}
+
+func TestWriteJSONLogsWhyTheValueCannotBeEncoded(t *testing.T) {
+	logged := captureLog(t)
+
+	WriteJSON(httptest.NewRecorder(), http.StatusOK, math.NaN())
+
+	for _, want := range []string{"encoding the response", "NaN"} {
+		if !strings.Contains(logged.String(), want) {
+			t.Errorf("log = %q, want it to contain %q", logged.String(), want)
+		}
+	}
 }
 
 func TestWriteJSONDeclaresJSONContentType(t *testing.T) {
