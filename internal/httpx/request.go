@@ -38,9 +38,9 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 		WriteError(w, http.StatusBadRequest, CodeBadRequest, invalidBodyMessage)
 		return false
 	}
-	// Decode stops after one value, so bytes behind it would be ignored and
-	// would never count towards the size limit. Only io.EOF means none are
-	// left; decoder.More misses a stray closing brace and a read error.
+	// Decode stops after one value, so the bytes behind it would go unchecked,
+	// against the size limit too. Only io.EOF means none are left: nil means a
+	// second value, and decoder.More misses a stray brace and a read error.
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
 		WriteError(w, http.StatusBadRequest, CodeBadRequest, invalidBodyMessage)
 		return false
