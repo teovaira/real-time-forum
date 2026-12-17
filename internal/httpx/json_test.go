@@ -2,9 +2,12 @@ package httpx
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"real-time-forum/internal/testutil"
 )
 
 func TestWriteJSONSendsStatusAndBody(t *testing.T) {
@@ -23,6 +26,16 @@ func TestWriteJSONSendsStatusAndBody(t *testing.T) {
 	if got["id"] != 7 {
 		t.Errorf("body = %v, want id 7", got)
 	}
+}
+
+func TestWriteJSONAnswersAnInternalErrorWhenTheValueCannotBeEncoded(t *testing.T) {
+	captureLog(t)
+
+	w := httptest.NewRecorder()
+	// JSON has no NaN, so encoding this value fails.
+	WriteJSON(w, http.StatusOK, math.NaN())
+
+	testutil.AssertError(t, w, http.StatusInternalServerError, CodeInternal)
 }
 
 func TestWriteJSONDeclaresJSONContentType(t *testing.T) {
