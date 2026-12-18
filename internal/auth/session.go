@@ -18,7 +18,18 @@ const sessionDuration = 2 * time.Hour
 // CreateSession issues a session for userID, replacing any earlier one, because
 // a user holds only one session at a time.
 func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time, err error) {
-	if _, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID); err != nil {
+	// One transaction, because two logins of the same user could otherwise
+	// interleave their DELETE and INSERT and the second INSERT would hit the
+	// UNIQUE user_id.
+	tx, err := db.Begin()
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	// Rollback after a successful Commit does nothing, so one deferred call
+	// covers every early return.
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID); err != nil {
 		return "", time.Time{}, err
 	}
 
@@ -26,11 +37,15 @@ func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time,
 	now := time.Now()
 	expiresAt = now.Add(sessionDuration)
 
-	_, err = db.Exec(
+	_, err = tx.Exec(
 		"INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
 		token, userID, clock.Format(now), clock.Format(expiresAt),
 	)
 	if err != nil {
+		return "", time.Time{}, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return "", time.Time{}, err
 	}
 
