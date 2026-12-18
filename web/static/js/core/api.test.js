@@ -131,4 +131,28 @@ it('handles a 204 response without parsing JSON', async () => {
   expect(result).toBeUndefined();
   expect(jsonSpy).not.toHaveBeenCalled();
 });
+
+it('sends a POST request without a body when no body is provided', async () => {
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(null, {
+      status: 204,
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  await client.post(API.logout());
+
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+  const [path, options] = fetchImpl.mock.calls[0];
+
+  expect(path).toBe(API.logout());
+  expect(options.method).toBe('POST');
+  expect(options).not.toHaveProperty('body');
+  expect(new Headers(options.headers).has('Content-Type')).toBe(false);
+});
 });
