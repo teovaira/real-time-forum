@@ -35,6 +35,18 @@ export function createApi({ fetchImpl, onUnauthorized }) {
 
       return response.json();
     },
+
+    async post(path, body) {
+      const response = await fetchImpl(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+
+      return response.json();
+    },
   };
 }
 
