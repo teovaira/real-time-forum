@@ -84,5 +84,6 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 // DestroySession deletes the session for token, so a logged-out cookie is
 // worthless even if a client keeps it.
 func DestroySession(db *sql.DB, token string) error {
-	return errors.New("not implemented")
+	_, err := db.Exec("DELETE FROM sessions WHERE token = ?", token)
+	return err
 }
