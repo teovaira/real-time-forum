@@ -3,6 +3,7 @@ package auth
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,6 +66,37 @@ func TestCreateSessionReplacesTheUsersEarlierSession(t *testing.T) {
 	}
 	if tokenInDB != token2 {
 		t.Errorf("expected the surviving session to hold the second token, got %q", tokenInDB)
+	}
+}
+
+func TestCreateSessionStoresTimestampsInUTC(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+
+	token, _, err := CreateSession(db, user.ID)
+	if err != nil {
+		t.Fatalf("CreateSession returned an error: %v", err)
+	}
+
+	var createdAt, expiresAt string
+	err = db.QueryRow(
+		"SELECT created_at, expires_at FROM sessions WHERE token = ?", token,
+	).Scan(&createdAt, &expiresAt)
+	if err != nil {
+		t.Fatalf("failed to read the session row: %v", err)
+	}
+
+	// Expiry is checked by comparing these columns as text, which only orders
+	// correctly when every row carries the same zone.
+	for _, column := range []struct{ name, value string }{
+		{"created_at", createdAt},
+		{"expires_at", expiresAt},
+	} {
+		if !strings.HasSuffix(column.value, "Z") {
+			t.Errorf("%s = %q, want a UTC timestamp ending in Z", column.name, column.value)
+		}
 	}
 }
 
