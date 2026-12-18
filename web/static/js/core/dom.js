@@ -1,18 +1,28 @@
 /**
- * @file Provides helpers for creating and clearing DOM elements.
- * @module core/dom
- */
-
-/**
  * Creates a DOM element with optional properties and children.
+ *
+ * Supports trusted DOM properties and explicit data-* and aria-* attributes.
+ * The dataset object is not supported.
+ *
+ * Children must be strings or DOM nodes.
  * String children are inserted as plain text rather than HTML.
- * Keys starting with data- or aria- are set as HTML attributes.
+ * Arrays must be spread into individual children.
+ * Boolean children are not supported.
  *
  * @param {string} tag - The HTML tag name.
- * @param {Object} [props] - Trusted DOM element properties and data/aria attributes.
+ * @param {Object} [props] - Trusted DOM properties and data/aria attributes.
  * @param {...(Node|string)} children - The child nodes or text.
  * @returns {HTMLElement} The created element.
  * @throws {Error} If props contains innerHTML or outerHTML.
+ *
+ * @example
+ * el('button', { 'data-action': 'like', 'aria-label': 'Like post' });
+ *
+ * @example
+ * el('ul', {}, ...items);
+ *
+ * @example
+ * el('div', {}, ...(isOwner ? [deleteButton] : []));
  */
 export function el(tag, props = {}, ...children) {
   const element = document.createElement(tag);
