@@ -40,7 +40,36 @@ func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time,
 // GetSessionUser returns the user behind the request's session cookie, so
 // handlers never read the cookie or the sessions table themselves.
 func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
-	return nil, errors.New("not implemented")
+	cookie, err := r.Cookie(models.SessionCookieName)
+	if err != nil {
+		return nil, err
+	}
+
+	var (
+		user      models.User
+		createdAt string
+	)
+	err = db.QueryRow(`
+		SELECT users.id, users.nickname, users.email, users.password_hash,
+		       users.first_name, users.last_name, users.age, users.gender, users.created_at
+		FROM sessions
+		JOIN users ON users.id = sessions.user_id
+		WHERE sessions.token = ?`,
+		cookie.Value,
+	).Scan(
+		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
+		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	user.CreatedAt, err = clock.Parse(createdAt)
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
 }
 
 // GetSession returns the unexpired session for the request's cookie. A caller
