@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createApi, ApiError } from './api.js';
+import { createApi, ApiError, api } from './api.js';
 import { API } from './constants.js';
 import { makeSelfUser, loadContract } from '../../../testing/fixtures.js';
 
@@ -288,5 +288,36 @@ it('rejects when a successful response contains invalid JSON', async () => {
   });
 
   await expect(client.get(API.me())).rejects.toBeInstanceOf(SyntaxError);
+});
+
+describe('api', () => {
+  it('uses the global fetch implementation for GET requests', async () => {
+    const user = makeSelfUser();
+
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(user), {
+        status: 200,
+      }),
+    );
+
+    vi.stubGlobal('fetch', fetchImpl);
+
+    try {
+      const result = await api.get(API.me());
+
+      expect(result).toEqual(user);
+
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+      expect(fetchImpl).toHaveBeenCalledWith(
+        API.me(),
+        expect.objectContaining({
+          method: 'GET',
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 });
