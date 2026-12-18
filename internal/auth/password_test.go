@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestHashPassword(t *testing.T) {
 	hash1, err := HashPassword("correct horse battery staple")
@@ -17,6 +20,32 @@ func TestHashPassword(t *testing.T) {
 	}
 	if hash1 == hash2 {
 		t.Error("hashing the same password twice produced identical hashes; expected different salts")
+	}
+}
+
+// bcrypt reads at most 72 bytes of a password. Registration limits passwords to
+// that length, so HashPassword must refuse a longer one instead of silently
+// ignoring its tail.
+func TestHashPasswordRejectsMoreThan72Bytes(t *testing.T) {
+	tests := []struct {
+		name    string
+		length  int
+		wantErr bool
+	}{
+		{name: "72 bytes is the longest accepted", length: 72, wantErr: false},
+		{name: "73 bytes is refused", length: 73, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hash, err := HashPassword(strings.Repeat("a", tt.length))
+			if (err != nil) != tt.wantErr {
+				t.Errorf("HashPassword(%d bytes) error = %v, want an error: %v", tt.length, err, tt.wantErr)
+			}
+			if tt.wantErr && hash != "" {
+				t.Errorf("HashPassword(%d bytes) = %q, want an empty hash with the error", tt.length, hash)
+			}
+		})
 	}
 }
 
