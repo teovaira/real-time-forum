@@ -1,11 +1,15 @@
 package auth
 
-import "errors"
+import "golang.org/x/crypto/bcrypt"
 
 // HashPassword returns a salted hash of password, so the database never holds
 // the password itself.
 func HashPassword(password string) (string, error) {
-	return "", errors.New("not implemented")
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
+	}
+	return string(hash), nil
 }
 
 // CheckPassword reports whether password matches hash. It returns only a bool
