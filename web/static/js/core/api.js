@@ -36,24 +36,28 @@ export class ApiError extends Error {
  * @returns {{get: Function, post: Function}} The API client.
  */
 export function createApi({ fetchImpl, onUnauthorized }) {
+  async function parseResponse(response) {
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        data.error.code,
+        data.error.message,
+        data.error.fields,
+      );
+    }
+
+    return data;
+  }
+
   return {
     async get(path) {
       const response = await fetchImpl(path, {
         method: 'GET',
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          data.error.code,
-          data.error.message,
-          data.error.fields,
-        );
-      }
-
-      return data;
+      return parseResponse(response);
     },
 
     async post(path, body) {
@@ -75,18 +79,7 @@ export function createApi({ fetchImpl, onUnauthorized }) {
         return undefined;
       }
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          data.error.code,
-          data.error.message,
-          data.error.fields,
-        );
-      }
-
-      return data;
+      return parseResponse(response);
     },
   };
 }
