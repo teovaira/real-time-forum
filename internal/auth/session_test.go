@@ -26,3 +26,41 @@ func TestCreateSessionReturnsATokenAndATwoHourExpiry(t *testing.T) {
 		t.Errorf("expiresAt = %v, want roughly %v (2h from now)", expiresAt, wantExpiry)
 	}
 }
+
+func TestCreateSessionReplacesTheUsersEarlierSession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+
+	token1, _, err := CreateSession(db, user.ID)
+	if err != nil {
+		t.Fatalf("CreateSession returned an error: %v", err)
+	}
+
+	token2, _, err := CreateSession(db, user.ID)
+	if err != nil {
+		t.Fatalf("second CreateSession returned an error: %v", err)
+	}
+	if token1 == token2 {
+		t.Fatal("expected a new token on the second call")
+	}
+
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ?", user.ID).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("expected exactly 1 session row for user %d, got %d", user.ID, count)
+	}
+
+	var tokenInDB string
+	err = db.QueryRow("SELECT token FROM sessions WHERE user_id = ?", user.ID).Scan(&tokenInDB)
+	if err != nil {
+		t.Fatalf("failed to read token: %v", err)
+	}
+	if tokenInDB != token2 {
+		t.Errorf("expected the surviving session to hold the second token, got %q", tokenInDB)
+	}
+}
