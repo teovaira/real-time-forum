@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -67,6 +68,56 @@ func TestCreateSessionReplacesTheUsersEarlierSession(t *testing.T) {
 	}
 	if tokenInDB != token2 {
 		t.Errorf("expected the surviving session to hold the second token, got %q", tokenInDB)
+	}
+}
+
+func TestCreateSessionSucceedsForConcurrentLoginsOfOneUser(t *testing.T) {
+	t.Parallel()
+
+	const logins = 50
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+
+	// Every goroutine waits on start, so the logins begin at the same moment
+	// and interleave as they would when one user logs in from several tabs.
+	start := make(chan struct{})
+	errs := make(chan error, logins)
+	var wg sync.WaitGroup
+	for range logins {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, _, err := CreateSession(db, user.ID)
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+
+	failed := 0
+	var firstErr error
+	for err := range errs {
+		if err != nil {
+			failed++
+			if firstErr == nil {
+				firstErr = err
+			}
+		}
+	}
+	if failed > 0 {
+		t.Errorf("%d of %d concurrent logins failed, first error: %v", failed, logins, firstErr)
+	}
+
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ?", user.ID).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("expected exactly 1 session row for user %d, got %d", user.ID, count)
 	}
 }
 
