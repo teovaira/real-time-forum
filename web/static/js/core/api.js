@@ -75,11 +75,21 @@ export function createApi({ fetchImpl, onUnauthorized }) {
         return undefined;
       }
 
-      return response.json();
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          data.error.code,
+          data.error.message,
+          data.error.fields,
+        );
+      }
+
+      return data;
     },
   };
 }
-
 /**
  * The shared API client.
  */
