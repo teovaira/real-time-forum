@@ -133,3 +133,26 @@ func TestGetSessionUserWithAnExpiredSessionReturnsNoUserAndNoError(t *testing.T)
 		t.Errorf("expected nil user for an expired session, got %+v", got)
 	}
 }
+
+func TestDestroySessionMakesTheTokenStopResolving(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+
+	if err := DestroySession(db, session.Value); err != nil {
+		t.Fatalf("DestroySession returned an error: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+
+	got, err := GetSessionUser(db, r)
+	if err != nil {
+		t.Fatalf("GetSessionUser returned an error: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil user after DestroySession, got %+v", got)
+	}
+}
