@@ -271,4 +271,22 @@ it('propagates network errors from fetch', async () => {
 
   await expect(client.get(API.me())).rejects.toBe(networkError);
 });
+
+it('rejects when a successful response contains invalid JSON', async () => {
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response('This is not valid JSON', {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  await expect(client.get(API.me())).rejects.toBeInstanceOf(SyntaxError);
+});
 });
