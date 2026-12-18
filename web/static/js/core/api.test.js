@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createApi, ApiError } from './api.js';
 import { API } from './constants.js';
-import { makeSelfUser } from '../../../testing/fixtures.js';
+import { makeSelfUser, loadContract } from '../../../testing/fixtures.js';
 
 describe('createApi', () => {
   it('returns JSON data from a successful GET request', async () => {
@@ -227,6 +227,35 @@ it('rejects with an ApiError for an unsuccessful POST request', async () => {
     status: 409,
     code: 'conflict',
     message: 'Nickname already exists',
+  });
+});
+
+it('preserves validation fields in a 422 ApiError', async () => {
+  const errorBody = loadContract('error-validation');
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(errorBody), {
+      status: 422,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const request = client.post(API.register(), {});
+
+  await expect(request).rejects.toBeInstanceOf(ApiError);
+
+  await expect(request).rejects.toMatchObject({
+    status: 422,
+    code: 'validation_failed',
+    message: errorBody.error.message,
+    fields: errorBody.error.fields,
   });
 });
 });
