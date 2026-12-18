@@ -25,4 +25,28 @@ describe('createApi', () => {
 
     expect(result).toEqual(user);
   });
+
+  it('sends a GET request to the requested path', async () => {
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(makeSelfUser()), {
+      status: 200,
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  await client.get(API.me());
+
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+  expect(fetchImpl).toHaveBeenCalledWith(
+    API.me(),
+    expect.objectContaining({
+      method: 'GET',
+    }),
+  );
+});
 });
