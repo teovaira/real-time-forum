@@ -258,4 +258,17 @@ it('preserves validation fields in a 422 ApiError', async () => {
     fields: errorBody.error.fields,
   });
 });
+
+it('propagates network errors from fetch', async () => {
+  const networkError = new TypeError('Failed to fetch');
+
+  const fetchImpl = vi.fn().mockRejectedValue(networkError);
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  await expect(client.get(API.me())).rejects.toBe(networkError);
+});
 });
