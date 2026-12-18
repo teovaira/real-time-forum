@@ -49,4 +49,31 @@ describe('createApi', () => {
     }),
   );
 });
+
+it('returns JSON data from a successful POST request', async () => {
+  const user = makeSelfUser();
+
+  const body = {
+    identifier: user.nickname,
+    password: 'password123',
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(user), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const result = await client.post(API.login(), body);
+
+  expect(result).toEqual(user);
+});
 });
