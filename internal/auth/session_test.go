@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -62,5 +64,30 @@ func TestCreateSessionReplacesTheUsersEarlierSession(t *testing.T) {
 	}
 	if tokenInDB != token2 {
 		t.Errorf("expected the surviving session to hold the second token, got %q", tokenInDB)
+	}
+}
+
+func TestGetSessionUserReturnsTheUserOfAValidSession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	want := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, want.ID)
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	// The cookie name is written out here on purpose: the browser and the
+	// frontend know the cookie by this literal, so a change to the constant
+	// must break this test.
+	r.AddCookie(&http.Cookie{Name: "session_token", Value: session.Value})
+
+	got, err := GetSessionUser(db, r)
+	if err != nil {
+		t.Fatalf("GetSessionUser returned an error: %v", err)
+	}
+	if got == nil {
+		t.Fatal("expected a user, got nil")
+	}
+	if *got != want {
+		t.Errorf("user = %+v, want %+v", *got, want)
 	}
 }
