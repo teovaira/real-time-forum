@@ -42,7 +42,7 @@ func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time,
 func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 	cookie, err := r.Cookie(models.SessionCookieName)
 	if err != nil {
-		return nil, err
+		return nil, nil
 	}
 
 	var (
