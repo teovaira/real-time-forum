@@ -37,13 +37,19 @@ export function createApi({ fetchImpl, onUnauthorized }) {
     },
 
     async post(path, body) {
-      const response = await fetchImpl(path, {
+      const options = {
         method: 'POST',
-        headers: {
+      };
+
+      if (body !== undefined) {
+        options.headers = {
           'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
+        };
+
+        options.body = JSON.stringify(body);
+      }
+
+      const response = await fetchImpl(path, options);
 
       if (response.status === 204) {
         return undefined;
