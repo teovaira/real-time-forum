@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createApi } from './api.js';
+import { createApi, ApiError } from './api.js';
 import { API } from './constants.js';
 import { makeSelfUser } from '../../../testing/fixtures.js';
 
@@ -154,5 +154,38 @@ it('sends a POST request without a body when no body is provided', async () => {
   expect(options.method).toBe('POST');
   expect(options).not.toHaveProperty('body');
   expect(new Headers(options.headers).has('Content-Type')).toBe(false);
+});
+
+it('rejects with an ApiError for an unsuccessful GET request', async () => {
+  const errorBody = {
+    error: {
+      code: 'not_found',
+      message: 'Post not found',
+    },
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(errorBody), {
+      status: 404,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const request = client.get(API.post(42));
+
+  await expect(request).rejects.toBeInstanceOf(ApiError);
+
+  await expect(request).rejects.toMatchObject({
+    status: 404,
+    code: 'not_found',
+    message: 'Post not found',
+  });
 });
 });
