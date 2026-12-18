@@ -27,7 +27,15 @@ export class ApiError extends Error {
  * @returns {{get: Function, post: Function}} The API client.
  */
 export function createApi({ fetchImpl, onUnauthorized }) {
-  throw new Error('not implemented');
+  return {
+    async get(path) {
+      const response = await fetchImpl(path, {
+        method: 'GET',
+      });
+
+      return response.json();
+    },
+  };
 }
 
 /**
