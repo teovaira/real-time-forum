@@ -17,6 +17,15 @@ export class ApiError extends Error {
 
   /** @type {Object.<string, string>|undefined} */
   fields;
+
+  constructor(status, code, message, fields) {
+    super(message);
+
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
 }
 
 /**
@@ -33,7 +42,18 @@ export function createApi({ fetchImpl, onUnauthorized }) {
         method: 'GET',
       });
 
-      return response.json();
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          data.error.code,
+          data.error.message,
+          data.error.fields,
+        );
+      }
+
+      return data;
     },
 
     async post(path, body) {
