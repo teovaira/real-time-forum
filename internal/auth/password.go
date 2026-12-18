@@ -15,5 +15,5 @@ func HashPassword(password string) (string, error) {
 // CheckPassword reports whether password matches hash. It returns only a bool
 // so a caller cannot tell a client why a login failed.
 func CheckPassword(hash, password string) bool {
-	return false
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
