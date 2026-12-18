@@ -54,12 +54,15 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 		       users.first_name, users.last_name, users.age, users.gender, users.created_at
 		FROM sessions
 		JOIN users ON users.id = sessions.user_id
-		WHERE sessions.token = ?`,
-		cookie.Value,
+		WHERE sessions.token = ? AND sessions.expires_at > ?`,
+		cookie.Value, clock.NowString(),
 	).Scan(
 		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
 		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
 	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
