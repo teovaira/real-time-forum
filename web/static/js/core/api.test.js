@@ -111,4 +111,24 @@ it('sends a POST request with a JSON body and content type', async () => {
     }),
   );
 });
+
+it('handles a 204 response without parsing JSON', async () => {
+  const response = new Response(null, {
+    status: 204,
+  });
+
+  const jsonSpy = vi.spyOn(response, 'json');
+
+  const fetchImpl = vi.fn().mockResolvedValue(response);
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const result = await client.post(API.logout());
+
+  expect(result).toBeUndefined();
+  expect(jsonSpy).not.toHaveBeenCalled();
+});
 });
