@@ -188,4 +188,45 @@ it('rejects with an ApiError for an unsuccessful GET request', async () => {
     message: 'Post not found',
   });
 });
+
+it('rejects with an ApiError for an unsuccessful POST request', async () => {
+  const errorBody = {
+    error: {
+      code: 'conflict',
+      message: 'Nickname already exists',
+    },
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(errorBody), {
+      status: 409,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const request = client.post(API.register(), {
+    nickname: 'eleana',
+    age: 25,
+    gender: 'female',
+    firstName: 'Eleana',
+    lastName: 'Test',
+    email: 'eleana@example.com',
+    password: 'password123',
+  });
+
+  await expect(request).rejects.toBeInstanceOf(ApiError);
+
+  await expect(request).rejects.toMatchObject({
+    status: 409,
+    code: 'conflict',
+    message: 'Nickname already exists',
+  });
+});
 });
