@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/testutil"
 )
 
@@ -104,5 +105,31 @@ func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	}
 	if got != nil {
 		t.Errorf("expected nil user for a missing cookie, got %+v", got)
+	}
+}
+
+func TestGetSessionUserWithAnExpiredSessionReturnsNoUserAndNoError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+
+	// The row stays in the table: an expired session must be ignored even
+	// before anything deletes it.
+	past := clock.Format(time.Now().Add(-time.Hour))
+	if _, err := db.Exec("UPDATE sessions SET expires_at = ? WHERE token = ?", past, session.Value); err != nil {
+		t.Fatalf("failed to backdate the session: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+
+	got, err := GetSessionUser(db, r)
+	if err != nil {
+		t.Fatalf("expected no error for an expired session, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil user for an expired session, got %+v", got)
 	}
 }
