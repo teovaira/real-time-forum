@@ -76,4 +76,39 @@ it('returns JSON data from a successful POST request', async () => {
 
   expect(result).toEqual(user);
 });
+
+it('sends a POST request with a JSON body and content type', async () => {
+  const user = makeSelfUser();
+
+  const body = {
+    identifier: user.nickname,
+    password: 'password123',
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(user), {
+      status: 200,
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  await client.post(API.login(), body);
+
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+  expect(fetchImpl).toHaveBeenCalledWith(
+    API.login(),
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({
+        'Content-Type': 'application/json',
+      }),
+      body: JSON.stringify(body),
+    }),
+  );
+});
 });
