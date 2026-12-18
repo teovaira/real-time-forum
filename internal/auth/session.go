@@ -18,6 +18,10 @@ const sessionDuration = 2 * time.Hour
 // CreateSession issues a session for userID, replacing any earlier one, because
 // a user holds only one session at a time.
 func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time, err error) {
+	if _, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID); err != nil {
+		return "", time.Time{}, err
+	}
+
 	token = uuid.NewString()
 	now := time.Now()
 	expiresAt = now.Add(sessionDuration)
