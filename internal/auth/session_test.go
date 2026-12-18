@@ -188,3 +188,14 @@ func TestDestroySessionMakesTheTokenStopResolving(t *testing.T) {
 		t.Errorf("expected nil user after DestroySession, got %+v", got)
 	}
 }
+
+func TestDestroySessionOfAnUnknownTokenIsNotAnError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+
+	// Logout must work even when the session already expired or was replaced.
+	if err := DestroySession(db, "no-such-token"); err != nil {
+		t.Errorf("destroying an unknown token should not error, got: %v", err)
+	}
+}
