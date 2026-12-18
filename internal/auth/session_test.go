@@ -91,3 +91,18 @@ func TestGetSessionUserReturnsTheUserOfAValidSession(t *testing.T) {
 		t.Errorf("user = %+v, want %+v", *got, want)
 	}
 }
+
+func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	got, err := GetSessionUser(db, r)
+	if err != nil {
+		t.Fatalf("expected no error for a missing cookie, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil user for a missing cookie, got %+v", got)
+	}
+}
