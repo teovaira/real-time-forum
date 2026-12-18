@@ -1,4 +1,8 @@
 /**
+ * @file Provides helpers for creating and clearing DOM elements.
+ * @module core/dom
+ */
+/**
  * Creates a DOM element with optional properties and children.
  *
  * Supports trusted DOM properties and explicit data-* and aria-* attributes.
