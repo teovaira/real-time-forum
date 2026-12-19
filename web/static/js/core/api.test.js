@@ -289,6 +289,38 @@ describe('createApi', () => {
 
     await expect(client.get(API.me())).rejects.toBeInstanceOf(SyntaxError);
   });
+
+  it('returns JSON data from a successful 201 response', async () => {
+  const user = makeSelfUser();
+
+  const body = {
+    nickname: user.nickname,
+    age: user.age,
+    gender: user.gender,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    password: 'password123',
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(user), {
+      status: 201,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const result = await client.post(API.register(), body);
+
+  expect(result).toEqual(user);
+});
 });
 
 describe('api', () => {
