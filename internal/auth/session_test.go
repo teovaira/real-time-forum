@@ -346,6 +346,45 @@ func TestGetSessionWithAnExpiredSessionReturnsNoSessionAndNoError(t *testing.T) 
 	}
 }
 
+func TestGetSessionComparesTheExpiryWithTheCurrentTime(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		expiresIn   time.Duration
+		wantSession bool
+	}{
+		{name: "a session with a minute left is valid", expiresIn: time.Minute, wantSession: true},
+		{name: "a session that expired a minute ago is not", expiresIn: -time.Minute, wantSession: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			user := testutil.CreateUser(t, db, "tester")
+			session := testutil.LoginAs(t, db, user.ID)
+
+			expiresAt := clock.Format(time.Now().Add(tt.expiresIn))
+			if _, err := db.Exec("UPDATE sessions SET expires_at = ? WHERE token = ?", expiresAt, session.Value); err != nil {
+				t.Fatalf("failed to set the expiry: %v", err)
+			}
+
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.AddCookie(session)
+
+			got, err := GetSession(db, r)
+			if err != nil {
+				t.Fatalf("GetSession returned an error: %v", err)
+			}
+			if (got != nil) != tt.wantSession {
+				t.Errorf("session = %+v, want a session: %v", got, tt.wantSession)
+			}
+		})
+	}
+}
+
 func TestGetSessionReturnsAnErrorWhenTheDatabaseFails(t *testing.T) {
 	t.Parallel()
 
