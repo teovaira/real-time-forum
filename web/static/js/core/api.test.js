@@ -358,6 +358,39 @@ it('rejects invalid login credentials with a 401 ApiError', async () => {
     fields: undefined,
   });
 });
+
+it('calls onUnauthorized for a 401 unauthorized response', async () => {
+  const errorBody = {
+    error: {
+      code: 'unauthorized',
+      message: 'Authentication required',
+    },
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(errorBody), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const onUnauthorized = vi.fn();
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized,
+  });
+
+  await expect(client.get(API.me())).rejects.toMatchObject({
+    status: 401,
+    code: 'unauthorized',
+    message: 'Authentication required',
+  });
+
+  expect(onUnauthorized).toHaveBeenCalledTimes(1);
+});
 });
 
 describe('api', () => {
