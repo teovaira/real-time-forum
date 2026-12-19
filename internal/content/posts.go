@@ -243,5 +243,32 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 // CountComments returns the number of comments of several posts at once, so a
 // page of posts does not need one query per post.
 func CountComments(db *sql.DB, postIDs []int64) (map[int64]int, error) {
-	return nil, errors.New("not implemented")
+	comments := make(map[int64]int)
+	if len(postIDs) == 0 {
+		return comments, nil
+	}
+	placeholders := make([]string, len(postIDs))
+	args := make([]any, len(postIDs))
+	for i, id := range postIDs {
+		args[i] = id
+		placeholders[i] = "?"
+	}
+	query := "SELECT post_id,COUNT(*) FROM comments WHERE post_id IN (" + (strings.Join(placeholders, ", ")) + ") GROUP BY post_id"
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query comment counts: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var postID int64
+		var count int
+		if err := rows.Scan(&postID, &count); err != nil {
+			return nil, fmt.Errorf("scan comment count: %w", err)
+		}
+		comments[postID] = count
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate comment count rows: %w", err)
+	}
+	return comments, nil
 }
