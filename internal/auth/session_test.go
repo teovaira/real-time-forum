@@ -177,6 +177,42 @@ func TestGetSessionUserReturnsTheUserOfAValidSession(t *testing.T) {
 	}
 }
 
+func TestGetSessionReturnsTheSessionOfAValidCookie(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	token, expiresAt, err := CreateSession(db, user.ID)
+	if err != nil {
+		t.Fatalf("CreateSession returned an error: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{Name: models.SessionCookieName, Value: token})
+
+	got, err := GetSession(db, r)
+	if err != nil {
+		t.Fatalf("GetSession returned an error: %v", err)
+	}
+	if got == nil {
+		t.Fatal("expected a session, got nil")
+	}
+	if got.Token != token {
+		t.Errorf("Token = %q, want %q", got.Token, token)
+	}
+	if got.UserID != user.ID {
+		t.Errorf("UserID = %d, want %d", got.UserID, user.ID)
+	}
+	// The row keeps whole seconds, so the expiry read back is the one
+	// CreateSession returned with its fraction dropped.
+	if want := expiresAt.Truncate(time.Second); !got.ExpiresAt.Equal(want) {
+		t.Errorf("ExpiresAt = %v, want %v", got.ExpiresAt, want)
+	}
+	if time.Since(got.CreatedAt) > time.Minute {
+		t.Errorf("CreatedAt = %v, want a time within the last minute", got.CreatedAt)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
