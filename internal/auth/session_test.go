@@ -213,6 +213,21 @@ func TestGetSessionReturnsTheSessionOfAValidCookie(t *testing.T) {
 	}
 }
 
+func TestGetSessionWithoutACookieReturnsNoSessionAndNoError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	got, err := GetSession(db, r)
+	if err != nil {
+		t.Fatalf("expected no error for a missing cookie, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil session for a missing cookie, got %+v", got)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
