@@ -228,6 +228,26 @@ func TestGetSessionWithoutACookieReturnsNoSessionAndNoError(t *testing.T) {
 	}
 }
 
+func TestGetSessionWithAnUnknownTokenReturnsNoSessionAndNoError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// A live session exists, so a lookup that ignored the token would find it.
+	user := testutil.CreateUser(t, db, "tester")
+	testutil.LoginAs(t, db, user.ID)
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{Name: models.SessionCookieName, Value: "no-such-token"})
+
+	got, err := GetSession(db, r)
+	if err != nil {
+		t.Fatalf("expected no error for an unknown token, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil session for an unknown token, got %+v", got)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
