@@ -100,6 +100,24 @@ func TestCreateSessionKeepsOtherUsersSessions(t *testing.T) {
 	}
 }
 
+func TestCreateSessionForAnUnknownUserFailsAndLeavesTheDatabaseWritable(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+
+	const unknownUserID = 9999
+	if _, _, err := CreateSession(db, unknownUserID); err == nil {
+		t.Fatal("expected an error for a user that does not exist, got nil")
+	}
+
+	// A transaction left open would still hold the write lock, so this login
+	// would wait for it and fail with "database is locked".
+	if _, _, err := CreateSession(db, user.ID); err != nil {
+		t.Errorf("a login after a failed one returned an error: %v", err)
+	}
+}
+
 func TestCreateSessionSucceedsForConcurrentLoginsOfOneUser(t *testing.T) {
 	t.Parallel()
 
