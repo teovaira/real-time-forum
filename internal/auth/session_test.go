@@ -248,6 +248,32 @@ func TestGetSessionWithAnUnknownTokenReturnsNoSessionAndNoError(t *testing.T) {
 	}
 }
 
+func TestGetSessionWithAnExpiredSessionReturnsNoSessionAndNoError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+
+	// The row stays in the table: an expired session must be ignored even
+	// before anything deletes it.
+	past := clock.Format(time.Now().Add(-time.Hour))
+	if _, err := db.Exec("UPDATE sessions SET expires_at = ? WHERE token = ?", past, session.Value); err != nil {
+		t.Fatalf("failed to backdate the session: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+
+	got, err := GetSession(db, r)
+	if err != nil {
+		t.Fatalf("expected no error for an expired session, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil session for an expired session, got %+v", got)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
