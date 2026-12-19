@@ -92,4 +92,42 @@ describe('startRouter', () => {
     window.history.replaceState(null, '', originalUrl);
   }
 });
+
+it('matches the new post route before the dynamic post route', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const originalUrl = window.location.href;
+  const container = document.createElement('main');
+
+  const store = {
+    get: vi.fn().mockReturnValue(null),
+  };
+
+  const newPostView = vi.fn(() => () => {});
+  const postDetailView = vi.fn(() => () => {});
+
+  try {
+    window.history.replaceState(null, '', ROUTES.NEW_POST);
+
+    registerRoute(ROUTES.NEW_POST, newPostView, {
+      public: true,
+    });
+
+    registerRoute(ROUTES.POST, postDetailView, {
+      public: true,
+    });
+
+    startRouter({
+      container,
+      store,
+    });
+
+    expect(newPostView).toHaveBeenCalledWith(container, {});
+    expect(postDetailView).not.toHaveBeenCalled();
+  } finally {
+    window.history.replaceState(null, '', originalUrl);
+  }
+});
 });
