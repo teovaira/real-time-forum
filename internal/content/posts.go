@@ -240,8 +240,20 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 	return posts, hasMore, nil
 }
 
-// CountComments returns the number of comments of several posts at once, so a
-// page of posts does not need one query per post.
+// CountComments retrieves the number of comments associated with multiple posts.
+//
+// The function counts comments for the specified post IDs in a single database
+// query to avoid executing a separate query for each post. Posts without comments
+// are not included in the resulting map. Empty input returns an empty map
+// without executing a database query.
+//
+// Parameters:
+//   - db: An open SQLite database connection.
+//   - postIDs: A slice of post IDs whose comments should be counted.
+//
+// Returns:
+//   - A map associating post IDs with their corresponding comment counts.
+//   - An error if the database query, row scanning, or iteration fails.
 func CountComments(db *sql.DB, postIDs []int64) (map[int64]int, error) {
 	comments := make(map[int64]int)
 	if len(postIDs) == 0 {
