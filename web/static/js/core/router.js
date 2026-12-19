@@ -69,6 +69,8 @@ export function navigate(hash) {
  * @returns {void}
  */
 export function startRouter({ container, store }) {
+  let cleanup;
+
   function renderRoute() {
     const hash = window.location.hash;
 
@@ -81,7 +83,11 @@ export function startRouter({ container, store }) {
           return;
         }
 
-        route.view(container, params);
+        if (typeof cleanup === 'function') {
+          cleanup();
+        }
+
+        cleanup = route.view(container, params);
         return;
       }
     }
