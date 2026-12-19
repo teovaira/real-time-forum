@@ -251,4 +251,42 @@ it('renders the new view when the hash changes', async () => {
     window.history.replaceState(null, '', previousUrl);
   }
 });
+
+it('cleans up the previous view before rendering the next view', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', ROUTES.LOGIN);
+
+    const container = document.createElement('div');
+
+    const cleanup = vi.fn();
+    const loginView = vi.fn(() => cleanup);
+    const registerView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(null),
+    };
+
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+    registerRoute(ROUTES.REGISTER, registerView, { public: true });
+
+    startRouter({ container, store });
+
+    expect(cleanup).not.toHaveBeenCalled();
+
+    window.history.replaceState(null, '', ROUTES.REGISTER);
+    window.dispatchEvent(new Event('hashchange'));
+
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(registerView).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledBefore(registerView);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
 });
