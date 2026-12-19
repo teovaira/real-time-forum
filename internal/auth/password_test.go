@@ -3,6 +3,8 @@ package auth
 import (
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestHashPassword(t *testing.T) {
@@ -22,6 +24,25 @@ func TestHashPassword(t *testing.T) {
 	}
 	if hash1 == hash2 {
 		t.Error("hashing the same password twice produced identical hashes; expected different salts")
+	}
+}
+
+// The stored hashes are only as strong as their cost, and nothing else in the
+// suite would notice a cost lowered to speed the tests up.
+func TestHashPasswordUsesTheProductionCost(t *testing.T) {
+	t.Parallel()
+
+	hash, err := HashPassword("correct horse battery staple")
+	if err != nil {
+		t.Fatalf("HashPassword returned an error: %v", err)
+	}
+
+	cost, err := bcrypt.Cost([]byte(hash))
+	if err != nil {
+		t.Fatalf("bcrypt.Cost returned an error: %v", err)
+	}
+	if cost != bcrypt.DefaultCost {
+		t.Errorf("cost = %d, want %d", cost, bcrypt.DefaultCost)
 	}
 }
 
