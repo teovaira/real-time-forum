@@ -93,7 +93,33 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 // GetSession returns the unexpired session for the request's cookie. A caller
 // that outlives the request needs it to know when the session expires.
 func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
-	return nil, errors.New("not implemented")
+	cookie, err := r.Cookie(models.SessionCookieName)
+	if err != nil {
+		return nil, err
+	}
+
+	var (
+		session              models.Session
+		createdAt, expiresAt string
+	)
+	err = db.QueryRow(
+		"SELECT token, user_id, created_at, expires_at FROM sessions WHERE token = ?",
+		cookie.Value,
+	).Scan(&session.Token, &session.UserID, &createdAt, &expiresAt)
+	if err != nil {
+		return nil, err
+	}
+
+	session.CreatedAt, err = clock.Parse(createdAt)
+	if err != nil {
+		return nil, err
+	}
+	session.ExpiresAt, err = clock.Parse(expiresAt)
+	if err != nil {
+		return nil, err
+	}
+
+	return &session, nil
 }
 
 // DestroySession deletes the session for token, so a logged-out cookie is
