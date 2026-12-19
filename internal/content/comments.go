@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"real-time-forum/internal/clock"
 	"strings"
-	"time"
 
-	"forum/internal/models"
+	"real-time-forum/internal/models"
 )
 
 // CreateComment creates a new comment on a post.
@@ -30,7 +30,7 @@ func CreateComment(db *sql.DB, postID, userID int64, body string) (int64, error)
 		return 0, errors.New("comment body cannot be empty or whitespace only")
 	}
 
-	createdAt := time.Now().UTC().Format(time.RFC3339)
+	createdAt := clock.NowString()
 
 	stmt, err := db.Prepare("INSERT INTO comments (post_id, user_id, body, created_at) VALUES (?, ?, ?, ?)")
 	if err != nil {
@@ -87,9 +87,9 @@ func ListComments(db *sql.DB, postID int64) ([]models.Comment, error) {
 		if err != nil {
 			return nil, fmt.Errorf("scan comment row for post %d: %w", postID, err)
 		}
-		comment.CreatedAt, err = time.Parse(time.RFC3339, createdAtStr)
+		comment.CreatedAt, err = clock.Parse(createdAtStr)
 		if err != nil {
-			return nil, fmt.Errorf("parse comment created_at %q for post %d: %w", createdAtStr, postID, err)
+			return nil, fmt.Errorf("parse created_at for comment %d: %w", comment.ID, err)
 		}
 		comments = append(comments, comment)
 	}
