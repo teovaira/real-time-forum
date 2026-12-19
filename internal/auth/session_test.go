@@ -205,8 +205,9 @@ func TestCreateSessionStoresTimestampsInUTC(t *testing.T) {
 		t.Fatalf("failed to read the session row: %v", err)
 	}
 
-	// Expiry is checked by comparing these columns as text, which only orders
-	// correctly when every row carries the same zone.
+	// Expiry is checked by comparing expires_at as text, which only orders
+	// correctly when every row carries the same zone; created_at is stored the
+	// same way.
 	for _, column := range []struct{ name, value string }{
 		{"created_at", createdAt},
 		{"expires_at", expiresAt},
