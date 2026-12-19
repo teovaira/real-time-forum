@@ -384,6 +384,31 @@ func TestGetSessionUserReturnsAnErrorWhenTheDatabaseFails(t *testing.T) {
 	}
 }
 
+func TestGetSessionUserReturnsAnErrorWhenTheUserQueryFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+
+	// Only the second query breaks: the session row is still readable, so
+	// GetSession succeeds and the failure comes from the users lookup.
+	if _, err := db.Exec("ALTER TABLE users RENAME TO users_gone"); err != nil {
+		t.Fatalf("failed to break the users table: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+
+	got, err := GetSessionUser(db, r)
+	if err == nil {
+		t.Error("expected an error when the users query fails, got nil")
+	}
+	if got != nil {
+		t.Errorf("expected nil user with the error, got %+v", got)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
