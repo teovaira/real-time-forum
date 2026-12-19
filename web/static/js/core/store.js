@@ -17,6 +17,10 @@ export function createStore(initial) {
     get(key) {
       return state[key];
     },
+
+    set(partial) {
+      Object.assign(state, partial);
+    },
   };
 }
 /**
