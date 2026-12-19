@@ -60,9 +60,9 @@ func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time,
 // failed, so a caller checks both values, treating nil as a guest and an error
 // as a server fault.
 func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
-	cookie, err := r.Cookie(models.SessionCookieName)
-	if err != nil {
-		return nil, nil
+	session, err := GetSession(db, r)
+	if err != nil || session == nil {
+		return nil, err
 	}
 
 	var (
@@ -70,19 +70,14 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 		createdAt string
 	)
 	err = db.QueryRow(`
-		SELECT users.id, users.nickname, users.email, users.password_hash,
-		       users.first_name, users.last_name, users.age, users.gender, users.created_at
-		FROM sessions
-		JOIN users ON users.id = sessions.user_id
-		WHERE sessions.token = ? AND sessions.expires_at > ?`,
-		cookie.Value, clock.NowString(),
+		SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
+		FROM users
+		WHERE id = ?`,
+		session.UserID,
 	).Scan(
 		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
 		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
 	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
 		return nil, err
 	}
