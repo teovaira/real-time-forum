@@ -7,6 +7,34 @@
 
 const routes = [];
 
+function matchRoute(pattern, hash) {
+  const patternParts = pattern.split('/');
+  const hashParts = hash.split('/');
+
+  if (patternParts.length !== hashParts.length) {
+    return null;
+  }
+
+  const params = {};
+
+  for (let i = 0; i < patternParts.length; i++) {
+    const patternPart = patternParts[i];
+    const hashPart = hashParts[i];
+
+    if (patternPart.startsWith(':')) {
+      if (hashPart === '') {
+        return null;
+      }
+
+      params[patternPart.slice(1)] = hashPart;
+    } else if (patternPart !== hashPart) {
+      return null;
+    }
+  }
+
+  return params;
+}
+
 /**
  * Registers a route and its associated view.
  * @param {string} pattern - The route pattern.
@@ -42,9 +70,12 @@ export function navigate(hash) {
 export function startRouter({ container, store }) {
   const hash = window.location.hash;
 
-  const route = routes.find((entry) => entry.pattern === hash);
+  for (const route of routes) {
+    const params = matchRoute(route.pattern, hash);
 
-  if (route) {
-    route.view(container, {});
+    if (params !== null) {
+      route.view(container, params);
+      return;
+    }
   }
 }
