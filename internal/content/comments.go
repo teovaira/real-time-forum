@@ -53,9 +53,9 @@ func CreateComment(db *sql.DB, postID, userID int64, body string) (int64, error)
 
 // ListComments retrieves all comments for a post.
 //
-// It joins the comments table with the users table to fetch the author's username,
-// and orders comments by created_at ASC. It does not populate comment reaction
-// counts; that logic is decoupled to be called at the handler level.
+// It joins the comments table with the users table to fetch the author's nickname.
+// Comments are ordered by creation time and ID in ascending order.
+// Reaction fields are not populated; enrichment is handled at the handler level.
 //
 // Parameters:
 //   - db: An open SQLite database connection.
@@ -66,7 +66,7 @@ func CreateComment(db *sql.DB, postID, userID int64, body string) (int64, error)
 //   - An error if any database operations fail.
 func ListComments(db *sql.DB, postID int64) ([]models.Comment, error) {
 	rows, err := db.Query(
-		`SELECT c.id, c.post_id, c.user_id, u.username, c.body, c.created_at
+		`SELECT c.id, c.post_id, c.user_id, u.nickname, c.body, c.created_at
 		 FROM comments c
 		 JOIN users u ON c.user_id = u.id
 		 WHERE c.post_id = ?
