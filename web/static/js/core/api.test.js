@@ -339,9 +339,11 @@ it('rejects invalid login credentials with a 401 ApiError', async () => {
     }),
   );
 
+  const onUnauthorized = vi.fn();
+
   const client = createApi({
     fetchImpl,
-    onUnauthorized: vi.fn(),
+    onUnauthorized,
   });
 
   const request = client.post(API.login(), {
@@ -352,11 +354,13 @@ it('rejects invalid login credentials with a 401 ApiError', async () => {
   await expect(request).rejects.toBeInstanceOf(ApiError);
 
   await expect(request).rejects.toMatchObject({
-    status: 401,
-    code: 'invalid_credentials',
-    message: 'Invalid credentials',
-    fields: undefined,
-  });
+  status: 401,
+  code: 'invalid_credentials',
+  message: 'Invalid credentials',
+  fields: undefined,
+});
+
+  expect(onUnauthorized).not.toHaveBeenCalled();
 });
 
 it('calls onUnauthorized for a 401 unauthorized response', async () => {
@@ -378,10 +382,10 @@ it('calls onUnauthorized for a 401 unauthorized response', async () => {
 
   const onUnauthorized = vi.fn();
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized,
-  });
+const client = createApi({
+  fetchImpl,
+  onUnauthorized,
+});
 
   await expect(client.get(API.me())).rejects.toMatchObject({
     status: 401,
