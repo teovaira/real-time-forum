@@ -36,4 +36,26 @@ describe('createStore', () => {
 
   expect(store.get('currentUser')).toEqual(user);
 });
+
+it('preserves other state values during a partial update', () => {
+  const user = makeSelfUser();
+
+  const store = createStore({
+    currentUser: user,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  store.set({
+    wsStatus: 'open',
+  });
+
+  expect(store.get('wsStatus')).toBe('open');
+  expect(store.get('currentUser')).toEqual(user);
+  expect(store.get('chatUsers')).toEqual([]);
+  expect(store.get('activeChatUserId')).toBeNull();
+  expect(store.get('conversations')).toEqual({});
+});
 });
