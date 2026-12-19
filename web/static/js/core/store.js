@@ -38,7 +38,12 @@ export function createStore(initial) {
         subscribers.set(key, new Set());
       }
 
-      subscribers.get(key).add(fn);
+      const listeners = subscribers.get(key);
+      listeners.add(fn);
+
+      return () => {
+        listeners.delete(fn);
+      };
     },
   };
 }
