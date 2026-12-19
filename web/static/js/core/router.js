@@ -23,7 +23,7 @@ export function registerRoute(pattern, view, options) {
  * @returns {void}
  */
 export function navigate(hash) {
-  throw new Error('not implemented');
+  window.location.hash = hash;
 }
 
 /**
