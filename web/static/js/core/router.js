@@ -69,19 +69,25 @@ export function navigate(hash) {
  * @returns {void}
  */
 export function startRouter({ container, store }) {
-  const hash = window.location.hash;
+  function renderRoute() {
+    const hash = window.location.hash;
 
-  for (const route of routes) {
-    const params = matchRoute(route.pattern, hash);
+    for (const route of routes) {
+      const params = matchRoute(route.pattern, hash);
 
-    if (params !== null) {
-      if (!route.options.public && !store.get('currentUser')) {
-        navigate(ROUTES.LOGIN);
+      if (params !== null) {
+        if (!route.options.public && !store.get('currentUser')) {
+          navigate(ROUTES.LOGIN);
+          return;
+        }
+
+        route.view(container, params);
         return;
       }
-
-      route.view(container, params);
-      return;
     }
   }
+
+  window.addEventListener('hashchange', renderRoute);
+
+  renderRoute();
 }
