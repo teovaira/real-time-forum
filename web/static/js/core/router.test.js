@@ -55,4 +55,41 @@ describe('startRouter', () => {
       window.history.replaceState(null, '', originalUrl);
     }
   });
+
+  it('extracts parameters from a dynamic route', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const originalUrl = window.location.href;
+  const container = document.createElement('main');
+
+  const store = {
+    get: vi.fn().mockReturnValue(null),
+  };
+
+  const view = vi.fn(() => () => {});
+
+  try {
+    window.history.replaceState(null, '', '#/post/42');
+
+    registerRoute(ROUTES.POST, view, {
+      public: true,
+    });
+
+    startRouter({
+      container,
+      store,
+    });
+
+    expect(view).toHaveBeenCalledTimes(1);
+
+    const [root, params] = view.mock.calls[0];
+
+    expect(root).toBe(container);
+    expect(String(params.id)).toBe('42');
+  } finally {
+    window.history.replaceState(null, '', originalUrl);
+  }
+});
 });
