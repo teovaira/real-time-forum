@@ -12,6 +12,7 @@
  */
 export function createStore(initial) {
   const state = { ...initial };
+  const subscribers = new Map();
 
   return {
     get(key) {
@@ -20,6 +21,24 @@ export function createStore(initial) {
 
     set(partial) {
       Object.assign(state, partial);
+
+      for (const key of Object.keys(partial)) {
+        const listeners = subscribers.get(key);
+
+        if (listeners) {
+          for (const listener of listeners) {
+            listener();
+          }
+        }
+      }
+    },
+
+    subscribe(key, fn) {
+      if (!subscribers.has(key)) {
+        subscribers.set(key, new Set());
+      }
+
+      subscribers.get(key).add(fn);
     },
   };
 }
