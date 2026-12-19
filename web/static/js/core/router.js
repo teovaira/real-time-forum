@@ -6,6 +6,7 @@
  */
 
 const routes = [];
+import { ROUTES } from './constants.js';
 
 function matchRoute(pattern, hash) {
   const patternParts = pattern.split('/');
@@ -74,6 +75,11 @@ export function startRouter({ container, store }) {
     const params = matchRoute(route.pattern, hash);
 
     if (params !== null) {
+      if (!route.options.public && !store.get('currentUser')) {
+        navigate(ROUTES.LOGIN);
+        return;
+      }
+
       route.view(container, params);
       return;
     }
