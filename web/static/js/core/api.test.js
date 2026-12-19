@@ -27,267 +27,268 @@ describe('createApi', () => {
   });
 
   it('sends a GET request to the requested path', async () => {
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(makeSelfUser()), {
-      status: 200,
-    }),
-  );
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
-  });
-
-  await client.get(API.me());
-
-  expect(fetchImpl).toHaveBeenCalledTimes(1);
-
-  expect(fetchImpl).toHaveBeenCalledWith(
-    API.me(),
-    expect.objectContaining({
-      method: 'GET',
-    }),
-  );
-});
-
-it('returns JSON data from a successful POST request', async () => {
-  const user = makeSelfUser();
-
-  const body = {
-    identifier: user.nickname,
-    password: 'password123',
-  };
-
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(user), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
-  });
-
-  const result = await client.post(API.login(), body);
-
-  expect(result).toEqual(user);
-});
-
-it('sends a POST request with a JSON body and content type', async () => {
-  const user = makeSelfUser();
-
-  const body = {
-    identifier: user.nickname,
-    password: 'password123',
-  };
-
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(user), {
-      status: 200,
-    }),
-  );
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
-  });
-
-  await client.post(API.login(), body);
-
-  expect(fetchImpl).toHaveBeenCalledTimes(1);
-
-  expect(fetchImpl).toHaveBeenCalledWith(
-    API.login(),
-    expect.objectContaining({
-      method: 'POST',
-      headers: expect.objectContaining({
-        'Content-Type': 'application/json',
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(makeSelfUser()), {
+        status: 200,
       }),
-      body: JSON.stringify(body),
-    }),
-  );
-});
+    );
 
-it('handles a 204 response without parsing JSON', async () => {
-  const response = new Response(null, {
-    status: 204,
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    await client.get(API.me());
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      API.me(),
+      expect.objectContaining({
+        method: 'GET',
+      }),
+    );
   });
 
-  const jsonSpy = vi.spyOn(response, 'json');
+  it('returns JSON data from a successful POST request', async () => {
+    const user = makeSelfUser();
 
-  const fetchImpl = vi.fn().mockResolvedValue(response);
+    const body = {
+      identifier: user.nickname,
+      password: 'password123',
+    };
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(user), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    const result = await client.post(API.login(), body);
+
+    expect(result).toEqual(user);
   });
 
-  const result = await client.post(API.logout());
+  it('sends a POST request with a JSON body and content type', async () => {
+    const user = makeSelfUser();
 
-  expect(result).toBeUndefined();
-  expect(jsonSpy).not.toHaveBeenCalled();
-});
+    const body = {
+      identifier: user.nickname,
+      password: 'password123',
+    };
 
-it('sends a POST request without a body when no body is provided', async () => {
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(null, {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(user), {
+        status: 200,
+      }),
+    );
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    await client.post(API.login(), body);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      API.login(),
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify(body),
+      }),
+    );
+  });
+
+  it('handles a 204 response without parsing JSON', async () => {
+    const response = new Response(null, {
       status: 204,
-    }),
-  );
+    });
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    const jsonSpy = vi.spyOn(response, 'json');
+
+    const fetchImpl = vi.fn().mockResolvedValue(response);
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    const result = await client.post(API.logout());
+
+    expect(result).toBeUndefined();
+    expect(jsonSpy).not.toHaveBeenCalled();
   });
 
-  await client.post(API.logout());
+  it('sends a POST request without a body when no body is provided', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 204,
+      }),
+    );
 
-  expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
 
-  const [path, options] = fetchImpl.mock.calls[0];
+    await client.post(API.logout());
 
-  expect(path).toBe(API.logout());
-  expect(options.method).toBe('POST');
-  expect(options).not.toHaveProperty('body');
-  expect(new Headers(options.headers).has('Content-Type')).toBe(false);
-});
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
 
-it('rejects with an ApiError for an unsuccessful GET request', async () => {
-  const errorBody = {
-    error: {
+    const [path, options] = fetchImpl.mock.calls[0];
+
+    expect(path).toBe(API.logout());
+    expect(options.method).toBe('POST');
+    expect(options).not.toHaveProperty('body');
+    expect(new Headers(options.headers).has('Content-Type')).toBe(false);
+  });
+
+  it('rejects with an ApiError for an unsuccessful GET request', async () => {
+    const errorBody = {
+      error: {
+        code: 'not_found',
+        message: 'Post not found',
+      },
+    };
+
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(errorBody), {
+        status: 404,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    const request = client.get(API.post(42));
+
+    await expect(request).rejects.toBeInstanceOf(ApiError);
+
+    await expect(request).rejects.toMatchObject({
+      status: 404,
       code: 'not_found',
       message: 'Post not found',
-    },
-  };
+    });
+  });
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(errorBody), {
-      status: 404,
-      headers: {
-        'Content-Type': 'application/json',
+  it('rejects with an ApiError for an unsuccessful POST request', async () => {
+    const errorBody = {
+      error: {
+        code: 'conflict',
+        message: 'Nickname already exists',
       },
-    }),
-  );
+    };
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
-  });
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(errorBody), {
+        status: 409,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-  const request = client.get(API.post(42));
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
 
-  await expect(request).rejects.toBeInstanceOf(ApiError);
+    const request = client.post(API.register(), {
+      nickname: 'eleana',
+      age: 25,
+      gender: 'female',
+      firstName: 'Eleana',
+      lastName: 'Test',
+      email: 'eleana@example.com',
+      password: 'password123',
+    });
 
-  await expect(request).rejects.toMatchObject({
-    status: 404,
-    code: 'not_found',
-    message: 'Post not found',
-  });
-});
+    await expect(request).rejects.toBeInstanceOf(ApiError);
 
-it('rejects with an ApiError for an unsuccessful POST request', async () => {
-  const errorBody = {
-    error: {
+    await expect(request).rejects.toMatchObject({
+      status: 409,
       code: 'conflict',
       message: 'Nickname already exists',
-    },
-  };
-
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(errorBody), {
-      status: 409,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    });
   });
 
-  const request = client.post(API.register(), {
-    nickname: 'eleana',
-    age: 25,
-    gender: 'female',
-    firstName: 'Eleana',
-    lastName: 'Test',
-    email: 'eleana@example.com',
-    password: 'password123',
-  });
+  it('preserves validation fields in a 422 ApiError', async () => {
+    const errorBody = loadContract('error-validation');
 
-  await expect(request).rejects.toBeInstanceOf(ApiError);
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(errorBody), {
+        status: 422,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-  await expect(request).rejects.toMatchObject({
-    status: 409,
-    code: 'conflict',
-    message: 'Nickname already exists',
-  });
-});
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
 
-it('preserves validation fields in a 422 ApiError', async () => {
-  const errorBody = loadContract('error-validation');
+    const request = client.post(API.register(), {});
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(errorBody), {
+    await expect(request).rejects.toBeInstanceOf(ApiError);
+
+    await expect(request).rejects.toMatchObject({
       status: 422,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+      code: 'validation_failed',
+      message: errorBody.error.message,
+      fields: errorBody.error.fields,
+    });
   });
 
-  const request = client.post(API.register(), {});
+  it('propagates network errors from fetch', async () => {
+    const networkError = new TypeError('Failed to fetch');
 
-  await expect(request).rejects.toBeInstanceOf(ApiError);
+    const fetchImpl = vi.fn().mockRejectedValue(networkError);
 
-  await expect(request).rejects.toMatchObject({
-    status: 422,
-    code: 'validation_failed',
-    message: errorBody.error.message,
-    fields: errorBody.error.fields,
-  });
-});
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
 
-it('propagates network errors from fetch', async () => {
-  const networkError = new TypeError('Failed to fetch');
-
-  const fetchImpl = vi.fn().mockRejectedValue(networkError);
-
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    await expect(client.get(API.me())).rejects.toBe(networkError);
   });
 
-  await expect(client.get(API.me())).rejects.toBe(networkError);
-});
+  it('rejects when a successful response contains invalid JSON', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response('This is not valid JSON', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-it('rejects when a successful response contains invalid JSON', async () => {
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response('This is not valid JSON', {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    await expect(client.get(API.me())).rejects.toBeInstanceOf(SyntaxError);
   });
-
-  await expect(client.get(API.me())).rejects.toBeInstanceOf(SyntaxError);
 });
 
 describe('api', () => {
@@ -319,46 +320,45 @@ describe('api', () => {
       vi.unstubAllGlobals();
     }
   });
-});
 
-it('uses the global fetch implementation for POST requests', async () => {
-  const user = makeSelfUser();
+  it('uses the global fetch implementation for POST requests', async () => {
+    const user = makeSelfUser();
 
-  const body = {
-    identifier: user.nickname,
-    password: 'password123',
-  };
+    const body = {
+      identifier: user.nickname,
+      password: 'password123',
+    };
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(user), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
-
-  vi.stubGlobal('fetch', fetchImpl);
-
-  try {
-    const result = await api.post(API.login(), body);
-
-    expect(result).toEqual(user);
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-
-    expect(fetchImpl).toHaveBeenCalledWith(
-      API.login(),
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(user), {
+        status: 200,
+        headers: {
           'Content-Type': 'application/json',
-        }),
-        body: JSON.stringify(body),
+        },
       }),
     );
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
+
+    vi.stubGlobal('fetch', fetchImpl);
+
+    try {
+      const result = await api.post(API.login(), body);
+
+      expect(result).toEqual(user);
+
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+      expect(fetchImpl).toHaveBeenCalledWith(
+        API.login(),
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify(body),
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
