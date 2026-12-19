@@ -321,6 +321,43 @@ describe('createApi', () => {
 
   expect(result).toEqual(user);
 });
+
+it('rejects invalid login credentials with a 401 ApiError', async () => {
+  const errorBody = {
+    error: {
+      code: 'invalid_credentials',
+      message: 'Invalid credentials',
+    },
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(errorBody), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  const client = createApi({
+    fetchImpl,
+    onUnauthorized: vi.fn(),
+  });
+
+  const request = client.post(API.login(), {
+    identifier: 'eleana',
+    password: 'wrong-password',
+  });
+
+  await expect(request).rejects.toBeInstanceOf(ApiError);
+
+  await expect(request).rejects.toMatchObject({
+    status: 401,
+    code: 'invalid_credentials',
+    message: 'Invalid credentials',
+    fields: undefined,
+  });
+});
 });
 
 describe('api', () => {
