@@ -118,6 +118,24 @@ func TestCreateSessionForAnUnknownUserFailsAndLeavesTheDatabaseWritable(t *testi
 	}
 }
 
+func TestCreateSessionReturnsAnErrorAndNoTokenWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	if err := db.Close(); err != nil {
+		t.Fatalf("failed to close the database: %v", err)
+	}
+
+	token, _, err := CreateSession(db, user.ID)
+	if err == nil {
+		t.Error("expected an error when the database fails, got nil")
+	}
+	if token != "" {
+		t.Errorf("expected no token with the error, got %q", token)
+	}
+}
+
 func TestCreateSessionSucceedsForConcurrentLoginsOfOneUser(t *testing.T) {
 	t.Parallel()
 
