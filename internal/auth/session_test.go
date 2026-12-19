@@ -224,6 +224,29 @@ func TestGetSessionUserReturnsTheUserOfAValidSession(t *testing.T) {
 	}
 }
 
+func TestGetSessionUserReturnsTheUserOfTheCookieAmongSeveralUsers(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	bobSession := testutil.LoginAs(t, db, bob.ID)
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(bobSession)
+
+	got, err := GetSessionUser(db, r)
+	if err != nil {
+		t.Fatalf("GetSessionUser returned an error: %v", err)
+	}
+	if got == nil {
+		t.Fatal("expected a user, got nil")
+	}
+	if got.ID != bob.ID || got.Nickname != "bob" {
+		t.Errorf("user = %d %q, want bob %d", got.ID, got.Nickname, bob.ID)
+	}
+}
+
 func TestGetSessionReturnsTheSessionOfAValidCookie(t *testing.T) {
 	t.Parallel()
 
