@@ -11,9 +11,14 @@
  * @returns {{get: Function, set: Function, subscribe: Function}} The state store.
  */
 export function createStore(initial) {
-  throw new Error('not implemented');
-}
+  const state = { ...initial };
 
+  return {
+    get(key) {
+      return state[key];
+    },
+  };
+}
 /**
  * The shared application state store.
  */
