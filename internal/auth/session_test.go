@@ -575,6 +575,19 @@ func TestDestroySessionKeepsOtherUsersSessions(t *testing.T) {
 	}
 }
 
+func TestDestroySessionReturnsAnErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	if err := db.Close(); err != nil {
+		t.Fatalf("failed to close the database: %v", err)
+	}
+
+	if err := DestroySession(db, "any-token"); err == nil {
+		t.Error("expected an error when the database fails, got nil")
+	}
+}
+
 func TestDestroySessionOfAnUnknownTokenIsNotAnError(t *testing.T) {
 	t.Parallel()
 
