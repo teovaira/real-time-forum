@@ -18,4 +18,22 @@ describe('createStore', () => {
 
     expect(store.get('currentUser')).toEqual(user);
   });
+
+  it('updates a state value using set', () => {
+  const user = makeSelfUser();
+
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'ended',
+  });
+
+  store.set({
+    currentUser: user,
+  });
+
+  expect(store.get('currentUser')).toEqual(user);
+});
 });
