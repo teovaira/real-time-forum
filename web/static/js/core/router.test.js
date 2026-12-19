@@ -130,4 +130,40 @@ it('matches the new post route before the dynamic post route', async () => {
     window.history.replaceState(null, '', originalUrl);
   }
 });
+
+it('redirects guests to login instead of rendering a protected route', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const originalUrl = window.location.href;
+  const container = document.createElement('main');
+
+  const store = {
+    get: vi.fn().mockReturnValue(null),
+  };
+
+  const loginView = vi.fn(() => () => {});
+  const feedView = vi.fn(() => () => {});
+
+  try {
+    window.history.replaceState(null, '', ROUTES.FEED);
+
+    registerRoute(ROUTES.LOGIN, loginView, {
+      public: true,
+    });
+
+    registerRoute(ROUTES.FEED, feedView);
+
+    startRouter({
+      container,
+      store,
+    });
+
+    expect(window.location.hash).toBe(ROUTES.LOGIN);
+    expect(feedView).not.toHaveBeenCalled();
+  } finally {
+    window.history.replaceState(null, '', originalUrl);
+  }
+});
 });
