@@ -54,6 +54,11 @@ func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time,
 
 // GetSessionUser returns the user behind the request's session cookie, so
 // handlers never read the cookie or the sessions table themselves.
+//
+// A missing cookie, an unknown token and an expired session all return
+// (nil, nil): they mean a guest, not a failure. An error means the database
+// failed, so a caller checks both values, treating nil as a guest and an error
+// as a server fault.
 func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 	cookie, err := r.Cookie(models.SessionCookieName)
 	if err != nil {
