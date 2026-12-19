@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createStore } from './store.js';
 import { makeSelfUser } from '../../../testing/fixtures.js';
 
@@ -57,5 +57,27 @@ it('preserves other state values during a partial update', () => {
   expect(store.get('chatUsers')).toEqual([]);
   expect(store.get('activeChatUserId')).toBeNull();
   expect(store.get('conversations')).toEqual({});
+});
+
+it('notifies a subscriber when the subscribed state key changes', () => {
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const subscriber = vi.fn();
+
+  store.subscribe('wsStatus', subscriber);
+
+  subscriber.mockClear();
+
+  store.set({
+    wsStatus: 'open',
+  });
+
+  expect(subscriber).toHaveBeenCalledTimes(1);
 });
 });
