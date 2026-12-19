@@ -323,6 +323,26 @@ func TestGetSessionReturnsAnErrorWhenTheDatabaseFails(t *testing.T) {
 	}
 }
 
+func TestGetSessionUserReturnsAnErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	if err := db.Close(); err != nil {
+		t.Fatalf("failed to close the database: %v", err)
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{Name: models.SessionCookieName, Value: "any-token"})
+
+	got, err := GetSessionUser(db, r)
+	if err == nil {
+		t.Error("expected an error when the database fails, got nil")
+	}
+	if got != nil {
+		t.Errorf("expected nil user with the error, got %+v", got)
+	}
+}
+
 func TestGetSessionUserWithoutACookieReturnsNoUserAndNoError(t *testing.T) {
 	t.Parallel()
 
