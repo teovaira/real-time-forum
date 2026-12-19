@@ -1,13 +1,19 @@
-/* eslint-disable no-unused-vars -- Temporary module stub. */
-
 /**
  * @file Provides application routing and authentication guards.
  * @module core/router
  */
 
-const routes = [];
 import { ROUTES } from './constants.js';
 
+const routes = [];
+
+/**
+ * Matches a route pattern against a location hash.
+ *
+ * @param {string} pattern - The registered route pattern.
+ * @param {string} hash - The current location hash.
+ * @returns {Object|null} The extracted route parameters, or null if unmatched.
+ */
 function matchRoute(pattern, hash) {
   const patternParts = pattern.split('/');
   const hashParts = hash.split('/');
@@ -38,10 +44,12 @@ function matchRoute(pattern, hash) {
 
 /**
  * Registers a route and its associated view.
+ * Routes are matched in registration order.
+ *
  * @param {string} pattern - The route pattern.
- * @param {Function} view - The view rendering function.
+ * @param {Function} view - The view rendering function returning a cleanup function.
  * @param {Object} [options] - The route options.
- * @param {boolean} [options.public] - Whether guests can access the route.
+ * @param {boolean} [options.public=false] - Whether guests can access the route.
  * @returns {void}
  */
 export function registerRoute(pattern, view, options = {}) {
@@ -54,6 +62,7 @@ export function registerRoute(pattern, view, options = {}) {
 
 /**
  * Navigates to the specified route.
+ *
  * @param {string} hash - The destination route hash.
  * @returns {void}
  */
@@ -62,7 +71,12 @@ export function navigate(hash) {
 }
 
 /**
- * Starts the router and redirects guests to the login route when required.
+ * Starts the router, renders the initial route, and handles hash changes.
+ * Empty hashes default to the feed route.
+ * Guests attempting to access protected routes are redirected to login.
+ * The previous view is cleaned up before the next view is rendered.
+ * This function is called once during application startup.
+ *
  * @param {Object} options - The router dependencies.
  * @param {HTMLElement} options.container - The view container.
  * @param {Object} options.store - The application state store.
