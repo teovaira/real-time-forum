@@ -20,155 +20,155 @@ describe('createStore', () => {
   });
 
   it('updates a state value using set', () => {
-  const user = makeSelfUser();
+    const user = makeSelfUser();
 
-  const store = createStore({
-    currentUser: null,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'ended',
+    const store = createStore({
+      currentUser: null,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'ended',
+    });
+
+    store.set({
+      currentUser: user,
+    });
+
+    expect(store.get('currentUser')).toEqual(user);
   });
 
-  store.set({
-    currentUser: user,
+  it('preserves other state values during a partial update', () => {
+    const user = makeSelfUser();
+
+    const store = createStore({
+      currentUser: user,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'connecting',
+    });
+
+    store.set({
+      wsStatus: 'open',
+    });
+
+    expect(store.get('wsStatus')).toBe('open');
+    expect(store.get('currentUser')).toEqual(user);
+    expect(store.get('chatUsers')).toEqual([]);
+    expect(store.get('activeChatUserId')).toBeNull();
+    expect(store.get('conversations')).toEqual({});
   });
 
-  expect(store.get('currentUser')).toEqual(user);
-});
+  it('notifies a subscriber when the subscribed state key changes', () => {
+    const store = createStore({
+      currentUser: null,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'connecting',
+    });
 
-it('preserves other state values during a partial update', () => {
-  const user = makeSelfUser();
+    const subscriber = vi.fn();
 
-  const store = createStore({
-    currentUser: user,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'connecting',
+    store.subscribe('wsStatus', subscriber);
+
+    subscriber.mockClear();
+
+    store.set({
+      wsStatus: 'open',
+    });
+
+    expect(subscriber).toHaveBeenCalledTimes(1);
   });
 
-  store.set({
-    wsStatus: 'open',
+  it('stops notifying a subscriber after it unsubscribes', () => {
+    const store = createStore({
+      currentUser: null,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'connecting',
+    });
+
+    const subscriber = vi.fn();
+
+    const unsubscribe = store.subscribe('wsStatus', subscriber);
+
+    subscriber.mockClear();
+
+    store.set({
+      wsStatus: 'open',
+    });
+
+    expect(subscriber).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+
+    store.set({
+      wsStatus: 'ended',
+    });
+
+    expect(subscriber).toHaveBeenCalledTimes(1);
   });
 
-  expect(store.get('wsStatus')).toBe('open');
-  expect(store.get('currentUser')).toEqual(user);
-  expect(store.get('chatUsers')).toEqual([]);
-  expect(store.get('activeChatUserId')).toBeNull();
-  expect(store.get('conversations')).toEqual({});
-});
+  it('notifies only subscribers of the updated state key', () => {
+    const store = createStore({
+      currentUser: null,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'connecting',
+    });
 
-it('notifies a subscriber when the subscribed state key changes', () => {
-  const store = createStore({
-    currentUser: null,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'connecting',
+    const userSubscriber = vi.fn();
+    const statusSubscriber = vi.fn();
+
+    store.subscribe('currentUser', userSubscriber);
+    store.subscribe('wsStatus', statusSubscriber);
+
+    userSubscriber.mockClear();
+    statusSubscriber.mockClear();
+
+    store.set({
+      wsStatus: 'open',
+    });
+
+    expect(statusSubscriber).toHaveBeenCalledTimes(1);
+    expect(userSubscriber).not.toHaveBeenCalled();
   });
 
-  const subscriber = vi.fn();
+  it('keeps other subscribers active when one unsubscribes', () => {
+    const store = createStore({
+      currentUser: null,
+      chatUsers: [],
+      activeChatUserId: null,
+      conversations: {},
+      wsStatus: 'connecting',
+    });
 
-  store.subscribe('wsStatus', subscriber);
+    const firstSubscriber = vi.fn();
+    const secondSubscriber = vi.fn();
 
-  subscriber.mockClear();
+    const unsubscribe = store.subscribe('wsStatus', firstSubscriber);
+    store.subscribe('wsStatus', secondSubscriber);
 
-  store.set({
-    wsStatus: 'open',
+    firstSubscriber.mockClear();
+    secondSubscriber.mockClear();
+
+    store.set({
+      wsStatus: 'open',
+    });
+
+    expect(firstSubscriber).toHaveBeenCalledTimes(1);
+    expect(secondSubscriber).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+
+    store.set({
+      wsStatus: 'ended',
+    });
+
+    expect(firstSubscriber).toHaveBeenCalledTimes(1);
+    expect(secondSubscriber).toHaveBeenCalledTimes(2);
   });
-
-  expect(subscriber).toHaveBeenCalledTimes(1);
-});
-
-it('stops notifying a subscriber after it unsubscribes', () => {
-  const store = createStore({
-    currentUser: null,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'connecting',
-  });
-
-  const subscriber = vi.fn();
-
-  const unsubscribe = store.subscribe('wsStatus', subscriber);
-
-  subscriber.mockClear();
-
-  store.set({
-    wsStatus: 'open',
-  });
-
-  expect(subscriber).toHaveBeenCalledTimes(1);
-
-  unsubscribe();
-
-  store.set({
-    wsStatus: 'ended',
-  });
-
-  expect(subscriber).toHaveBeenCalledTimes(1);
-});
-
-it('notifies only subscribers of the updated state key', () => {
-  const store = createStore({
-    currentUser: null,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'connecting',
-  });
-
-  const userSubscriber = vi.fn();
-  const statusSubscriber = vi.fn();
-
-  store.subscribe('currentUser', userSubscriber);
-  store.subscribe('wsStatus', statusSubscriber);
-
-  userSubscriber.mockClear();
-  statusSubscriber.mockClear();
-
-  store.set({
-    wsStatus: 'open',
-  });
-
-  expect(statusSubscriber).toHaveBeenCalledTimes(1);
-  expect(userSubscriber).not.toHaveBeenCalled();
-});
-
-it('keeps other subscribers active when one unsubscribes', () => {
-  const store = createStore({
-    currentUser: null,
-    chatUsers: [],
-    activeChatUserId: null,
-    conversations: {},
-    wsStatus: 'connecting',
-  });
-
-  const firstSubscriber = vi.fn();
-  const secondSubscriber = vi.fn();
-
-  const unsubscribe = store.subscribe('wsStatus', firstSubscriber);
-  store.subscribe('wsStatus', secondSubscriber);
-
-  firstSubscriber.mockClear();
-  secondSubscriber.mockClear();
-
-  store.set({
-    wsStatus: 'open',
-  });
-
-  expect(firstSubscriber).toHaveBeenCalledTimes(1);
-  expect(secondSubscriber).toHaveBeenCalledTimes(1);
-
-  unsubscribe();
-
-  store.set({
-    wsStatus: 'ended',
-  });
-
-  expect(firstSubscriber).toHaveBeenCalledTimes(1);
-  expect(secondSubscriber).toHaveBeenCalledTimes(2);
-});
 });

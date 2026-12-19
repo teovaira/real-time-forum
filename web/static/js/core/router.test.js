@@ -309,35 +309,35 @@ describe('startRouter', () => {
   });
 
   it('redirects guests to login when the initial hash is empty', async () => {
-  vi.resetModules();
+    vi.resetModules();
 
-  const { registerRoute, startRouter } = await import('./router.js');
+    const { registerRoute, startRouter } = await import('./router.js');
 
-  const previousUrl = window.location.href;
+    const previousUrl = window.location.href;
 
-  try {
-    window.history.replaceState(null, '', window.location.pathname);
+    try {
+      window.history.replaceState(null, '', window.location.pathname);
 
-    const container = document.createElement('div');
+      const container = document.createElement('div');
 
-    const loginView = vi.fn(() => () => {});
-    const feedView = vi.fn(() => () => {});
+      const loginView = vi.fn(() => () => {});
+      const feedView = vi.fn(() => () => {});
 
-    const store = {
-      get: vi.fn().mockReturnValue(null),
-    };
+      const store = {
+        get: vi.fn().mockReturnValue(null),
+      };
 
-    registerRoute(ROUTES.LOGIN, loginView, { public: true });
-    registerRoute(ROUTES.FEED, feedView);
+      registerRoute(ROUTES.LOGIN, loginView, { public: true });
+      registerRoute(ROUTES.FEED, feedView);
 
-    expect(window.location.hash).toBe('');
+      expect(window.location.hash).toBe('');
 
-    startRouter({ container, store });
+      startRouter({ container, store });
 
-    expect(window.location.hash).toBe(ROUTES.LOGIN);
-    expect(feedView).not.toHaveBeenCalled();
-  } finally {
-    window.history.replaceState(null, '', previousUrl);
-  }
-});
+      expect(window.location.hash).toBe(ROUTES.LOGIN);
+      expect(feedView).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  });
 });
