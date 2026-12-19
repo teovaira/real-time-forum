@@ -6,6 +6,8 @@ import (
 )
 
 func TestHashPassword(t *testing.T) {
+	t.Parallel()
+
 	hash1, err := HashPassword("correct horse battery staple")
 	if err != nil {
 		t.Fatalf("HashPassword returned an error: %v", err)
@@ -27,6 +29,8 @@ func TestHashPassword(t *testing.T) {
 // that length, so HashPassword must refuse a longer one instead of silently
 // ignoring its tail.
 func TestHashPasswordRejectsMoreThan72Bytes(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		length  int
@@ -50,6 +54,8 @@ func TestHashPasswordRejectsMoreThan72Bytes(t *testing.T) {
 }
 
 func TestCheckPassword(t *testing.T) {
+	t.Parallel()
+
 	hash, err := HashPassword("correct horse battery staple")
 	if err != nil {
 		t.Fatalf("HashPassword returned an error: %v", err)
