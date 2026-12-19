@@ -278,7 +278,9 @@ func TestGetSessionReturnsTheSessionOfAValidCookie(t *testing.T) {
 	if want := expiresAt.Truncate(time.Second); !got.ExpiresAt.Equal(want) {
 		t.Errorf("ExpiresAt = %v, want %v", got.ExpiresAt, want)
 	}
-	if time.Since(got.CreatedAt) > time.Minute {
+	// Both sides are checked: a creation time in the future, such as the
+	// expiry read into the wrong field, must fail too.
+	if age := time.Since(got.CreatedAt); age < 0 || age > time.Minute {
 		t.Errorf("CreatedAt = %v, want a time within the last minute", got.CreatedAt)
 	}
 }
