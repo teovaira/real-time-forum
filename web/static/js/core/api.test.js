@@ -320,4 +320,45 @@ describe('api', () => {
     }
   });
 });
+
+it('uses the global fetch implementation for POST requests', async () => {
+  const user = makeSelfUser();
+
+  const body = {
+    identifier: user.nickname,
+    password: 'password123',
+  };
+
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(user), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }),
+  );
+
+  vi.stubGlobal('fetch', fetchImpl);
+
+  try {
+    const result = await api.post(API.login(), body);
+
+    expect(result).toEqual(user);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      API.login(),
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify(body),
+      }),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 });
