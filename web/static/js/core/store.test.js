@@ -136,4 +136,39 @@ it('notifies only subscribers of the updated state key', () => {
   expect(statusSubscriber).toHaveBeenCalledTimes(1);
   expect(userSubscriber).not.toHaveBeenCalled();
 });
+
+it('keeps other subscribers active when one unsubscribes', () => {
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const firstSubscriber = vi.fn();
+  const secondSubscriber = vi.fn();
+
+  const unsubscribe = store.subscribe('wsStatus', firstSubscriber);
+  store.subscribe('wsStatus', secondSubscriber);
+
+  firstSubscriber.mockClear();
+  secondSubscriber.mockClear();
+
+  store.set({
+    wsStatus: 'open',
+  });
+
+  expect(firstSubscriber).toHaveBeenCalledTimes(1);
+  expect(secondSubscriber).toHaveBeenCalledTimes(1);
+
+  unsubscribe();
+
+  store.set({
+    wsStatus: 'ended',
+  });
+
+  expect(firstSubscriber).toHaveBeenCalledTimes(1);
+  expect(secondSubscriber).toHaveBeenCalledTimes(2);
+});
 });
