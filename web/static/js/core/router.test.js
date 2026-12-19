@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { navigate } from './router.js';
 import { ROUTES } from './constants.js';
+import { makeSelfUser } from '../../../testing/fixtures.js';
 
 describe('navigate', () => {
   it('updates the location hash to the requested route', () => {
@@ -164,6 +165,35 @@ it('redirects guests to login instead of rendering a protected route', async () 
     expect(feedView).not.toHaveBeenCalled();
   } finally {
     window.history.replaceState(null, '', originalUrl);
+  }
+});
+
+it('allows authenticated users to access protected routes', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', ROUTES.FEED);
+
+    const container = document.createElement('div');
+    const feedView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(makeSelfUser()),
+    };
+
+    registerRoute(ROUTES.FEED, feedView);
+
+    startRouter({ container, store });
+
+    expect(feedView).toHaveBeenCalledTimes(1);
+    expect(feedView).toHaveBeenCalledWith(container, {});
+    expect(window.location.hash).toBe(ROUTES.FEED);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
   }
 });
 });
