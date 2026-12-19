@@ -5,6 +5,8 @@
  * @module core/router
  */
 
+const routes = [];
+
 /**
  * Registers a route and its associated view.
  * @param {string} pattern - The route pattern.
@@ -13,8 +15,12 @@
  * @param {boolean} [options.public] - Whether guests can access the route.
  * @returns {void}
  */
-export function registerRoute(pattern, view, options) {
-  throw new Error('not implemented');
+export function registerRoute(pattern, view, options = {}) {
+  routes.push({
+    pattern,
+    view,
+    options,
+  });
 }
 
 /**
@@ -34,5 +40,11 @@ export function navigate(hash) {
  * @returns {void}
  */
 export function startRouter({ container, store }) {
-  throw new Error('not implemented');
+  const hash = window.location.hash;
+
+  const route = routes.find((entry) => entry.pattern === hash);
+
+  if (route) {
+    route.view(container, {});
+  }
 }
