@@ -225,9 +225,9 @@ func TestGetSessionUserReturnsTheUserOfAValidSession(t *testing.T) {
 	session := testutil.LoginAs(t, db, want.ID)
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	// The cookie name is written out here on purpose: the browser and the
-	// frontend know the cookie by this literal, so a change to the constant
-	// must break this test.
+	// The cookie name is written out here on purpose: every browser that
+	// already holds a session keeps it under this literal, so a change to the
+	// constant must break this test.
 	r.AddCookie(&http.Cookie{Name: "session_token", Value: session.Value})
 
 	got, err := GetSessionUser(db, r)
