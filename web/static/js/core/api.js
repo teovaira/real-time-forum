@@ -84,25 +84,9 @@ export function createApi({ fetchImpl, onUnauthorized }) {
   };
 }
 /**
- * The shared API client.
+ * The shared API client using the global fetch implementation.
  */
-export const api = {
-  /**
-   * Sends a GET request.
-   * @param {string} path - The request path.
-   * @returns {Promise<*>} The response data.
-   */
-  async get(path) {
-    throw new Error('not implemented');
-  },
+export const api = createApi({
+  fetchImpl: (...args) => globalThis.fetch(...args),
+});
 
-  /**
-   * Sends a POST request.
-   * @param {string} path - The request path.
-   * @param {*} body - The request body.
-   * @returns {Promise<*>} The response data.
-   */
-  async post(path, body) {
-    throw new Error('not implemented');
-  },
-};
