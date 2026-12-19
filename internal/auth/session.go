@@ -106,6 +106,9 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 		"SELECT token, user_id, created_at, expires_at FROM sessions WHERE token = ?",
 		cookie.Value,
 	).Scan(&session.Token, &session.UserID, &createdAt, &expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
