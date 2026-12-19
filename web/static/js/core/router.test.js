@@ -1,7 +1,24 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { navigate } from './router.js';
 import { ROUTES } from './constants.js';
 import { makeSelfUser } from '../../../testing/fixtures.js';
+
+
+let addEventListenerSpy;
+
+beforeEach(() => {
+  addEventListenerSpy = vi.spyOn(window, 'addEventListener');
+});
+
+afterEach(() => {
+  for (const [type, listener] of addEventListenerSpy.mock.calls) {
+    if (type === 'hashchange') {
+      window.removeEventListener(type, listener);
+    }
+  }
+
+  addEventListenerSpy.mockRestore();
+});
 
 describe('navigate', () => {
   it('updates the location hash to the requested route', () => {
@@ -192,6 +209,44 @@ it('allows authenticated users to access protected routes', async () => {
     expect(feedView).toHaveBeenCalledTimes(1);
     expect(feedView).toHaveBeenCalledWith(container, {});
     expect(window.location.hash).toBe(ROUTES.FEED);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
+
+it('renders the new view when the hash changes', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', ROUTES.LOGIN);
+
+    const container = document.createElement('div');
+
+    const loginView = vi.fn(() => () => {});
+    const registerView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(null),
+    };
+
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+    registerRoute(ROUTES.REGISTER, registerView, { public: true });
+
+    startRouter({ container, store });
+
+    expect(loginView).toHaveBeenCalledTimes(1);
+    expect(registerView).not.toHaveBeenCalled();
+
+    window.history.replaceState(null, '', ROUTES.REGISTER);
+    window.dispatchEvent(new Event('hashchange'));
+
+    expect(registerView).toHaveBeenCalledTimes(1);
+    expect(registerView).toHaveBeenCalledWith(container, {});
+    expect(loginView).toHaveBeenCalledTimes(1);
   } finally {
     window.history.replaceState(null, '', previousUrl);
   }
