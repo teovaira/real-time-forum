@@ -49,12 +49,15 @@ export function createApi({ fetchImpl, onUnauthorized }) {
     const data = await response.json();
 
     if (!response.ok) {
+      if (response.status === 401 && data.error.code === 'unauthorized') {
+        onUnauthorized?.();
+      }
+
       throw new ApiError(response.status, data.error.code, data.error.message, data.error.fields);
     }
 
     return data;
   }
-
   return {
     /**
      * Sends a GET request and returns the parsed JSON response.
