@@ -25,9 +25,9 @@ func TestHashPassword(t *testing.T) {
 	}
 }
 
-// bcrypt reads at most 72 bytes of a password. Registration limits passwords to
-// that length, so HashPassword must refuse a longer one instead of silently
-// ignoring its tail.
+// bcrypt reads at most 72 bytes of a password, so HashPassword must refuse a
+// longer one instead of silently ignoring its tail: two passwords that differ
+// only after byte 72 would otherwise hash the same.
 func TestHashPasswordRejectsMoreThan72Bytes(t *testing.T) {
 	t.Parallel()
 
