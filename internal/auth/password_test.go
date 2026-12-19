@@ -63,3 +63,26 @@ func TestCheckPassword(t *testing.T) {
 		t.Error("CheckPassword returned true for an incorrect password")
 	}
 }
+
+func TestCheckPasswordReturnsFalseForAMalformedHash(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		hash string
+	}{
+		{name: "empty", hash: ""},
+		{name: "not a bcrypt hash", hash: "not-a-hash"},
+		{name: "truncated bcrypt hash", hash: "$2a$10$abc"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if CheckPassword(tt.hash, "correct horse battery staple") {
+				t.Errorf("CheckPassword returned true for the hash %q", tt.hash)
+			}
+		})
+	}
+}
