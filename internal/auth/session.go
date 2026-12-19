@@ -92,6 +92,11 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 
 // GetSession returns the unexpired session for the request's cookie. A caller
 // that outlives the request needs it to know when the session expires.
+//
+// A missing cookie, an unknown token and an expired session all return
+// (nil, nil): they mean a guest, not a failure. An error means the database
+// failed, so a caller checks both values, treating nil as a guest and an error
+// as a server fault.
 func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 	cookie, err := r.Cookie(models.SessionCookieName)
 	if err != nil {
