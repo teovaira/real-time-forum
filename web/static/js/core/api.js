@@ -6,7 +6,7 @@
  */
 
 /**
- * Represents an API request error.
+ * Represents an unsuccessful HTTP API response.
  */
 export class ApiError extends Error {
   /** @type {number} */
@@ -18,6 +18,14 @@ export class ApiError extends Error {
   /** @type {Object.<string, string>|undefined} */
   fields;
 
+  /**
+   * Creates an API request error.
+   *
+   * @param {number} status - The HTTP response status.
+   * @param {import('./types.js').ErrorCode} code - The API error code.
+   * @param {string} message - The error message.
+   * @param {Object.<string, string>} [fields] - Field-specific validation errors.
+   */
   constructor(status, code, message, fields) {
     super(message);
 
@@ -30,6 +38,7 @@ export class ApiError extends Error {
 
 /**
  * Creates an API client with injectable dependencies.
+ *
  * @param {Object} options - The client dependencies.
  * @param {Function} options.fetchImpl - The fetch implementation.
  * @param {Function} options.onUnauthorized - The unauthorized response handler.
@@ -40,18 +49,20 @@ export function createApi({ fetchImpl, onUnauthorized }) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new ApiError(
-        response.status,
-        data.error.code,
-        data.error.message,
-        data.error.fields,
-      );
+      throw new ApiError(response.status, data.error.code, data.error.message, data.error.fields);
     }
 
     return data;
   }
 
   return {
+    /**
+     * Sends a GET request and returns the parsed JSON response.
+     *
+     * @param {string} path - The request path.
+     * @returns {Promise<*>} The response data.
+     * @throws {ApiError} If the HTTP response is unsuccessful with a valid error envelope.
+     */
     async get(path) {
       const response = await fetchImpl(path, {
         method: 'GET',
@@ -60,6 +71,14 @@ export function createApi({ fetchImpl, onUnauthorized }) {
       return parseResponse(response);
     },
 
+    /**
+     * Sends a POST request with an optional JSON body.
+     *
+     * @param {string} path - The request path.
+     * @param {*} [body] - The request body.
+     * @returns {Promise<*>} The response data, or undefined for a 204 response.
+     * @throws {ApiError} If the HTTP response is unsuccessful with a valid error envelope.
+     */
     async post(path, body) {
       const options = {
         method: 'POST',
@@ -83,10 +102,10 @@ export function createApi({ fetchImpl, onUnauthorized }) {
     },
   };
 }
+
 /**
  * The shared API client using the global fetch implementation.
  */
 export const api = createApi({
   fetchImpl: (...args) => globalThis.fetch(...args),
 });
-
