@@ -71,6 +71,35 @@ func TestCreateSessionReplacesTheUsersEarlierSession(t *testing.T) {
 	}
 }
 
+func TestCreateSessionKeepsOtherUsersSessions(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+
+	bobToken, _, err := CreateSession(db, bob.ID)
+	if err != nil {
+		t.Fatalf("CreateSession for bob returned an error: %v", err)
+	}
+
+	// Alice logging in twice replaces her own session, and must leave bob's alone.
+	for range 2 {
+		if _, _, err := CreateSession(db, alice.ID); err != nil {
+			t.Fatalf("CreateSession for alice returned an error: %v", err)
+		}
+	}
+
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = ?", bobToken).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count bob's sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("expected bob's session to survive alice's logins, found %d rows", count)
+	}
+}
+
 func TestCreateSessionSucceedsForConcurrentLoginsOfOneUser(t *testing.T) {
 	t.Parallel()
 
