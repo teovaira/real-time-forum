@@ -72,7 +72,7 @@ export function startRouter({ container, store }) {
   let cleanup;
 
   function renderRoute() {
-    const hash = window.location.hash;
+    const hash = window.location.hash || ROUTES.FEED;
 
     for (const route of routes) {
       const params = matchRoute(route.pattern, hash);
