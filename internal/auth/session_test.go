@@ -407,6 +407,29 @@ func TestDestroySessionMakesTheTokenStopResolving(t *testing.T) {
 	}
 }
 
+func TestDestroySessionKeepsOtherUsersSessions(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	aliceSession := testutil.LoginAs(t, db, alice.ID)
+	bobSession := testutil.LoginAs(t, db, bob.ID)
+
+	if err := DestroySession(db, aliceSession.Value); err != nil {
+		t.Fatalf("DestroySession returned an error: %v", err)
+	}
+
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = ?", bobSession.Value).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count bob's sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("expected bob's session to survive alice's logout, found %d rows", count)
+	}
+}
+
 func TestDestroySessionOfAnUnknownTokenIsNotAnError(t *testing.T) {
 	t.Parallel()
 
