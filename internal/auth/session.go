@@ -103,8 +103,8 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 		createdAt, expiresAt string
 	)
 	err = db.QueryRow(
-		"SELECT token, user_id, created_at, expires_at FROM sessions WHERE token = ?",
-		cookie.Value,
+		"SELECT token, user_id, created_at, expires_at FROM sessions WHERE token = ? AND expires_at > ?",
+		cookie.Value, clock.NowString(),
 	).Scan(&session.Token, &session.UserID, &createdAt, &expiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
