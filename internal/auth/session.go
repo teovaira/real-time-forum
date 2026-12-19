@@ -95,7 +95,7 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 	cookie, err := r.Cookie(models.SessionCookieName)
 	if err != nil {
-		return nil, err
+		return nil, nil
 	}
 
 	var (
