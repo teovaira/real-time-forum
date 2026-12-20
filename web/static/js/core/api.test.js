@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createApi, ApiError, api } from './api.js';
 import { API } from './constants.js';
 import { makeSelfUser, loadContract } from '../../../testing/fixtures.js';
+import { createFakeFetch } from '../../../testing/fakes.js';
 
 describe('createApi', () => {
   it('returns JSON data from a successful GET request', async () => {
@@ -467,4 +468,39 @@ describe('api', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  describe('API client integration', () => {
+  it('sends and receives JSON through createFakeFetch', async () => {
+    const user = makeSelfUser();
+
+    const body = {
+      identifier: user.nickname,
+      password: 'password123',
+    };
+
+    const fetchImpl = createFakeFetch({
+      [`POST ${API.login()}`]: {
+        status: 200,
+        body: user,
+      },
+    });
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    const result = await client.post(API.login(), body);
+
+    expect(result).toEqual(user);
+
+    expect(fetchImpl.calls).toEqual([
+      {
+        method: 'POST',
+        url: API.login(),
+        body,
+      },
+    ]);
+  });
+});
 });
