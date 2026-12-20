@@ -47,4 +47,44 @@ describe('createFakeFetch', () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(page);
 });
+
+it('distinguishes HTTP methods for the same path', async () => {
+  const path = API.posts();
+
+  const fakeFetch = createFakeFetch({
+    [`GET ${path}`]: {
+      status: 200,
+      body: { posts: [], hasMore: false },
+    },
+    [`POST ${path}`]: {
+      status: 201,
+      body: { id: 42 },
+    },
+  });
+
+  const getResponse = await fakeFetch(path, {
+    method: 'GET',
+  });
+
+  const postResponse = await fakeFetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      title: 'Test post',
+      body: 'Test content',
+      categoryIds: [1],
+    }),
+  });
+
+  expect(getResponse.status).toBe(200);
+  expect(await getResponse.json()).toEqual({
+    posts: [],
+    hasMore: false,
+  });
+
+  expect(postResponse.status).toBe(201);
+  expect(await postResponse.json()).toEqual({ id: 42 });
+});
 });
