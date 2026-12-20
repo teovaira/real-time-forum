@@ -144,4 +144,36 @@ it('records the parsed JSON request body', async () => {
     body,
   });
 });
+
+it('supports function routes with different responses on successive calls', async () => {
+  const firstUser = makeSelfUser();
+  const secondUser = makeSelfUser({ nickname: 'bob' });
+
+  let requestCount = 0;
+
+  const fakeFetch = createFakeFetch({
+    [`GET ${API.me()}`]: () => {
+      requestCount++;
+
+      return {
+        status: 200,
+        body: requestCount === 1 ? firstUser : secondUser,
+      };
+    },
+  });
+
+  const firstResponse = await fakeFetch(API.me(), {
+    method: 'GET',
+  });
+
+  const secondResponse = await fakeFetch(API.me(), {
+    method: 'GET',
+  });
+
+  expect(await firstResponse.json()).toEqual(firstUser);
+  expect(await secondResponse.json()).toEqual(secondUser);
+  expect(requestCount).toBe(2);
+
+  expect(fakeFetch.calls).toHaveLength(2);
+});
 });
