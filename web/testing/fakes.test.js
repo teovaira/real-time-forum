@@ -197,4 +197,38 @@ it.each([undefined, null])(
     expect(await response.text()).toBe('');
   },
 );
+
+it.each([undefined, 'text/plain'])(
+  'rejects POST requests with a body and invalid Content-Type: %s',
+  async (contentType) => {
+    const user = makeSelfUser();
+
+    const fakeFetch = createFakeFetch({
+      [`POST ${API.login()}`]: {
+        status: 200,
+        body: user,
+      },
+    });
+
+    const response = await fakeFetch(API.login(), {
+      method: 'POST',
+      headers: contentType === undefined
+        ? {}
+        : { 'Content-Type': contentType },
+      body: JSON.stringify({
+        identifier: user.nickname,
+        password: 'password123',
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.ok).toBe(false);
+
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: 'bad_request',
+      },
+    });
+  },
+);
 });
