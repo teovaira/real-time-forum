@@ -470,37 +470,37 @@ describe('api', () => {
   });
 
   describe('API client integration', () => {
-  it('sends and receives JSON through createFakeFetch', async () => {
-    const user = makeSelfUser();
+    it('sends and receives JSON through createFakeFetch', async () => {
+      const user = makeSelfUser();
 
-    const body = {
-      identifier: user.nickname,
-      password: 'password123',
-    };
+      const body = {
+        identifier: user.nickname,
+        password: 'password123',
+      };
 
-    const fetchImpl = createFakeFetch({
-      [`POST ${API.login()}`]: {
-        status: 200,
-        body: user,
-      },
+      const fetchImpl = createFakeFetch({
+        [`POST ${API.login()}`]: {
+          status: 200,
+          body: user,
+        },
+      });
+
+      const client = createApi({
+        fetchImpl,
+        onUnauthorized: vi.fn(),
+      });
+
+      const result = await client.post(API.login(), body);
+
+      expect(result).toEqual(user);
+
+      expect(fetchImpl.calls).toEqual([
+        {
+          method: 'POST',
+          url: API.login(),
+          body,
+        },
+      ]);
     });
-
-    const client = createApi({
-      fetchImpl,
-      onUnauthorized: vi.fn(),
-    });
-
-    const result = await client.post(API.login(), body);
-
-    expect(result).toEqual(user);
-
-    expect(fetchImpl.calls).toEqual([
-      {
-        method: 'POST',
-        url: API.login(),
-        body,
-      },
-    ]);
   });
-});
 });

@@ -4,14 +4,14 @@
  */
 
 /**
-  * Creates a fake fetch implementation for HTTP API tests.
+ * Creates a fake fetch implementation for HTTP API tests.
  * No real network requests are performed.
  *
  * Routes are keyed by "METHOD /path", excluding the query string.
  * Each route provides a response descriptor or a synchronous function
  * returning one.
  *
-  * Records requests in the calls array, including the HTTP method,
+ * Records requests in the calls array, including the HTTP method,
  * full request URL and parsed JSON body.
  * Requests without a body are recorded with body: undefined.
  *
@@ -45,16 +45,9 @@ export function createFakeFetch(routes) {
     const key = `${method} ${pathname}`;
     const hasRoute = Object.hasOwn(routes, key);
 
-    const contentType = headers
-      .get('Content-Type')
-      ?.split(';')[0]
-      .trim()
-      .toLowerCase();
+    const contentType = headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
 
-    const invalidContentType =
-      method === 'POST' &&
-      hasBody &&
-      contentType !== 'application/json';
+    const invalidContentType = method === 'POST' && hasBody && contentType !== 'application/json';
 
     let body;
 
@@ -99,10 +92,7 @@ export function createFakeFetch(routes) {
 
     const result = typeof route === 'function' ? route() : route;
 
-    if (
-      result.status === 204 &&
-      (result.body === undefined || result.body === null)
-    ) {
+    if (result.status === 204 && (result.body === undefined || result.body === null)) {
       return new Response(null, {
         status: 204,
       });

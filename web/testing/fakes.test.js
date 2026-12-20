@@ -277,16 +277,16 @@ describe('createFakeFetch', () => {
   });
 
   it('rejects unconfigured routes before reporting malformed JSON', async () => {
-  const fakeFetch = createFakeFetch({});
+    const fakeFetch = createFakeFetch({});
 
-  await expect(
-    fakeFetch(API.login(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: '{invalid json',
-    }),
-  ).rejects.toThrow('No fake route configured for POST /api/login');
-});
+    await expect(
+      fakeFetch(API.login(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: '{invalid json',
+      }),
+    ).rejects.toThrow('No fake route configured for POST /api/login');
+  });
 });
