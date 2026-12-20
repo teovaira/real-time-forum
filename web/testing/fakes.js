@@ -6,8 +6,32 @@
  */
 
 /**
- * Creates a fake fetch implementation.
- * @param {Object} routes - The mocked routes.
+ * Creates a fake fetch implementation for HTTP API tests.
+ *
+ * Routes are keyed by "METHOD /path", excluding the query string.
+ * Each route provides a response descriptor or a synchronous function
+ * returning one.
+ *
+ * Records requests in the calls array, including the HTTP method,
+ * full request URL and parsed JSON body.
+ *
+ * Returns bodyless responses for 204 status with null or undefined body.
+ * Returns 400 for configured POST requests with a body and invalid
+ * JSON content type.
+ * Rejects requests to unconfigured routes.
+ *
+ * @param {Object.<string, Object|Function>} routes - The mocked routes.
+ * @returns {Function} The fake fetch implementation with a calls array.
+ *
+ * @example
+ * const fetchImpl = createFakeFetch({
+ *   'GET /api/me': { status: 200, body: user },
+ * });
+ *
+ * @example
+ * const fetchImpl = createFakeFetch({
+ *   'POST /api/logout': { status: 204 },
+ * });
  */
 export function createFakeFetch(routes) {
   const calls = [];
