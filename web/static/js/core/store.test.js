@@ -223,4 +223,41 @@ it('updates all state keys before notifying subscribers', () => {
   expect(userSubscriber).toHaveBeenCalledTimes(1);
   expect(statusSubscriber).toHaveBeenCalledTimes(1);
 });
+
+it('does not skip subscribers when another callback unsubscribes them', () => {
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const secondSubscriber = vi.fn();
+
+  const firstSubscriber = vi.fn(() => {
+    unsubscribeSecond();
+  });
+
+  store.subscribe('wsStatus', firstSubscriber);
+
+  const unsubscribeSecond = store.subscribe(
+    'wsStatus',
+    secondSubscriber,
+  );
+
+  store.set({
+    wsStatus: 'open',
+  });
+
+  expect(firstSubscriber).toHaveBeenCalledTimes(1);
+  expect(secondSubscriber).toHaveBeenCalledTimes(1);
+
+  store.set({
+    wsStatus: 'ended',
+  });
+
+  expect(firstSubscriber).toHaveBeenCalledTimes(2);
+  expect(secondSubscriber).toHaveBeenCalledTimes(1);
+});
 });
