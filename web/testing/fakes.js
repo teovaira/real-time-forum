@@ -18,15 +18,15 @@ export function createFakeFetch(routes) {
     const hasBody = options.body !== undefined;
 
     const contentType = headers
-  .get('Content-Type')
-  ?.split(';')[0]
-  .trim()
-  .toLowerCase();
+      .get('Content-Type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase();
 
-const invalidContentType =
-  method === 'POST' &&
-  hasBody &&
-  contentType !== 'application/json';
+    const invalidContentType =
+      method === 'POST' &&
+      hasBody &&
+      contentType !== 'application/json';
 
     const body = !hasBody || invalidContentType
       ? undefined
@@ -37,6 +37,13 @@ const invalidContentType =
       url: path,
       body,
     });
+
+    const pathname = path.split('?')[0];
+    const key = `${method} ${pathname}`;
+
+    if (!Object.hasOwn(routes, key)) {
+      throw new Error(`No fake route configured for ${key}`);
+    }
 
     if (invalidContentType) {
       return new Response(
@@ -55,18 +62,11 @@ const invalidContentType =
       );
     }
 
-  const pathname = path.split('?')[0];
-const key = `${method} ${pathname}`;
+    const route = routes[key];
 
-if (!Object.hasOwn(routes, key)) {
-  throw new Error(`No fake route configured for ${key}`);
-}
-
-const route = routes[key];
-
-const result = typeof route === 'function'
-  ? route()
-  : route;
+    const result = typeof route === 'function'
+      ? route()
+      : route;
 
     if (
       result.status === 204 &&
