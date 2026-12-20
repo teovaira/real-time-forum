@@ -87,4 +87,29 @@ it('distinguishes HTTP methods for the same path', async () => {
   expect(postResponse.status).toBe(201);
   expect(await postResponse.json()).toEqual({ id: 42 });
 });
+
+it('records the HTTP method and full request URL', async () => {
+  const fakeFetch = createFakeFetch({
+    [`GET ${API.posts()}`]: {
+      status: 200,
+      body: { posts: [], hasMore: false },
+    },
+  });
+
+  const url = API.posts({
+    category: 3,
+    offset: 20,
+  });
+
+  await fakeFetch(url, {
+    method: 'GET',
+  });
+
+  expect(fakeFetch.calls).toHaveLength(1);
+
+  expect(fakeFetch.calls[0]).toMatchObject({
+    method: 'GET',
+    url: '/api/posts?category=3&offset=20',
+  });
+});
 });
