@@ -241,4 +241,29 @@ it('rejects requests to unconfigured routes', async () => {
     }),
   ).rejects.toThrow('No fake route configured for GET /api/me');
 });
+
+it('accepts JSON content type with a charset parameter', async () => {
+  const user = makeSelfUser();
+
+  const fakeFetch = createFakeFetch({
+    [`POST ${API.login()}`]: {
+      status: 200,
+      body: user,
+    },
+  });
+
+  const response = await fakeFetch(API.login(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+    },
+    body: JSON.stringify({
+      identifier: user.nickname,
+      password: 'password123',
+    }),
+  });
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(user);
+});
 });
