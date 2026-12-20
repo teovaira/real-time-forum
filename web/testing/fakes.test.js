@@ -23,4 +23,28 @@ describe('createFakeFetch', () => {
     expect(response.ok).toBe(true);
     expect(await response.json()).toEqual(user);
   });
+
+  it('matches routes without considering the query string', async () => {
+  const page = {
+    posts: [],
+    hasMore: false,
+  };
+
+  const fakeFetch = createFakeFetch({
+    [`GET ${API.posts()}`]: {
+      status: 200,
+      body: page,
+    },
+  });
+
+  const response = await fakeFetch(
+    API.posts({ category: 3, offset: 20 }),
+    {
+      method: 'GET',
+    },
+  );
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(page);
+});
 });
