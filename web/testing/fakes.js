@@ -12,7 +12,8 @@
 export function createFakeFetch(routes) {
   return async function fakeFetch(path, options = {}) {
     const method = options.method || 'GET';
-    const key = `${method} ${path}`;
+    const pathname = path.split('?')[0];
+    const key = `${method} ${pathname}`;
     const route = routes[key];
 
     return new Response(JSON.stringify(route.body), {
