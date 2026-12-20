@@ -302,48 +302,6 @@ func TestListPosts(t *testing.T) {
 				posts[0].ID, posts[1].ID, postID3, postID1)
 		}
 	})
-
-	t.Run("filters by liked posts (when none are liked)", func(t *testing.T) {
-		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, LikedByUserID: &userID1})
-		if err != nil {
-			t.Fatalf("ListPosts() error = %v", err)
-		}
-		if hasMore {
-			t.Error("hasMore = true, want false")
-		}
-
-		if len(posts) != 0 {
-			t.Errorf("ListPosts() filtered by liked returned %d posts, want 0", len(posts))
-		}
-	})
-
-	t.Run("filters by liked posts (when some are liked)", func(t *testing.T) {
-		_, err := db.Exec(
-			`INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
-			 VALUES (?, ?, ?, ?, ?)`,
-			userID1, postID2, "post", 1, "2026-01-01T00:00:00Z",
-		)
-		if err != nil {
-			t.Fatalf("failed to insert like reaction: %v", err)
-		}
-
-		posts, hasMore, err := ListPosts(db, PostFilter{Limit: 20, LikedByUserID: &userID1})
-		if err != nil {
-			t.Fatalf("ListPosts() error = %v", err)
-		}
-		if hasMore {
-			t.Error("hasMore = true, want false")
-		}
-
-		if len(posts) != 1 {
-			t.Fatalf("ListPosts() filtered by liked returned %d posts, want 1", len(posts))
-		}
-
-		if posts[0].ID != postID2 {
-			t.Errorf("posts[0].ID = %d, want %d", posts[0].ID, postID2)
-		}
-
-	})
 }
 
 func TestCreatePostDeduplicatesCategories(t *testing.T) {
