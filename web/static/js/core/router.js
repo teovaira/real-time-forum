@@ -112,9 +112,7 @@ export function startRouter({ container, store }) {
       }
     }
 
-    window.location.replace(
-  store.get('currentUser') ? ROUTES.FEED : ROUTES.LOGIN,
-);
+    window.location.replace(store.get('currentUser') ? ROUTES.FEED : ROUTES.LOGIN);
   }
 
   window.addEventListener('hashchange', renderRoute);
