@@ -39,20 +39,11 @@ export function createFakeFetch(routes) {
     const headers = new Headers(options.headers);
     const hasBody = options.body !== undefined;
 
-    const contentType = headers
-      .get('Content-Type')
-      ?.split(';')[0]
-      .trim()
-      .toLowerCase();
+    const contentType = headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
 
-    const invalidContentType =
-      method === 'POST' &&
-      hasBody &&
-      contentType !== 'application/json';
+    const invalidContentType = method === 'POST' && hasBody && contentType !== 'application/json';
 
-    const body = !hasBody || invalidContentType
-      ? undefined
-      : JSON.parse(options.body);
+    const body = !hasBody || invalidContentType ? undefined : JSON.parse(options.body);
 
     calls.push({
       method,
@@ -86,14 +77,9 @@ export function createFakeFetch(routes) {
 
     const route = routes[key];
 
-    const result = typeof route === 'function'
-      ? route()
-      : route;
+    const result = typeof route === 'function' ? route() : route;
 
-    if (
-      result.status === 204 &&
-      (result.body === undefined || result.body === null)
-    ) {
+    if (result.status === 204 && (result.body === undefined || result.body === null)) {
       return new Response(null, {
         status: 204,
       });

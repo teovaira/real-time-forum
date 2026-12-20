@@ -291,110 +291,110 @@ describe('createApi', () => {
   });
 
   it('returns JSON data from a successful 201 response', async () => {
-  const user = makeSelfUser();
+    const user = makeSelfUser();
 
-  const body = {
-    nickname: user.nickname,
-    age: user.age,
-    gender: user.gender,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    password: 'password123',
-  };
+    const body = {
+      nickname: user.nickname,
+      age: user.age,
+      gender: user.gender,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      password: 'password123',
+    };
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(user), {
-      status: 201,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(user), {
+        status: 201,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized: vi.fn(),
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized: vi.fn(),
+    });
+
+    const result = await client.post(API.register(), body);
+
+    expect(result).toEqual(user);
   });
 
-  const result = await client.post(API.register(), body);
+  it('rejects invalid login credentials with a 401 ApiError', async () => {
+    const errorBody = {
+      error: {
+        code: 'invalid_credentials',
+        message: 'Invalid credentials',
+      },
+    };
 
-  expect(result).toEqual(user);
-});
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(errorBody), {
+        status: 401,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-it('rejects invalid login credentials with a 401 ApiError', async () => {
-  const errorBody = {
-    error: {
+    const onUnauthorized = vi.fn();
+
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized,
+    });
+
+    const request = client.post(API.login(), {
+      identifier: 'eleana',
+      password: 'wrong-password',
+    });
+
+    await expect(request).rejects.toBeInstanceOf(ApiError);
+
+    await expect(request).rejects.toMatchObject({
+      status: 401,
       code: 'invalid_credentials',
       message: 'Invalid credentials',
-    },
-  };
+      fields: undefined,
+    });
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(errorBody), {
-      status: 401,
-      headers: {
-        'Content-Type': 'application/json',
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('calls onUnauthorized for a 401 unauthorized response', async () => {
+    const errorBody = {
+      error: {
+        code: 'unauthorized',
+        message: 'Authentication required',
       },
-    }),
-  );
+    };
 
-  const onUnauthorized = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(errorBody), {
+        status: 401,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
 
-  const client = createApi({
-    fetchImpl,
-    onUnauthorized,
-  });
+    const onUnauthorized = vi.fn();
 
-  const request = client.post(API.login(), {
-    identifier: 'eleana',
-    password: 'wrong-password',
-  });
+    const client = createApi({
+      fetchImpl,
+      onUnauthorized,
+    });
 
-  await expect(request).rejects.toBeInstanceOf(ApiError);
-
-  await expect(request).rejects.toMatchObject({
-  status: 401,
-  code: 'invalid_credentials',
-  message: 'Invalid credentials',
-  fields: undefined,
-});
-
-  expect(onUnauthorized).not.toHaveBeenCalled();
-});
-
-it('calls onUnauthorized for a 401 unauthorized response', async () => {
-  const errorBody = {
-    error: {
+    await expect(client.get(API.me())).rejects.toMatchObject({
+      status: 401,
       code: 'unauthorized',
       message: 'Authentication required',
-    },
-  };
+    });
 
-  const fetchImpl = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(errorBody), {
-      status: 401,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }),
-  );
-
-  const onUnauthorized = vi.fn();
-
-const client = createApi({
-  fetchImpl,
-  onUnauthorized,
-});
-
-  await expect(client.get(API.me())).rejects.toMatchObject({
-    status: 401,
-    code: 'unauthorized',
-    message: 'Authentication required',
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
-
-  expect(onUnauthorized).toHaveBeenCalledTimes(1);
-});
 });
 
 describe('api', () => {
