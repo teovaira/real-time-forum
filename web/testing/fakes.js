@@ -10,8 +10,16 @@
  * @param {Object} routes - The mocked routes.
  */
 export function createFakeFetch(routes) {
-  return async function fakeFetch(path, options = {}) {
+  const calls = [];
+
+  async function fakeFetch(path, options = {}) {
     const method = options.method || 'GET';
+
+    calls.push({
+      method,
+      url: path,
+    });
+
     const pathname = path.split('?')[0];
     const key = `${method} ${pathname}`;
     const route = routes[key];
@@ -22,7 +30,11 @@ export function createFakeFetch(routes) {
         'Content-Type': 'application/json',
       },
     });
-  };
+  }
+
+  fakeFetch.calls = calls;
+
+  return fakeFetch;
 }
 
 /**
