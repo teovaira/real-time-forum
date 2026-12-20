@@ -303,32 +303,35 @@ describe('startRouter', () => {
     }
   });
 
-  it('redirects guests to login when the initial hash is empty', async () => {
+    it('redirects guests from an unknown route to login', async () => {
     vi.resetModules();
 
     const { registerRoute, startRouter } = await import('./router.js');
     const previousUrl = window.location.href;
 
     try {
-      window.history.replaceState(null, '', window.location.pathname);
+      window.history.replaceState(null, '', '#/unknown');
 
+      const previousHistoryLength = window.history.length;
       const container = document.createElement('div');
       const loginView = vi.fn(() => () => {});
-      const feedView = vi.fn(() => () => {});
 
       const store = {
         get: vi.fn().mockReturnValue(null),
       };
 
       registerRoute(ROUTES.LOGIN, loginView, { public: true });
-      registerRoute(ROUTES.FEED, feedView);
-
-      expect(window.location.hash).toBe('');
 
       startRouter({ container, store });
 
       expect(window.location.hash).toBe(ROUTES.LOGIN);
-      expect(feedView).not.toHaveBeenCalled();
+
+      await vi.waitFor(() => {
+        expect(loginView).toHaveBeenCalledTimes(1);
+      });
+
+      expect(loginView).toHaveBeenCalledWith(container, {});
+      expect(window.history.length).toBe(previousHistoryLength);
     } finally {
       window.history.replaceState(null, '', previousUrl);
     }
