@@ -44,7 +44,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.LOGIN);
 
@@ -72,7 +71,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', '#/post/42');
 
@@ -90,7 +88,6 @@ describe('startRouter', () => {
       expect(view).toHaveBeenCalledTimes(1);
 
       const [root, params] = view.mock.calls[0];
-
       expect(root).toBe(container);
       expect(params.id).toBe('42');
     } finally {
@@ -104,7 +101,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.NEW_POST);
 
@@ -136,7 +132,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.FEED);
 
@@ -167,7 +162,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.FEED);
 
@@ -196,7 +190,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.LOGIN);
 
@@ -234,7 +227,6 @@ describe('startRouter', () => {
     const { registerRoute, startRouter } = await import('./router.js');
 
     const previousUrl = window.location.href;
-
     try {
       window.history.replaceState(null, '', ROUTES.LOGIN);
 
@@ -270,15 +262,15 @@ describe('startRouter', () => {
     vi.resetModules();
 
     const { registerRoute, startRouter, navigate } = await import('./router.js');
-
     const previousUrl = window.location.href;
 
     try {
       window.history.replaceState(null, '', ROUTES.REGISTER);
 
       const container = document.createElement('div');
+      const registerCleanup = vi.fn();
 
-      const registerView = vi.fn(() => () => {});
+      const registerView = vi.fn(() => registerCleanup);
       const loginView = vi.fn(() => () => {});
       const feedView = vi.fn(() => () => {});
 
@@ -293,6 +285,7 @@ describe('startRouter', () => {
       startRouter({ container, store });
 
       expect(registerView).toHaveBeenCalledTimes(1);
+      expect(registerCleanup).not.toHaveBeenCalled();
 
       navigate(ROUTES.FEED);
 
@@ -303,117 +296,105 @@ describe('startRouter', () => {
       expect(window.location.hash).toBe(ROUTES.LOGIN);
       expect(feedView).not.toHaveBeenCalled();
       expect(loginView).toHaveBeenCalledWith(container, {});
+      expect(registerCleanup).toHaveBeenCalledTimes(1);
+      expect(registerCleanup).toHaveBeenCalledBefore(loginView);
     } finally {
       window.history.replaceState(null, '', previousUrl);
     }
   });
 
-  it('redirects guests to the login view when navigating to a protected route', async () => {
-  vi.resetModules();
+  it('redirects guests to login when the initial hash is empty', async () => {
+    vi.resetModules();
 
-  const { registerRoute, startRouter, navigate } = await import('./router.js');
-  const previousUrl = window.location.href;
+    const { registerRoute, startRouter } = await import('./router.js');
+    const previousUrl = window.location.href;
 
-  try {
-    window.history.replaceState(null, '', ROUTES.REGISTER);
+    try {
+      window.history.replaceState(null, '', window.location.pathname);
 
-    const container = document.createElement('div');
-    const registerCleanup = vi.fn();
+      const container = document.createElement('div');
+      const loginView = vi.fn(() => () => {});
+      const feedView = vi.fn(() => () => {});
 
-    const registerView = vi.fn(() => registerCleanup);
-    const loginView = vi.fn(() => () => {});
-    const feedView = vi.fn(() => () => {});
+      const store = {
+        get: vi.fn().mockReturnValue(null),
+      };
 
-    const store = {
-      get: vi.fn().mockReturnValue(null),
-    };
+      registerRoute(ROUTES.LOGIN, loginView, { public: true });
+      registerRoute(ROUTES.FEED, feedView);
 
-    registerRoute(ROUTES.REGISTER, registerView, { public: true });
-    registerRoute(ROUTES.LOGIN, loginView, { public: true });
-    registerRoute(ROUTES.FEED, feedView);
+      expect(window.location.hash).toBe('');
 
-    startRouter({ container, store });
+      startRouter({ container, store });
 
-    expect(registerView).toHaveBeenCalledTimes(1);
-    expect(registerCleanup).not.toHaveBeenCalled();
-
-    navigate(ROUTES.FEED);
-
-    await vi.waitFor(() => {
-      expect(loginView).toHaveBeenCalledTimes(1);
-    });
-
-    expect(window.location.hash).toBe(ROUTES.LOGIN);
-    expect(feedView).not.toHaveBeenCalled();
-    expect(loginView).toHaveBeenCalledWith(container, {});
-    expect(registerCleanup).toHaveBeenCalledTimes(1);
-    expect(registerCleanup).toHaveBeenCalledBefore(loginView);
-  } finally {
-    window.history.replaceState(null, '', previousUrl);
-  }
-});
+      expect(window.location.hash).toBe(ROUTES.LOGIN);
+      expect(feedView).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  });
 
   it('redirects guests from an unknown route to login', async () => {
-  vi.resetModules();
+    vi.resetModules();
 
-  const { registerRoute, startRouter } = await import('./router.js');
-  const previousUrl = window.location.href;
+    const { registerRoute, startRouter } = await import('./router.js');
+    const previousUrl = window.location.href;
 
-  try {
-    window.history.replaceState(null, '', '#/unknown');
+    try {
+      window.history.replaceState(null, '', '#/unknown');
 
-    const container = document.createElement('div');
-    const loginView = vi.fn(() => () => {});
+      const container = document.createElement('div');
+      const loginView = vi.fn(() => () => {});
 
-    const store = {
-      get: vi.fn().mockReturnValue(null),
-    };
+      const store = {
+        get: vi.fn().mockReturnValue(null),
+      };
 
-    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+      registerRoute(ROUTES.LOGIN, loginView, { public: true });
 
-    startRouter({ container, store });
+      startRouter({ container, store });
 
-    expect(window.location.hash).toBe(ROUTES.LOGIN);
+      expect(window.location.hash).toBe(ROUTES.LOGIN);
 
-    await vi.waitFor(() => {
-      expect(loginView).toHaveBeenCalledTimes(1);
-    });
+      await vi.waitFor(() => {
+        expect(loginView).toHaveBeenCalledTimes(1);
+      });
 
-    expect(loginView).toHaveBeenCalledWith(container, {});
-  } finally {
-    window.history.replaceState(null, '', previousUrl);
-  }
-});
+      expect(loginView).toHaveBeenCalledWith(container, {});
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  });
 
-it('renders the feed for authenticated users when the initial hash is empty', async () => {
-  vi.resetModules();
+  it('renders the feed for authenticated users when the initial hash is empty', async () => {
+    vi.resetModules();
 
-  const { registerRoute, startRouter } = await import('./router.js');
-  const previousUrl = window.location.href;
+    const { registerRoute, startRouter } = await import('./router.js');
+    const previousUrl = window.location.href;
 
-  try {
-    window.history.replaceState(null, '', window.location.pathname);
+    try {
+      window.history.replaceState(null, '', window.location.pathname);
 
-    const container = document.createElement('div');
-    const feedView = vi.fn(() => () => {});
-    const loginView = vi.fn(() => () => {});
+      const container = document.createElement('div');
+      const feedView = vi.fn(() => () => {});
+      const loginView = vi.fn(() => () => {});
 
-    const store = {
-      get: vi.fn().mockReturnValue(makeSelfUser()),
-    };
+      const store = {
+        get: vi.fn().mockReturnValue(makeSelfUser()),
+      };
 
-    registerRoute(ROUTES.LOGIN, loginView, { public: true });
-    registerRoute(ROUTES.FEED, feedView);
+      registerRoute(ROUTES.LOGIN, loginView, { public: true });
+      registerRoute(ROUTES.FEED, feedView);
 
-    expect(window.location.hash).toBe('');
+      expect(window.location.hash).toBe('');
 
-    startRouter({ container, store });
+      startRouter({ container, store });
 
-    expect(feedView).toHaveBeenCalledTimes(1);
-    expect(feedView).toHaveBeenCalledWith(container, {});
-    expect(loginView).not.toHaveBeenCalled();
-  } finally {
-    window.history.replaceState(null, '', previousUrl);
-  }
-});
+      expect(feedView).toHaveBeenCalledTimes(1);
+      expect(feedView).toHaveBeenCalledWith(container, {});
+      expect(loginView).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  });
 });
