@@ -118,6 +118,39 @@ func TestCreateSessionForAnUnknownUserFailsAndLeavesTheDatabaseWritable(t *testi
 	}
 }
 
+func TestCreateSessionKeepsTheEarlierSessionWhenTheInsertFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+
+	token, _, err := CreateSession(db, user.ID)
+	if err != nil {
+		t.Fatalf("CreateSession returned an error: %v", err)
+	}
+
+	// The trigger fails only the INSERT, so the DELETE before it succeeds and
+	// the test can see whether the transaction undoes it.
+	_, err = db.Exec(`CREATE TRIGGER fail_session_insert BEFORE INSERT ON sessions
+		BEGIN SELECT RAISE(ABORT, 'insert refused'); END`)
+	if err != nil {
+		t.Fatalf("failed to create the trigger: %v", err)
+	}
+
+	if _, _, err := CreateSession(db, user.ID); err == nil {
+		t.Fatal("expected an error when the insert fails, got nil")
+	}
+
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = ?", token).Scan(&count)
+	if err != nil {
+		t.Fatalf("failed to count sessions: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("expected the earlier session to survive a failed login, found %d rows", count)
+	}
+}
+
 func TestCreateSessionReturnsAnErrorAndNoTokenWhenTheDatabaseFails(t *testing.T) {
 	t.Parallel()
 
