@@ -22,20 +22,20 @@ type PostFilter struct {
 
 // CreatePost creates a new forum post with categories.
 //
-// It validates that the title, body, and category list are not empty. It uses
-// a database transaction to ensure both the post and its category relations
-// are successfully inserted.
+// It validates that the title, body, and category list are not empty.
+// Repeated category IDs are inserted only once. A database transaction
+// ensures that the post and its category associations are inserted atomically.
 //
 // Parameters:
 //   - db: An open SQLite database connection.
 //   - userID: The ID of the author.
 //   - title: The title of the post.
 //   - body: The content body of the post.
-//   - categoryIDs: A slice of category IDs to associate with this post.
+//   - categoryIDs: A slice of category IDs to associate with the post.
 //
 // Returns:
 //   - The newly created post's ID.
-//   - An error if any database operation or validation fails.
+//   - An error if validation or any database operation fails.
 func CreatePost(db *sql.DB, userID int64, title, body string, categoryIDs []int64) (int64, error) {
 	trimmedTitle := strings.TrimSpace(title)
 	trimmedBody := strings.TrimSpace(body)
@@ -100,17 +100,18 @@ func CreatePost(db *sql.DB, userID int64, title, body string, categoryIDs []int6
 
 // GetPost retrieves a single post by ID.
 //
-// It joins the posts table with the users table to fetch the author's username.
-// It does not populate categories or reaction counts; that logic is decoupled
-// to be called at the handler level.
+// It joins the posts table with the users table to retrieve the author's
+// nickname. Categories, comment counts, and reaction fields are populated
+// separately at the handler level.
 //
 // Parameters:
 //   - db: An open SQLite database connection.
 //   - postID: The ID of the post to retrieve.
 //
 // Returns:
-//   - The Post matching the ID, or nil if not found.
-//   - sql.ErrNoRows if no post matches postID, or a database error on failure.
+//   - The post matching the specified ID.
+//   - An error wrapping sql.ErrNoRows if the post does not exist,
+//     or an error if another database operation fails.
 func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 	var post models.Post
 	var createdAtStr string
@@ -135,19 +136,24 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 	return &post, nil
 }
 
-// ListPosts retrieves a list of posts matching the filter.
+// ListPosts retrieves a paginated list of posts matching the supplied filter.
 //
-// It queries posts and joins with the users table. It does not populate categories
-// or reaction counts; that logic is decoupled to be called at the handler level.
-// Posts are ordered by created_at DESC.
+// Posts are ordered by creation time and ID in descending order.
+// Limit specifies the maximum number of posts to return, while Offset
+// specifies how many matching posts to skip. The limit must be positive
+// and the offset must be non-negative.
+//
+// Categories, comment counts, and reaction fields are populated separately
+// at the handler level.
 //
 // Parameters:
 //   - db: An open SQLite database connection.
-//   - filter: The criteria to filter the post list.
+//   - filter: The filtering and pagination criteria.
 //
 // Returns:
-//   - A slice of Posts matching the filter, or empty slice if none match.
-//   - An error if any database operations fail.
+//   - A slice of matching posts, or an empty slice if none match.
+//   - A boolean indicating whether additional matching posts remain.
+//   - An error if pagination arguments are invalid or a database operation fails.
 func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool, err error) {
 	if filter.Limit < 1 || filter.Offset < 0 {
 		return nil, false, fmt.Errorf("limit must be positive and offset must be non-negative")
@@ -155,7 +161,6 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 	var query string
 	var args []any
 	var conditions []string
-	// Base query
 	query = `SELECT p.id, p.user_id, u.nickname, p.title, p.body, p.created_at
 			 FROM posts p
 			 JOIN users u ON p.user_id = u.id`
@@ -173,7 +178,6 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 		if len(postIDs) == 0 {
 			return []models.Post{}, false, nil
 		}
-		// Construct IN clause
 		var placeholders []string
 		for _, id := range postIDs {
 			placeholders = append(placeholders, "?")
@@ -190,7 +194,6 @@ func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool
 		if len(postIDs) == 0 {
 			return []models.Post{}, false, nil
 		}
-		// Construct IN clause
 		var placeholders []string
 		for _, id := range postIDs {
 			placeholders = append(placeholders, "?")
