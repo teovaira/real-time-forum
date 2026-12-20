@@ -381,6 +381,52 @@ describe('startRouter', () => {
     }
   });
 
+  it('redirects authenticated users from unknown routes to feed with cleanup', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter, navigate } = await import('./router.js');
+
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', '#/post/42');
+
+    const container = document.createElement('div');
+
+    const postCleanup = vi.fn();
+    const postView = vi.fn(() => postCleanup);
+    const feedView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(makeSelfUser()),
+    };
+
+    registerRoute(ROUTES.POST, postView);
+    registerRoute(ROUTES.FEED, feedView);
+
+    startRouter({ container, store });
+
+    expect(postView).toHaveBeenCalledTimes(1);
+    expect(postCleanup).not.toHaveBeenCalled();
+
+    const previousHistoryLength = window.history.length;
+
+    navigate('#/unknown');
+
+    await vi.waitFor(() => {
+      expect(feedView).toHaveBeenCalledTimes(1);
+    });
+
+    expect(window.location.hash).toBe(ROUTES.FEED);
+    expect(feedView).toHaveBeenCalledWith(container, {});
+    expect(postCleanup).toHaveBeenCalledTimes(1);
+    expect(postCleanup).toHaveBeenCalledBefore(feedView);
+    expect(window.history.length).toBe(previousHistoryLength + 1);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
+
   it('renders the feed for authenticated users when the initial hash is empty', async () => {
     vi.resetModules();
 
