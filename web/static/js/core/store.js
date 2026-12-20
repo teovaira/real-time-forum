@@ -57,7 +57,8 @@ export function createStore(initial) {
     /**
      * Subscribes to changes of a state key.
      *
-     * The callback receives the new value and is not invoked on subscription.
+      * The callback is invoked synchronously with the new value when the
+ * subscribed key changes. It is not invoked on subscription.
      * A snapshot of the key's subscribers is used during notification.
      *
      * @param {string} key - The state key.
