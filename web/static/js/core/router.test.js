@@ -92,7 +92,7 @@ describe('startRouter', () => {
       const [root, params] = view.mock.calls[0];
 
       expect(root).toBe(container);
-      expect(String(params.id)).toBe('42');
+      expect(params.id).toBe('42');
     } finally {
       window.history.replaceState(null, '', previousUrl);
     }
