@@ -340,4 +340,36 @@ describe('startRouter', () => {
       window.history.replaceState(null, '', previousUrl);
     }
   });
+
+  it('redirects guests from an unknown route to login', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', '#/unknown');
+
+    const container = document.createElement('div');
+    const loginView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(null),
+    };
+
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+
+    startRouter({ container, store });
+
+    expect(window.location.hash).toBe(ROUTES.LOGIN);
+
+    await vi.waitFor(() => {
+      expect(loginView).toHaveBeenCalledTimes(1);
+    });
+
+    expect(loginView).toHaveBeenCalledWith(container, {});
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
 });
