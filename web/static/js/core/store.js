@@ -30,7 +30,7 @@ export function createStore(initial) {
     const listeners = subscribers.get(key);
 
     if (listeners) {
-      for (const listener of listeners) {
+      for (const listener of [...listeners]) {
   listener(state[key]);
 }
     }
