@@ -372,4 +372,36 @@ describe('startRouter', () => {
     window.history.replaceState(null, '', previousUrl);
   }
 });
+
+it('renders the feed for authenticated users when the initial hash is empty', async () => {
+  vi.resetModules();
+
+  const { registerRoute, startRouter } = await import('./router.js');
+  const previousUrl = window.location.href;
+
+  try {
+    window.history.replaceState(null, '', window.location.pathname);
+
+    const container = document.createElement('div');
+    const feedView = vi.fn(() => () => {});
+    const loginView = vi.fn(() => () => {});
+
+    const store = {
+      get: vi.fn().mockReturnValue(makeSelfUser()),
+    };
+
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+    registerRoute(ROUTES.FEED, feedView);
+
+    expect(window.location.hash).toBe('');
+
+    startRouter({ container, store });
+
+    expect(feedView).toHaveBeenCalledTimes(1);
+    expect(feedView).toHaveBeenCalledWith(container, {});
+    expect(loginView).not.toHaveBeenCalled();
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
 });
