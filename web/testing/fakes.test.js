@@ -291,21 +291,21 @@ describe('createFakeFetch', () => {
   });
 
   it('rejects malformed JSON bodies for configured routes', async () => {
-  const fakeFetch = createFakeFetch({
-    [`POST ${API.login()}`]: {
-      status: 200,
-      body: makeSelfUser(),
-    },
-  });
-
-  await expect(
-    fakeFetch(API.login(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const fakeFetch = createFakeFetch({
+      [`POST ${API.login()}`]: {
+        status: 200,
+        body: makeSelfUser(),
       },
-      body: '{invalid json',
-    }),
-  ).rejects.toBeInstanceOf(SyntaxError);
-});
+    });
+
+    await expect(
+      fakeFetch(API.login(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: '{invalid json',
+      }),
+    ).rejects.toBeInstanceOf(SyntaxError);
+  });
 });
