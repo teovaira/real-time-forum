@@ -109,8 +109,8 @@ export function startRouter({ container, store }) {
     }
 
     if (!store.get('currentUser')) {
-      navigate(ROUTES.LOGIN);
-    }
+  window.location.replace(ROUTES.LOGIN);
+}
   }
 
   window.addEventListener('hashchange', renderRoute);
