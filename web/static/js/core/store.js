@@ -31,8 +31,8 @@ export function createStore(initial) {
 
     if (listeners) {
       for (const listener of listeners) {
-        listener();
-      }
+  listener(state[key]);
+}
     }
   }
 },
