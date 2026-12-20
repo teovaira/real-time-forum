@@ -28,8 +28,12 @@ export function createFakeFetch(routes) {
     const key = `${method} ${pathname}`;
     const route = routes[key];
 
-    return new Response(JSON.stringify(route.body), {
-      status: route.status,
+    const result = typeof route === 'function'
+      ? route()
+      : route;
+
+    return new Response(JSON.stringify(result.body), {
+      status: result.status,
       headers: {
         'Content-Type': 'application/json',
       },
