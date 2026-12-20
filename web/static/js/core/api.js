@@ -64,6 +64,7 @@ export function createApi({ fetchImpl, onUnauthorized }) {
      * @param {string} path - The request path.
      * @returns {Promise<*>} The response data.
      * @throws {ApiError} If the HTTP response is unsuccessful with a valid error envelope.
+     * @throws {Error} Network and response parsing errors are propagated without wrapping.
      */
     async get(path) {
       const response = await fetchImpl(path, {
@@ -80,6 +81,7 @@ export function createApi({ fetchImpl, onUnauthorized }) {
      * @param {*} [body] - The request body.
      * @returns {Promise<*>} The response data, or undefined for a 204 response.
      * @throws {ApiError} If the HTTP response is unsuccessful with a valid error envelope.
+     * @throws {Error} Network and response parsing errors are propagated without wrapping.
      */
     async post(path, body) {
       const options = {
