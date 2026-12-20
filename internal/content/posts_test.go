@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"real-time-forum/internal/testutil"
 )
@@ -579,10 +580,15 @@ func TestListPostsOrdersByCreationTime(t *testing.T) {
 	}
 
 	wantIDs := []int64{ids[1], ids[0], ids[2]}
+	wantTimestamps := []string{timestamps[1], timestamps[0], timestamps[2]}
 
 	for i, post := range posts {
 		if post.ID != wantIDs[i] {
 			t.Errorf("post %d ID = %d, want %d", i, post.ID, wantIDs[i])
+		}
+
+		if got := post.CreatedAt.Format(time.RFC3339); got != wantTimestamps[i] {
+			t.Errorf("post %d CreatedAt = %q, want %q", i, got, wantTimestamps[i])
 		}
 	}
 }
