@@ -192,4 +192,35 @@ describe('createStore', () => {
 
   expect(subscriber).not.toHaveBeenCalled();
 });
+
+it('updates all state keys before notifying subscribers', () => {
+  const user = makeSelfUser();
+
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const userSubscriber = vi.fn(() => {
+    expect(store.get('wsStatus')).toBe('open');
+  });
+
+  const statusSubscriber = vi.fn(() => {
+    expect(store.get('currentUser')).toBe(user);
+  });
+
+  store.subscribe('currentUser', userSubscriber);
+  store.subscribe('wsStatus', statusSubscriber);
+
+  store.set({
+    currentUser: user,
+    wsStatus: 'open',
+  });
+
+  expect(userSubscriber).toHaveBeenCalledTimes(1);
+  expect(statusSubscriber).toHaveBeenCalledTimes(1);
+});
 });
