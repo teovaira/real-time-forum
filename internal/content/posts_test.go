@@ -579,3 +579,52 @@ func TestListPostsRejectsInvalidPagination(t *testing.T) {
 		})
 	}
 }
+func TestListPostsOrdersByCreationTime(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	userID := testutil.CreateUser(t, db, "alice").ID
+
+	timestamps := []string{
+		"2026-01-01T10:00:00Z",
+		"2026-01-01T11:00:00Z",
+		"2026-01-01T09:00:00Z",
+	}
+
+	var ids []int64
+
+	for _, createdAt := range timestamps {
+		result, err := db.Exec(
+			`INSERT INTO posts (user_id, title, body, created_at)
+			 VALUES (?, ?, ?, ?)`,
+			userID, "Title", "Body", createdAt,
+		)
+		if err != nil {
+			t.Fatalf("insert post: %v", err)
+		}
+
+		id, err := result.LastInsertId()
+		if err != nil {
+			t.Fatalf("get post ID: %v", err)
+		}
+
+		ids = append(ids, id)
+	}
+
+	posts, _, err := ListPosts(db, PostFilter{Limit: 10})
+	if err != nil {
+		t.Fatalf("ListPosts() error = %v", err)
+	}
+
+	if len(posts) != 3 {
+		t.Fatalf("returned %d posts, want 3", len(posts))
+	}
+
+	wantIDs := []int64{ids[1], ids[0], ids[2]}
+
+	for i, post := range posts {
+		if post.ID != wantIDs[i] {
+			t.Errorf("post %d ID = %d, want %d", i, post.ID, wantIDs[i])
+		}
+	}
+}
