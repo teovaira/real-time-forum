@@ -17,10 +17,16 @@ export function createFakeFetch(routes) {
     const headers = new Headers(options.headers);
     const hasBody = options.body !== undefined;
 
-    const invalidContentType =
-      method === 'POST' &&
-      hasBody &&
-      headers.get('Content-Type') !== 'application/json';
+    const contentType = headers
+  .get('Content-Type')
+  ?.split(';')[0]
+  .trim()
+  .toLowerCase();
+
+const invalidContentType =
+  method === 'POST' &&
+  hasBody &&
+  contentType !== 'application/json';
 
     const body = !hasBody || invalidContentType
       ? undefined
