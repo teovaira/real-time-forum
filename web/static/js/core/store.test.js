@@ -260,4 +260,36 @@ it('does not skip subscribers when another callback unsubscribes them', () => {
   expect(firstSubscriber).toHaveBeenCalledTimes(2);
   expect(secondSubscriber).toHaveBeenCalledTimes(1);
 });
+
+it('notifies subscribers only when an array reference changes', () => {
+  const chatUsers = [];
+
+  const store = createStore({
+    currentUser: null,
+    chatUsers,
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const subscriber = vi.fn();
+
+  store.subscribe('chatUsers', subscriber);
+
+  expect(subscriber).not.toHaveBeenCalled();
+
+  store.set({ chatUsers });
+
+  expect(subscriber).not.toHaveBeenCalled();
+
+  const newChatUsers = [];
+
+  store.set({
+    chatUsers: newChatUsers,
+  });
+
+  expect(subscriber).toHaveBeenCalledTimes(1);
+  expect(subscriber).toHaveBeenCalledWith(newChatUsers);
+  expect(store.get('chatUsers')).toBe(newChatUsers);
+});
 });
