@@ -14,10 +14,14 @@ export function createFakeFetch(routes) {
 
   async function fakeFetch(path, options = {}) {
     const method = options.method || 'GET';
+    const body = options.body === undefined
+      ? undefined
+      : JSON.parse(options.body);
 
     calls.push({
       method,
       url: path,
+      body,
     });
 
     const pathname = path.split('?')[0];
