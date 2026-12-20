@@ -10,7 +10,18 @@
  * @param {Object} routes - The mocked routes.
  */
 export function createFakeFetch(routes) {
-  throw new Error('not implemented');
+  return async function fakeFetch(path, options = {}) {
+    const method = options.method || 'GET';
+    const key = `${method} ${path}`;
+    const route = routes[key];
+
+    return new Response(JSON.stringify(route.body), {
+      status: route.status,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+  };
 }
 
 /**
