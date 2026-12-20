@@ -59,27 +59,28 @@ describe('createStore', () => {
     expect(store.get('conversations')).toEqual({});
   });
 
-  it('notifies a subscriber when the subscribed state key changes', () => {
-    const store = createStore({
-      currentUser: null,
-      chatUsers: [],
-      activeChatUserId: null,
-      conversations: {},
-      wsStatus: 'connecting',
-    });
-
-    const subscriber = vi.fn();
-
-    store.subscribe('wsStatus', subscriber);
-
-    subscriber.mockClear();
-
-    store.set({
-      wsStatus: 'open',
-    });
-
-    expect(subscriber).toHaveBeenCalledTimes(1);
+  it('notifies a subscriber with the new state value', () => {
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
   });
+
+  const subscriber = vi.fn();
+
+  store.subscribe('wsStatus', subscriber);
+
+  subscriber.mockClear();
+
+  store.set({
+    wsStatus: 'open',
+  });
+
+  expect(subscriber).toHaveBeenCalledTimes(1);
+  expect(subscriber).toHaveBeenCalledWith('open');
+});
 
   it('stops notifying a subscriber after it unsubscribes', () => {
     const store = createStore({
