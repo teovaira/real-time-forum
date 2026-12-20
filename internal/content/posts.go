@@ -156,7 +156,7 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 //   - An error if pagination arguments are invalid or a database operation fails.
 func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool, err error) {
 	if filter.Limit < 1 || filter.Offset < 0 {
-		return nil, false, fmt.Errorf("limit must be positive and offset must be non-negative")
+		return nil, false, errors.New("limit must be positive and offset must be non-negative")
 	}
 	var query string
 	var args []any
