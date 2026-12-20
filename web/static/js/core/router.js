@@ -73,11 +73,15 @@ export function navigate(hash) {
 }
 
 /**
- * Starts the router, renders the initial route, and handles hash changes.
- * Empty hashes default to the feed route.
- * Guests attempting to access protected routes are redirected to login.
- * The previous view is cleaned up before the next view is rendered.
- * This function is called once during application startup.
+ * Starts the router, renders the initial route and listens for hash changes.
+ *
+ * An empty hash is treated as the feed route.
+ * Protected routes redirect guests to the login route.
+ * Unknown routes redirect guests to login and authenticated users to the feed
+ * by replacing the current browser history entry.
+ *
+ * The previous view's cleanup function, if provided, is called before
+ * rendering the next view.
  *
  * @param {Object} options - The router dependencies.
  * @param {HTMLElement} options.container - The view container.
