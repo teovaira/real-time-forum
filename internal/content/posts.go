@@ -149,10 +149,12 @@ func GetPost(db *sql.DB, postID int64) (*models.Post, error) {
 //   - A slice of Posts matching the filter, or empty slice if none match.
 //   - An error if any database operations fail.
 func ListPosts(db *sql.DB, filter PostFilter) (posts []models.Post, hasMore bool, err error) {
+	if filter.Limit < 1 || filter.Offset < 0 {
+		return nil, false, fmt.Errorf("limit must be positive and offset must be non-negative")
+	}
 	var query string
 	var args []any
 	var conditions []string
-
 	// Base query
 	query = `SELECT p.id, p.user_id, u.nickname, p.title, p.body, p.created_at
 			 FROM posts p
