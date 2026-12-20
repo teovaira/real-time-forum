@@ -171,4 +171,24 @@ describe('createStore', () => {
     expect(firstSubscriber).toHaveBeenCalledTimes(1);
     expect(secondSubscriber).toHaveBeenCalledTimes(2);
   });
+
+  it('does not notify subscribers when the state value is unchanged', () => {
+  const store = createStore({
+    currentUser: null,
+    chatUsers: [],
+    activeChatUserId: null,
+    conversations: {},
+    wsStatus: 'connecting',
+  });
+
+  const subscriber = vi.fn();
+
+  store.subscribe('wsStatus', subscriber);
+
+  store.set({
+    wsStatus: 'connecting',
+  });
+
+  expect(subscriber).not.toHaveBeenCalled();
+});
 });
