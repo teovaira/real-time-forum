@@ -513,3 +513,69 @@ func TestCountCommentsQueryError(t *testing.T) {
 		t.Fatal("expected query error")
 	}
 }
+func TestListPostsRejectsInvalidPagination(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+
+	var categoryID int64
+	err := db.QueryRow(
+		"SELECT id FROM categories WHERE name = ?",
+		"General",
+	).Scan(&categoryID)
+	if err != nil {
+		t.Fatalf("get category ID: %v", err)
+	}
+
+	tests := []struct {
+		name   string
+		filter PostFilter
+	}{
+		{
+			name:   "limit minus two",
+			filter: PostFilter{Limit: -2},
+		},
+		{
+			name:   "limit minus one",
+			filter: PostFilter{Limit: -1},
+		},
+		{
+			name:   "zero limit",
+			filter: PostFilter{Limit: 0},
+		},
+		{
+			name:   "negative offset",
+			filter: PostFilter{Limit: 10, Offset: -1},
+		},
+		{
+			name: "invalid limit with empty category",
+			filter: PostFilter{
+				CategoryID: &categoryID,
+				Limit:      0,
+			},
+		},
+		{
+			name: "invalid offset with empty category",
+			filter: PostFilter{
+				CategoryID: &categoryID,
+				Limit:      10,
+				Offset:     -1,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("ListPosts() panicked: %v", r)
+				}
+			}()
+
+			_, _, err := ListPosts(db, tt.filter)
+			if err == nil {
+				t.Error("ListPosts() expected pagination error, got nil")
+			}
+		})
+	}
+}
