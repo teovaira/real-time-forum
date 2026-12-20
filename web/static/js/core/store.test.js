@@ -291,6 +291,7 @@ it('notifies subscribers only when an array reference changes', () => {
   expect(subscriber).toHaveBeenCalledTimes(1);
   expect(subscriber).toHaveBeenCalledWith(newChatUsers);
   expect(store.get('chatUsers')).toBe(newChatUsers);
+  });
 });
 
 describe('store', () => {
@@ -301,5 +302,4 @@ describe('store', () => {
     expect(store.get('conversations')).toEqual({});
     expect(store.get('wsStatus')).toBe('connecting');
   });
-});
 });
