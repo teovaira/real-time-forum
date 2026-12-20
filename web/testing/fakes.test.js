@@ -231,4 +231,14 @@ it.each([undefined, 'text/plain'])(
     });
   },
 );
+
+it('rejects requests to unconfigured routes', async () => {
+  const fakeFetch = createFakeFetch({});
+
+  await expect(
+    fakeFetch(API.me(), {
+      method: 'GET',
+    }),
+  ).rejects.toThrow('No fake route configured for GET /api/me');
+});
 });
