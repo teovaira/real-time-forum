@@ -20,18 +20,22 @@ export function createStore(initial) {
     },
 
     set(partial) {
-      Object.assign(state, partial);
+  const changedKeys = Object.keys(partial).filter(
+    (key) => !Object.is(state[key], partial[key]),
+  );
 
-      for (const key of Object.keys(partial)) {
-        const listeners = subscribers.get(key);
+  Object.assign(state, partial);
 
-        if (listeners) {
-          for (const listener of listeners) {
-            listener();
-          }
-        }
+  for (const key of changedKeys) {
+    const listeners = subscribers.get(key);
+
+    if (listeners) {
+      for (const listener of listeners) {
+        listener();
       }
-    },
+    }
+  }
+},
 
     subscribe(key, fn) {
       if (!subscribers.has(key)) {
