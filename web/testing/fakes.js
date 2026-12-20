@@ -14,7 +14,15 @@ export function createFakeFetch(routes) {
 
   async function fakeFetch(path, options = {}) {
     const method = options.method || 'GET';
-    const body = options.body === undefined
+    const headers = new Headers(options.headers);
+    const hasBody = options.body !== undefined;
+
+    const invalidContentType =
+      method === 'POST' &&
+      hasBody &&
+      headers.get('Content-Type') !== 'application/json';
+
+    const body = !hasBody || invalidContentType
       ? undefined
       : JSON.parse(options.body);
 
@@ -23,6 +31,23 @@ export function createFakeFetch(routes) {
       url: path,
       body,
     });
+
+    if (invalidContentType) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 'bad_request',
+            message: 'Content-Type must be application/json',
+          },
+        }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+    }
 
     const pathname = path.split('?')[0];
     const key = `${method} ${pathname}`;
