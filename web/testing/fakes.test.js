@@ -112,4 +112,36 @@ it('records the HTTP method and full request URL', async () => {
     url: '/api/posts?category=3&offset=20',
   });
 });
+
+it('records the parsed JSON request body', async () => {
+  const user = makeSelfUser();
+
+  const body = {
+    identifier: user.nickname,
+    password: 'password123',
+  };
+
+  const fakeFetch = createFakeFetch({
+    [`POST ${API.login()}`]: {
+      status: 200,
+      body: user,
+    },
+  });
+
+  await fakeFetch(API.login(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  expect(fakeFetch.calls).toHaveLength(1);
+
+  expect(fakeFetch.calls[0]).toMatchObject({
+    method: 'POST',
+    url: API.login(),
+    body,
+  });
+});
 });
