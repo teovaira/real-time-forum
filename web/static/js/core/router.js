@@ -12,7 +12,8 @@ const routes = [];
  *
  * @param {string} pattern - The registered route pattern.
  * @param {string} hash - The current location hash.
- * @returns {Object|null} The extracted route parameters, or null if unmatched.
+ * @returns {Object.<string, string>|null} The extracted string route parameters,
+ *   or null if unmatched.
  */
 function matchRoute(pattern, hash) {
   const patternParts = pattern.split('/');
@@ -45,7 +46,8 @@ function matchRoute(pattern, hash) {
 /**
  * Registers a route and its associated view.
  * Routes are matched in registration order.
- *
+ * Route parameters are passed to views as strings.
+ * Views are responsible for parameter validation.
  * @param {string} pattern - The route pattern.
  * @param {Function} view - The view rendering function returning a cleanup function.
  * @param {Object} [options] - The route options.
