@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars -- Temporary module stub. */
-
 /**
  * @file Provides shared test doubles for HTTP and WebSocket communication.
  * @module testing/fakes
