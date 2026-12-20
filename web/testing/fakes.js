@@ -32,6 +32,15 @@ export function createFakeFetch(routes) {
       ? route()
       : route;
 
+    if (
+      result.status === 204 &&
+      (result.body === undefined || result.body === null)
+    ) {
+      return new Response(null, {
+        status: 204,
+      });
+    }
+
     return new Response(JSON.stringify(result.body), {
       status: result.status,
       headers: {
