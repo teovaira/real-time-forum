@@ -91,6 +91,39 @@ func TestCheckPassword(t *testing.T) {
 	}
 }
 
+// bcrypt compares only the first 72 bytes, so without its own limit
+// CheckPassword would accept a longer password that merely starts with the
+// registered one. No stored hash comes from such a password, because
+// HashPassword refuses it.
+func TestCheckPasswordRejectsMoreThan72Bytes(t *testing.T) {
+	t.Parallel()
+
+	password := strings.Repeat("a", 72)
+	hash, err := HashPassword(password)
+	if err != nil {
+		t.Fatalf("HashPassword returned an error: %v", err)
+	}
+
+	tests := []struct {
+		name     string
+		password string
+		want     bool
+	}{
+		{name: "72 bytes is the longest accepted", password: password, want: true},
+		{name: "73 bytes with the same first 72 is refused", password: password + "b", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := CheckPassword(hash, tt.password); got != tt.want {
+				t.Errorf("CheckPassword(%d bytes) = %v, want %v", len(tt.password), got, tt.want)
+			}
+		})
+	}
+}
+
 func TestCheckPasswordReturnsFalseForAMalformedHash(t *testing.T) {
 	t.Parallel()
 
