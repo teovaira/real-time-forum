@@ -396,6 +396,39 @@ describe('createApi', () => {
 
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
+
+  it('rejects with ApiError for unauthorized responses without a callback', async () => {
+  const fetchImpl = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        error: {
+          code: 'unauthorized',
+          message: 'Unauthorized',
+        },
+      }),
+      {
+        status: 401,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      },
+    ),
+  );
+
+  const client = createApi({ fetchImpl });
+
+  const request = client.get(API.me());
+
+  await expect(request).rejects.toBeInstanceOf(ApiError);
+
+  await expect(request).rejects.toMatchObject({
+    status: 401,
+    code: 'unauthorized',
+    message: 'Unauthorized',
+  });
+});
+
+
 });
 
 describe('api', () => {
