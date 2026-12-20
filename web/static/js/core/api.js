@@ -39,7 +39,8 @@ export class ApiError extends Error {
  *
  * @param {Object} options - The client dependencies.
  * @param {Function} options.fetchImpl - The fetch implementation.
- * @param {Function} [options.onUnauthorized] - Called for 401 responses with the unauthorized error code.
+ *  * @param {Function} [options.onUnauthorized] - Called for 401 responses with
+ *   the unauthorized error code, before the request Promise rejects with ApiError.
  * @returns {{get: Function, post: Function}} The API client.
  */
 export function createApi({ fetchImpl, onUnauthorized }) {

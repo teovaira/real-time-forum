@@ -4,14 +4,16 @@
  */
 
 /**
- * Creates a fake fetch implementation for HTTP API tests.
+  * Creates a fake fetch implementation for HTTP API tests.
+ * No real network requests are performed.
  *
  * Routes are keyed by "METHOD /path", excluding the query string.
  * Each route provides a response descriptor or a synchronous function
  * returning one.
  *
- * Records requests in the calls array, including the HTTP method,
+  * Records requests in the calls array, including the HTTP method,
  * full request URL and parsed JSON body.
+ * Requests without a body are recorded with body: undefined.
  *
  * Returns bodyless responses for 204 status with null or undefined body.
  * Returns 400 for configured POST requests with a body and invalid
