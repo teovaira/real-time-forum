@@ -308,38 +308,50 @@ describe('startRouter', () => {
     }
   });
 
-  it('redirects guests to login when the initial hash is empty', async () => {
-    vi.resetModules();
+  it('redirects guests to the login view when navigating to a protected route', async () => {
+  vi.resetModules();
 
-    const { registerRoute, startRouter } = await import('./router.js');
+  const { registerRoute, startRouter, navigate } = await import('./router.js');
+  const previousUrl = window.location.href;
 
-    const previousUrl = window.location.href;
+  try {
+    window.history.replaceState(null, '', ROUTES.REGISTER);
 
-    try {
-      window.history.replaceState(null, '', window.location.pathname);
+    const container = document.createElement('div');
+    const registerCleanup = vi.fn();
 
-      const container = document.createElement('div');
+    const registerView = vi.fn(() => registerCleanup);
+    const loginView = vi.fn(() => () => {});
+    const feedView = vi.fn(() => () => {});
 
-      const loginView = vi.fn(() => () => {});
-      const feedView = vi.fn(() => () => {});
+    const store = {
+      get: vi.fn().mockReturnValue(null),
+    };
 
-      const store = {
-        get: vi.fn().mockReturnValue(null),
-      };
+    registerRoute(ROUTES.REGISTER, registerView, { public: true });
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+    registerRoute(ROUTES.FEED, feedView);
 
-      registerRoute(ROUTES.LOGIN, loginView, { public: true });
-      registerRoute(ROUTES.FEED, feedView);
+    startRouter({ container, store });
 
-      expect(window.location.hash).toBe('');
+    expect(registerView).toHaveBeenCalledTimes(1);
+    expect(registerCleanup).not.toHaveBeenCalled();
 
-      startRouter({ container, store });
+    navigate(ROUTES.FEED);
 
-      expect(window.location.hash).toBe(ROUTES.LOGIN);
-      expect(feedView).not.toHaveBeenCalled();
-    } finally {
-      window.history.replaceState(null, '', previousUrl);
-    }
-  });
+    await vi.waitFor(() => {
+      expect(loginView).toHaveBeenCalledTimes(1);
+    });
+
+    expect(window.location.hash).toBe(ROUTES.LOGIN);
+    expect(feedView).not.toHaveBeenCalled();
+    expect(loginView).toHaveBeenCalledWith(container, {});
+    expect(registerCleanup).toHaveBeenCalledTimes(1);
+    expect(registerCleanup).toHaveBeenCalledBefore(loginView);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
 
   it('redirects guests from an unknown route to login', async () => {
   vi.resetModules();
