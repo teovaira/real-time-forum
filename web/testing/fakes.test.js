@@ -176,4 +176,25 @@ it('supports function routes with different responses on successive calls', asyn
 
   expect(fakeFetch.calls).toHaveLength(2);
 });
+
+it.each([undefined, null])(
+  'returns a 204 response without a body when configured with %s',
+  async (body) => {
+    const fakeFetch = createFakeFetch({
+      [`POST ${API.logout()}`]: {
+        status: 204,
+        body,
+      },
+    });
+
+    const response = await fakeFetch(API.logout(), {
+      method: 'POST',
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.ok).toBe(true);
+    expect(response.body).toBeNull();
+    expect(await response.text()).toBe('');
+  },
+);
 });
