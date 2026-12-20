@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createStore } from './store.js';
+import { createStore, store } from './store.js';
 import { makeSelfUser } from '../../../testing/fixtures.js';
 
 describe('createStore', () => {
@@ -291,5 +291,15 @@ it('notifies subscribers only when an array reference changes', () => {
   expect(subscriber).toHaveBeenCalledTimes(1);
   expect(subscriber).toHaveBeenCalledWith(newChatUsers);
   expect(store.get('chatUsers')).toBe(newChatUsers);
+});
+
+describe('store', () => {
+  it('initializes the shared store with the agreed default state', () => {
+    expect(store.get('currentUser')).toBeNull();
+    expect(store.get('chatUsers')).toEqual([]);
+    expect(store.get('activeChatUserId')).toBeNull();
+    expect(store.get('conversations')).toEqual({});
+    expect(store.get('wsStatus')).toBe('connecting');
+  });
 });
 });
