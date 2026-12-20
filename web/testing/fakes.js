@@ -49,13 +49,18 @@ export function createFakeFetch(routes) {
       );
     }
 
-    const pathname = path.split('?')[0];
-    const key = `${method} ${pathname}`;
-    const route = routes[key];
+  const pathname = path.split('?')[0];
+const key = `${method} ${pathname}`;
 
-    const result = typeof route === 'function'
-      ? route()
-      : route;
+if (!Object.hasOwn(routes, key)) {
+  throw new Error(`No fake route configured for ${key}`);
+}
+
+const route = routes[key];
+
+const result = typeof route === 'function'
+  ? route()
+  : route;
 
     if (
       result.status === 204 &&
