@@ -266,4 +266,18 @@ it('accepts JSON content type with a charset parameter', async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(user);
 });
+
+it('rejects unconfigured routes even with an invalid content type', async () => {
+  const fakeFetch = createFakeFetch({});
+
+  await expect(
+    fakeFetch(API.login(), {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: 'alice',
+        password: 'password123',
+      }),
+    }),
+  ).rejects.toThrow('No fake route configured for POST /api/login');
+});
 });
