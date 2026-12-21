@@ -77,8 +77,9 @@ export function navigate(hash) {
  *
  * An empty hash is treated as the feed route.
  * Protected routes redirect guests to the login route.
- * Unknown routes redirect guests to login and authenticated users to the feed
- * by replacing the current browser history entry.
+ * Unknown routes redirect guests to login and authenticated users to the feed.
+ * Both authentication and unknown route redirects replace the current
+ * browser history entry.
  *
  * The previous view's cleanup function, if provided, is called before
  * rendering the next view.
