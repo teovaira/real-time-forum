@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
-	"time"
 )
 
 // ErrTargetNotFound reports a reaction on a post or comment that does not
@@ -60,10 +60,10 @@ func UpsertReaction(db *sql.DB, target models.ReactionTarget, targetID int64, us
 
 // insertReaction adds a new reaction row for a user and target.
 func insertReaction(db *sql.DB, target models.ReactionTarget, targetID, userID int64, value models.ReactionValue) error {
-	timeStamp := time.Now().UTC().Format(time.RFC3339)
+	currentTime := clock.NowString()
 	_, err := db.Exec(
 		"INSERT INTO reactions (user_id, target_id, target_type, value, created_at) VALUES (?, ?, ?, ?, ?)",
-		userID, targetID, target, value, timeStamp,
+		userID, targetID, target, value, currentTime,
 	)
 	if err != nil {
 		return fmt.Errorf("insert reaction for user %d and %s %d: %w", userID, target, targetID, err)
