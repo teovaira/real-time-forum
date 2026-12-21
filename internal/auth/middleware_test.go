@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -77,6 +78,27 @@ func TestRequireAuthAnswersUnauthorizedWithoutASession(t *testing.T) {
 
 	if called {
 		t.Error("expected RequireAuth to block a request without a session")
+	}
+	testutil.AssertError(t, rec, http.StatusUnauthorized, httpx.CodeUnauthorized)
+}
+
+func TestRequireAuthAnswersUnauthorizedForANilUserInTheContext(t *testing.T) {
+	t.Parallel()
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+
+	var noUser *models.User
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r = r.WithContext(context.WithValue(r.Context(), userContextKey, noUser))
+	rec := httptest.NewRecorder()
+
+	RequireAuth(next).ServeHTTP(rec, r)
+
+	if called {
+		t.Error("expected RequireAuth to block a nil user")
 	}
 	testutil.AssertError(t, rec, http.StatusUnauthorized, httpx.CodeUnauthorized)
 }
