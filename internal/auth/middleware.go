@@ -40,7 +40,13 @@ func UserFromContext(ctx context.Context) (*models.User, bool) {
 // RequireAuth rejects a request without a user with a JSON 401, so the client
 // can show the login page itself.
 func RequireAuth(next http.Handler) http.Handler {
-	return notImplemented()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := UserFromContext(r.Context()); ok {
+			next.ServeHTTP(w, r)
+			return
+		}
+		notImplemented()(w, r)
+	})
 }
 
 // notImplemented answers 501 and never calls the wrapped handler, so a
