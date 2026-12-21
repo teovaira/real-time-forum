@@ -42,7 +42,7 @@ func UserFromContext(ctx context.Context) (*models.User, bool) {
 // can show the login page itself.
 func RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := UserFromContext(r.Context()); ok {
+		if user, ok := UserFromContext(r.Context()); ok && user != nil {
 			next.ServeHTTP(w, r)
 			return
 		}
