@@ -4,3 +4,19 @@
  * Blocks: chat-sidebar, chat-user, chat-panel and chat-message.
  * Loaded after base.css.
  */
+/* Chat sidebar */
+
+.chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-bg-surface) 70%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
