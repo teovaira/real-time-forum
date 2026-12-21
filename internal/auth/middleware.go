@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 )
 
@@ -45,7 +46,7 @@ func RequireAuth(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		notImplemented()(w, r)
+		httpx.WriteError(w, http.StatusUnauthorized, httpx.CodeUnauthorized, "authentication required")
 	})
 }
 
