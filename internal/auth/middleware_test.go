@@ -103,6 +103,33 @@ func TestRequireAuthAnswersUnauthorizedForANilUserInTheContext(t *testing.T) {
 	testutil.AssertError(t, rec, http.StatusUnauthorized, httpx.CodeUnauthorized)
 }
 
+func TestWithUserAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+	if err := db.Close(); err != nil {
+		t.Fatalf("failed to close the database: %v", err)
+	}
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+	rec := httptest.NewRecorder()
+
+	WithUser(db)(next).ServeHTTP(rec, r)
+
+	if called {
+		t.Error("expected WithUser to stop the request when the session lookup fails")
+	}
+	testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+}
+
 func TestWithUserLetsAGuestReachTheHandlerWithNoUser(t *testing.T) {
 	t.Parallel()
 
