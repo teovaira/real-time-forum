@@ -130,36 +130,44 @@ describe('startRouter', () => {
     }
   });
 
-  it('redirects guests to login instead of rendering a protected route', async () => {
-    vi.resetModules();
+ it('redirects guests to login instead of rendering a protected route', async () => {
+  vi.resetModules();
 
-    const { registerRoute, startRouter } = await import('./router.js');
+  const { registerRoute, startRouter } = await import('./router.js');
 
-    const previousUrl = window.location.href;
+  const previousUrl = window.location.href;
 
-    try {
-      window.history.replaceState(null, '', ROUTES.FEED);
+  try {
+    window.history.replaceState(null, '', ROUTES.FEED);
 
-      const container = document.createElement('div');
+    const previousHistoryLength = window.history.length;
 
-      const feedView = vi.fn(() => () => {});
-      const loginView = vi.fn(() => () => {});
+    const container = document.createElement('div');
 
-      const store = {
-        get: vi.fn().mockReturnValue(null),
-      };
+    const feedView = vi.fn(() => () => {});
+    const loginView = vi.fn(() => () => {});
 
-      registerRoute(ROUTES.LOGIN, loginView, { public: true });
-      registerRoute(ROUTES.FEED, feedView);
+    const store = {
+      get: vi.fn().mockReturnValue(null),
+    };
 
-      startRouter({ container, store });
+    registerRoute(ROUTES.LOGIN, loginView, { public: true });
+    registerRoute(ROUTES.FEED, feedView);
 
-      expect(window.location.hash).toBe(ROUTES.LOGIN);
-      expect(feedView).not.toHaveBeenCalled();
-    } finally {
-      window.history.replaceState(null, '', previousUrl);
-    }
-  });
+    startRouter({ container, store });
+
+    expect(window.location.hash).toBe(ROUTES.LOGIN);
+    expect(feedView).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => {
+      expect(loginView).toHaveBeenCalledTimes(1);
+    });
+
+    expect(window.history.length).toBe(previousHistoryLength);
+  } finally {
+    window.history.replaceState(null, '', previousUrl);
+  }
+});
 
   it('allows authenticated users to access protected routes', async () => {
     vi.resetModules();
