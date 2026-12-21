@@ -37,6 +37,28 @@ func TestWithUserPutsTheSessionUserInTheContext(t *testing.T) {
 	}
 }
 
+func TestRequireAuthCallsTheHandlerForALoggedInUser(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "tester")
+	session := testutil.LoginAs(t, db, user.ID)
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(session)
+
+	WithUser(db)(RequireAuth(next)).ServeHTTP(httptest.NewRecorder(), r)
+
+	if !called {
+		t.Error("expected RequireAuth to call the wrapped handler when a user is logged in")
+	}
+}
+
 func TestWithUserLetsAGuestReachTheHandlerWithNoUser(t *testing.T) {
 	t.Parallel()
 
