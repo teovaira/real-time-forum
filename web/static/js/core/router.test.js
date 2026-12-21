@@ -99,43 +99,43 @@ describe('startRouter', () => {
   });
 
   it.each(['#/post/', '#/post/42/extra', '#/post'])(
-  'does not match malformed post route %s',
-  async (hash) => {
-    vi.resetModules();
+    'does not match malformed post route %s',
+    async (hash) => {
+      vi.resetModules();
 
-    const { registerRoute, startRouter } = await import('./router.js');
+      const { registerRoute, startRouter } = await import('./router.js');
 
-    const previousUrl = window.location.href;
+      const previousUrl = window.location.href;
 
-    try {
-      window.history.replaceState(null, '', hash);
+      try {
+        window.history.replaceState(null, '', hash);
 
-      const container = document.createElement('div');
+        const container = document.createElement('div');
 
-      const postView = vi.fn(() => () => {});
-      const feedView = vi.fn(() => () => {});
+        const postView = vi.fn(() => () => {});
+        const feedView = vi.fn(() => () => {});
 
-      const store = {
-        get: vi.fn().mockReturnValue(makeSelfUser()),
-      };
+        const store = {
+          get: vi.fn().mockReturnValue(makeSelfUser()),
+        };
 
-      registerRoute(ROUTES.POST, postView);
-      registerRoute(ROUTES.FEED, feedView);
+        registerRoute(ROUTES.POST, postView);
+        registerRoute(ROUTES.FEED, feedView);
 
-      startRouter({ container, store });
+        startRouter({ container, store });
 
-      await vi.waitFor(() => {
-        expect(feedView).toHaveBeenCalledTimes(1);
-      });
+        await vi.waitFor(() => {
+          expect(feedView).toHaveBeenCalledTimes(1);
+        });
 
-      expect(postView).not.toHaveBeenCalled();
-      expect(window.location.hash).toBe(ROUTES.FEED);
-      expect(feedView).toHaveBeenCalledWith(container, {});
-    } finally {
-      window.history.replaceState(null, '', previousUrl);
-    }
-  },
-);
+        expect(postView).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe(ROUTES.FEED);
+        expect(feedView).toHaveBeenCalledWith(container, {});
+      } finally {
+        window.history.replaceState(null, '', previousUrl);
+      }
+    },
+  );
 
   it('matches the new post route before the dynamic post route', async () => {
     vi.resetModules();
@@ -169,44 +169,44 @@ describe('startRouter', () => {
     }
   });
 
- it('redirects guests to login instead of rendering a protected route', async () => {
-  vi.resetModules();
+  it('redirects guests to login instead of rendering a protected route', async () => {
+    vi.resetModules();
 
-  const { registerRoute, startRouter } = await import('./router.js');
+    const { registerRoute, startRouter } = await import('./router.js');
 
-  const previousUrl = window.location.href;
+    const previousUrl = window.location.href;
 
-  try {
-    window.history.replaceState(null, '', ROUTES.FEED);
+    try {
+      window.history.replaceState(null, '', ROUTES.FEED);
 
-    const previousHistoryLength = window.history.length;
+      const previousHistoryLength = window.history.length;
 
-    const container = document.createElement('div');
+      const container = document.createElement('div');
 
-    const feedView = vi.fn(() => () => {});
-    const loginView = vi.fn(() => () => {});
+      const feedView = vi.fn(() => () => {});
+      const loginView = vi.fn(() => () => {});
 
-    const store = {
-      get: vi.fn().mockReturnValue(null),
-    };
+      const store = {
+        get: vi.fn().mockReturnValue(null),
+      };
 
-    registerRoute(ROUTES.LOGIN, loginView, { public: true });
-    registerRoute(ROUTES.FEED, feedView);
+      registerRoute(ROUTES.LOGIN, loginView, { public: true });
+      registerRoute(ROUTES.FEED, feedView);
 
-    startRouter({ container, store });
+      startRouter({ container, store });
 
-    expect(window.location.hash).toBe(ROUTES.LOGIN);
-    expect(feedView).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe(ROUTES.LOGIN);
+      expect(feedView).not.toHaveBeenCalled();
 
-    await vi.waitFor(() => {
-      expect(loginView).toHaveBeenCalledTimes(1);
-    });
+      await vi.waitFor(() => {
+        expect(loginView).toHaveBeenCalledTimes(1);
+      });
 
-    expect(window.history.length).toBe(previousHistoryLength);
-  } finally {
-    window.history.replaceState(null, '', previousUrl);
-  }
-});
+      expect(window.history.length).toBe(previousHistoryLength);
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  });
 
   it('allows authenticated users to access protected routes', async () => {
     vi.resetModules();
