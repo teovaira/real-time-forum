@@ -34,7 +34,8 @@ func NewHandler(db *sql.DB, hub *chat.Hub, webDir string) http.Handler {
 
 	// A package that registers protected routes wraps them in auth.RequireAuth
 	// itself, so WithUser is the only middleware applied here: it adds the user
-	// when there is one and never blocks. RequireAuth at this layer would also
+	// when there is one and lets a guest through. It stops a request only when
+	// the session lookup fails, with a 500. RequireAuth at this layer would also
 	// block login and registration.
 	return auth.WithUser(db)(mux)
 }
