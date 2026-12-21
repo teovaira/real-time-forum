@@ -36,3 +36,26 @@ func TestWithUserPutsTheSessionUserInTheContext(t *testing.T) {
 		t.Errorf("user id = %d, want %d", got.ID, want.ID)
 	}
 }
+
+func TestWithUserLetsAGuestReachTheHandlerWithNoUser(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+
+	var called, found bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		_, found = UserFromContext(r.Context())
+	})
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	WithUser(db)(next).ServeHTTP(httptest.NewRecorder(), r)
+
+	if !called {
+		t.Fatal("expected WithUser to call the wrapped handler for a guest")
+	}
+	if found {
+		t.Error("expected no user in the context for a request without a session")
+	}
+}
