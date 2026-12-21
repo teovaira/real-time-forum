@@ -8,18 +8,33 @@ import (
 	"real-time-forum/internal/models"
 )
 
+// contextKey is unexported so no other package can build a key equal to
+// userContextKey; a plain string key could collide with another package's.
+type contextKey int
+
+// userContextKey is the only key WithUser writes and UserFromContext reads, so
+// the context is reachable only through this package's functions.
+const userContextKey contextKey = 0
+
 // WithUser returns middleware that puts the session's user, if any, in the
 // request context. It never blocks a request; RequireAuth does that.
 func WithUser(db *sql.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
-		return next
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user, err := GetSessionUser(db, r)
+			if err == nil && user != nil {
+				r = r.WithContext(context.WithValue(r.Context(), userContextKey, user))
+			}
+			next.ServeHTTP(w, r)
+		})
 	}
 }
 
 // UserFromContext returns the user stored by WithUser. The bool is false for a
 // request without a valid session.
 func UserFromContext(ctx context.Context) (*models.User, bool) {
-	return nil, false
+	user, ok := ctx.Value(userContextKey).(*models.User)
+	return user, ok
 }
 
 // RequireAuth rejects a request without a user with a JSON 401, so the client
