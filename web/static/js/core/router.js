@@ -99,9 +99,9 @@ export function startRouter({ container, store }) {
 
       if (params !== null) {
         if (!route.options.public && !store.get('currentUser')) {
-          navigate(ROUTES.LOGIN);
-          return;
-        }
+  window.location.replace(ROUTES.LOGIN);
+  return;
+}
 
         if (typeof cleanup === 'function') {
           cleanup();
