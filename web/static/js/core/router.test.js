@@ -98,6 +98,45 @@ describe('startRouter', () => {
     }
   });
 
+  it.each(['#/post/', '#/post/42/extra', '#/post'])(
+  'does not match malformed post route %s',
+  async (hash) => {
+    vi.resetModules();
+
+    const { registerRoute, startRouter } = await import('./router.js');
+
+    const previousUrl = window.location.href;
+
+    try {
+      window.history.replaceState(null, '', hash);
+
+      const container = document.createElement('div');
+
+      const postView = vi.fn(() => () => {});
+      const feedView = vi.fn(() => () => {});
+
+      const store = {
+        get: vi.fn().mockReturnValue(makeSelfUser()),
+      };
+
+      registerRoute(ROUTES.POST, postView);
+      registerRoute(ROUTES.FEED, feedView);
+
+      startRouter({ container, store });
+
+      await vi.waitFor(() => {
+        expect(feedView).toHaveBeenCalledTimes(1);
+      });
+
+      expect(postView).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe(ROUTES.FEED);
+      expect(feedView).toHaveBeenCalledWith(container, {});
+    } finally {
+      window.history.replaceState(null, '', previousUrl);
+    }
+  },
+);
+
   it('matches the new post route before the dynamic post route', async () => {
     vi.resetModules();
 
