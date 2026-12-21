@@ -49,15 +49,20 @@ func TestRequireAuthCallsTheHandlerForALoggedInUser(t *testing.T) {
 	var called bool
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		called = true
+		w.WriteHeader(http.StatusNoContent)
 	})
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	r.AddCookie(session)
+	rec := httptest.NewRecorder()
 
-	WithUser(db)(RequireAuth(next)).ServeHTTP(httptest.NewRecorder(), r)
+	WithUser(db)(RequireAuth(next)).ServeHTTP(rec, r)
 
 	if !called {
 		t.Error("expected RequireAuth to call the wrapped handler when a user is logged in")
+	}
+	if rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+		t.Errorf("response = %d %q, want the handler's 204 with an empty body", rec.Code, rec.Body.String())
 	}
 }
 
