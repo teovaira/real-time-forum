@@ -2,10 +2,16 @@ package content
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
-	"forum/internal/models"
+	"real-time-forum/internal/models"
 	"time"
 )
+
+// ErrTargetNotFound reports a reaction on a post or comment that does not
+// exist. The database cannot enforce that itself, because one column points at
+// either table.
+var ErrTargetNotFound = errors.New("reaction target not found")
 
 // ReactionCounts stores the total number of likes and dislikes for a target.
 //
@@ -156,4 +162,10 @@ func PostIDsLikedByUser(db *sql.DB, userID int64) ([]int64, error) {
 		return []int64{}, nil
 	}
 	return postIDs, nil
+}
+
+// UserReactions returns one user's own reactions to several posts or comments,
+// so a client can show which button is active.
+func UserReactions(db *sql.DB, target models.ReactionTarget, ids []int64, userID int64) (map[int64]models.ReactionValue, error) {
+	return nil, errors.New("not implemented")
 }
