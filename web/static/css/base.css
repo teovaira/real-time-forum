@@ -103,7 +103,7 @@ a {
 }
 
 .site-header__nav a {
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   text-decoration: none;
   font-size: var(--font-size-sm);
   transition: color var(--transition-fast);
@@ -114,14 +114,14 @@ a {
 }
 
 .site-header__user {
-  color: var(--color-text-muted);
+  color: var(--color-text-primary);
   font-size: var(--font-size-sm);
 }
 
 .site-header button.site-header__logout {
   background: none;
   border: none;
-  color: var(--color-text-secondary);
+  color: var(--color-accent-pink);
   font-size: var(--font-size-sm);
   font-family: inherit;
   cursor: pointer;
@@ -129,7 +129,7 @@ a {
 }
 
 .site-header button.site-header__logout:hover {
-  color: var(--color-accent-pink);
+  color: var(--color-accent-pink-hover);
   background: none;
   box-shadow: none;
 }
@@ -329,11 +329,11 @@ textarea {
 /* site-header */
 
 .site-header {
-  background: rgba(15, 15, 26, 0.8);
-  border-bottom: 1px solid rgba(180, 79, 255, 0.34);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--color-bg-surface) 75%, transparent);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 /* site-footer */
