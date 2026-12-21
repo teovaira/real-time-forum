@@ -18,12 +18,18 @@ type contextKey int
 const userContextKey contextKey = 0
 
 // WithUser returns middleware that puts the session's user, if any, in the
-// request context. It never blocks a request; RequireAuth does that.
+// request context. It never blocks a guest; RequireAuth does that. A failed
+// session lookup is a server fault, not a guest, so it answers a 500: a 401
+// would make the client log the user out during a database outage.
 func WithUser(db *sql.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, err := GetSessionUser(db, r)
-			if err == nil && user != nil {
+			if err != nil {
+				httpx.WriteInternal(w, err, "auth: looking up the session")
+				return
+			}
+			if user != nil {
 				r = r.WithContext(context.WithValue(r.Context(), userContextKey, user))
 			}
 			next.ServeHTTP(w, r)
