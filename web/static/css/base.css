@@ -46,6 +46,34 @@ a {
   padding: 0 var(--space-4);
 }
 
+/* Application layout */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 27%, 26rem);
+  align-items: start;
+  gap: var(--space-6);
+  width: 100%;
+  padding: var(--space-6);
+}
+
+.layout--with-categories {
+  grid-template-columns: auto minmax(0, 1fr) clamp(17rem, 27%, 26rem);
+}
+
+.layout > * {
+  min-width: 0;
+}
+
+@media (max-width: 1024px) {
+  .layout,
+  .layout--with-categories {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+}
+
 /* site-header */
 
 .site-header {
