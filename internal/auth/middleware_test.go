@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
@@ -57,6 +58,27 @@ func TestRequireAuthCallsTheHandlerForALoggedInUser(t *testing.T) {
 	if !called {
 		t.Error("expected RequireAuth to call the wrapped handler when a user is logged in")
 	}
+}
+
+func TestRequireAuthAnswersUnauthorizedWithoutASession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	WithUser(db)(RequireAuth(next)).ServeHTTP(rec, r)
+
+	if called {
+		t.Error("expected RequireAuth to block a request without a session")
+	}
+	testutil.AssertError(t, rec, http.StatusUnauthorized, httpx.CodeUnauthorized)
 }
 
 func TestWithUserLetsAGuestReachTheHandlerWithNoUser(t *testing.T) {
