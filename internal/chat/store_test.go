@@ -394,6 +394,36 @@ func TestListMessagesPagesBackwards(t *testing.T) {
 	}
 }
 
+// A server clock that steps backwards must not reorder a conversation.
+func TestListMessagesOrdersByIDNotByTime(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+
+	// Inserted by hand, because SaveMessage sets the time itself. Each message
+	// is older by the clock than the one before it.
+	times := []string{"2026-12-03T10:00:00Z", "2026-12-02T10:00:00Z", "2026-12-01T10:00:00Z"}
+	for _, createdAt := range times {
+		_, err := db.Exec(
+			"INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (?, ?, 'hi', ?)",
+			alice.ID, bob.ID, createdAt,
+		)
+		if err != nil {
+			t.Fatalf("inserting a message of %s: %v", createdAt, err)
+		}
+	}
+
+	got, _, err := ListMessages(db, alice.ID, bob.ID, 0, 2)
+	if err != nil {
+		t.Fatalf("ListMessages returned an error: %v", err)
+	}
+	if ids, want := messageIDs(got), []int64{2, 3}; !slices.Equal(ids, want) {
+		t.Errorf("ListMessages ids = %v, want %v", ids, want)
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
