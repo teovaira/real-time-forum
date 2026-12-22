@@ -510,6 +510,22 @@ func TestMarkConversationReadKeepsAnEarlierReadTime(t *testing.T) {
 	}
 }
 
+// A swallowed error would be answered as success, and the unread count would
+// return after a reload.
+func TestMarkConversationReadReturnsADatabaseError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// A closed database is the simplest way to make the update fail.
+	if err := db.Close(); err != nil {
+		t.Fatalf("closing the database: %v", err)
+	}
+
+	if err := MarkConversationRead(db, 1, 2); err == nil {
+		t.Error("MarkConversationRead returned no error, want one")
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
