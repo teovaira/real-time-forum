@@ -255,6 +255,36 @@ func TestListMessagesReturnsAnEmptySliceWithNoMessages(t *testing.T) {
 	}
 }
 
+func TestListMessagesRefusesALimitBelowOne(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		limit int
+	}{
+		{name: "zero", limit: 0},
+		{name: "negative", limit: -1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			// A closed database fails any query with its own error, so only a
+			// check made before the query can name the limit.
+			if err := db.Close(); err != nil {
+				t.Fatalf("closing the database: %v", err)
+			}
+
+			_, _, err := ListMessages(db, 1, 2, 0, tt.limit)
+			if err == nil || !strings.Contains(err.Error(), "limit") {
+				t.Errorf("ListMessages with limit %d: error = %v, want one about the limit", tt.limit, err)
+			}
+		})
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
