@@ -326,10 +326,12 @@ func TestListMessagesReturnsTheNewestUpToTheLimit(t *testing.T) {
 	tests := []struct {
 		name        string
 		saved       int
+		limit       int
 		wantHasMore bool
 	}{
-		{name: "exactly the limit", saved: 10},
-		{name: "one over the limit", saved: 11, wantHasMore: true},
+		{name: "exactly the limit", saved: 10, limit: 10},
+		{name: "one over the limit", saved: 11, limit: 10, wantHasMore: true},
+		{name: "the smallest limit", saved: 2, limit: 1, wantHasMore: true},
 	}
 
 	for _, tt := range tests {
@@ -340,9 +342,9 @@ func TestListMessagesReturnsTheNewestUpToTheLimit(t *testing.T) {
 			alice := testutil.CreateUser(t, db, "alice")
 			bob := testutil.CreateUser(t, db, "bob")
 			saved := saveConversation(t, db, alice.ID, bob.ID, tt.saved)
-			want := saved[len(saved)-10:]
+			want := saved[len(saved)-tt.limit:]
 
-			got, hasMore, err := ListMessages(db, alice.ID, bob.ID, 0, 10)
+			got, hasMore, err := ListMessages(db, alice.ID, bob.ID, 0, tt.limit)
 			if err != nil {
 				t.Fatalf("ListMessages returned an error: %v", err)
 			}
