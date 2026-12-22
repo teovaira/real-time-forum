@@ -94,7 +94,8 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 
 // ListMessages returns up to limit messages between two users that are older
 // than beforeID, oldest first; a beforeID of 0 means the latest ones. The bool
-// reports whether older messages remain.
+// reports whether older messages remain. A limit below 1 is an error, because it
+// can only come from a mistake in the calling code.
 func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models.Message, bool, error) {
 	if limit < 1 {
 		return nil, false, fmt.Errorf("message page limit %d is below 1", limit)
