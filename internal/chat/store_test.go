@@ -349,6 +349,51 @@ func TestListMessagesReturnsTheNewestUpToTheLimit(t *testing.T) {
 	}
 }
 
+func TestListMessagesPagesBackwards(t *testing.T) {
+	t.Parallel()
+
+	// The pages are listed, so a cursor that is ignored cannot loop for ever.
+	tests := []struct {
+		name      string
+		saved     int
+		pageSizes []int
+	}{
+		{name: "two full pages", saved: 20, pageSizes: []int{10, 10}},
+		{name: "one message left for a third page", saved: 21, pageSizes: []int{10, 10, 1}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			alice := testutil.CreateUser(t, db, "alice")
+			bob := testutil.CreateUser(t, db, "bob")
+			saved := saveConversation(t, db, alice.ID, bob.ID, tt.saved)
+
+			var beforeID int64
+			end := len(saved)
+			for page, size := range tt.pageSizes {
+				want := saved[end-size : end]
+				end -= size
+
+				got, hasMore, err := ListMessages(db, alice.ID, bob.ID, beforeID, 10)
+				if err != nil {
+					t.Fatalf("page %d: %v", page+1, err)
+				}
+				if !slices.Equal(got, want) {
+					t.Errorf("page %d ids = %v, want %v", page+1, messageIDs(got), messageIDs(want))
+				}
+				if hasMore != (end > 0) {
+					t.Errorf("page %d hasMore = %t, want %t", page+1, hasMore, end > 0)
+				}
+				// The next page starts before the oldest message of this one.
+				beforeID = want[0].ID
+			}
+		})
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
