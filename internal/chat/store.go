@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"real-time-forum/internal/models"
 )
@@ -25,6 +26,9 @@ func ValidateMessageBody(body string) (string, error) {
 	body = strings.TrimSpace(body)
 	if body == "" {
 		return "", errors.New("message body is empty")
+	}
+	if utf8.RuneCountInString(body) > MaxMessageBodyLen {
+		return "", errors.New("message body is too long")
 	}
 	return body, nil
 }
