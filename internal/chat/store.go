@@ -3,6 +3,7 @@ package chat
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -93,6 +94,10 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 // than beforeID, oldest first; a beforeID of 0 means the latest ones. The bool
 // reports whether older messages remain.
 func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models.Message, bool, error) {
+	if limit < 1 {
+		return nil, false, fmt.Errorf("message page limit %d is below 1", limit)
+	}
+
 	// One SELECT per direction, so each can read an index in id order. A
 	// single SELECT with OR would have to sort the whole conversation.
 	rows, err := db.Query(`
