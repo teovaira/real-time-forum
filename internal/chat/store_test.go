@@ -93,6 +93,46 @@ func TestSaveMessageRefusesAMessageToYourself(t *testing.T) {
 	}
 }
 
+func TestSaveMessageRefusesAMissingUser(t *testing.T) {
+	t.Parallel()
+
+	const missingID = 999
+
+	tests := []struct {
+		name                 string
+		senderID, receiverID int64 // 0 stands for the existing user
+		wantReceiverNotFound bool
+	}{
+		{name: "missing receiver", receiverID: missingID, wantReceiverNotFound: true},
+		// An unknown sender is a server fault, not a problem with the receiver.
+		{name: "missing sender", senderID: missingID},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			alice := testutil.CreateUser(t, db, "alice")
+			senderID, receiverID := tt.senderID, tt.receiverID
+			if senderID == 0 {
+				senderID = alice.ID
+			}
+			if receiverID == 0 {
+				receiverID = alice.ID
+			}
+
+			got, err := SaveMessage(db, senderID, receiverID, "hello")
+			if err == nil || got != nil {
+				t.Fatalf("SaveMessage = %v, %v, want no message and an error", got, err)
+			}
+			if errors.Is(err, ErrReceiverNotFound) != tt.wantReceiverNotFound {
+				t.Errorf("SaveMessage error = %v, want ErrReceiverNotFound: %t", err, tt.wantReceiverNotFound)
+			}
+		})
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
