@@ -14,6 +14,13 @@ import (
 	"real-time-forum/internal/testutil"
 )
 
+// TestMain runs the package in a zone that is not UTC. On a machine set to UTC,
+// a time stored as local time would look exactly like a correct one.
+func TestMain(m *testing.M) {
+	time.Local = time.FixedZone("UTC+3", 3*60*60)
+	m.Run()
+}
+
 func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
 	t.Parallel()
 
