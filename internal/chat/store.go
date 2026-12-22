@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -99,20 +100,26 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 		return nil, false, fmt.Errorf("message page limit %d is below 1", limit)
 	}
 
+	// Every id is below the largest one, so the latest page needs no query of
+	// its own.
+	if beforeID == 0 {
+		beforeID = math.MaxInt64
+	}
+
 	// One SELECT per direction, so each can read an index in id order. A
 	// single SELECT with OR would have to sort the whole conversation.
 	rows, err := db.Query(`
 		SELECT m.id, m.sender_id, u.nickname, m.receiver_id, m.body, m.created_at
 		FROM messages m JOIN users u ON u.id = m.sender_id
-		WHERE m.sender_id = ? AND m.receiver_id = ?
+		WHERE m.sender_id = ? AND m.receiver_id = ? AND m.id < ?
 		UNION ALL
 		SELECT m.id, m.sender_id, u.nickname, m.receiver_id, m.body, m.created_at
 		FROM messages m JOIN users u ON u.id = m.sender_id
-		WHERE m.sender_id = ? AND m.receiver_id = ?
+		WHERE m.sender_id = ? AND m.receiver_id = ? AND m.id < ?
 		ORDER BY 1 DESC
 		LIMIT ?`,
 		// One more than asked for, to learn whether older messages remain.
-		userA, userB, userB, userA, limit+1,
+		userA, userB, beforeID, userB, userA, beforeID, limit+1,
 	)
 	if err != nil {
 		return nil, false, err
