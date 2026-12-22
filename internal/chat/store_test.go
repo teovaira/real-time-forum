@@ -424,6 +424,60 @@ func TestListMessagesOrdersByIDNotByTime(t *testing.T) {
 	}
 }
 
+// readAt returns the stored read time of a message, invalid while it is unread.
+func readAt(t *testing.T, db *sql.DB, messageID int64) sql.NullString {
+	t.Helper()
+
+	var value sql.NullString
+	if err := db.QueryRow("SELECT read_at FROM messages WHERE id = ?", messageID).Scan(&value); err != nil {
+		t.Fatalf("reading message %d back: %v", messageID, err)
+	}
+
+	return value
+}
+
+func TestMarkConversationReadMarksOnlyWhatTheViewerReceived(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	carol := testutil.CreateUser(t, db, "carol")
+
+	received := []models.Message{
+		save(t, db, bob.ID, alice.ID, "one"),
+		save(t, db, bob.ID, alice.ID, "two"),
+	}
+	others := map[string]models.Message{
+		"sent by the viewer":       save(t, db, alice.ID, bob.ID, "reply"),
+		"from a third user":        save(t, db, carol.ID, alice.ID, "from carol"),
+		"between two other people": save(t, db, bob.ID, carol.ID, "to carol"),
+	}
+	// Stored times have whole seconds.
+	start := time.Now().Truncate(time.Second)
+
+	if err := MarkConversationRead(db, alice.ID, bob.ID); err != nil {
+		t.Fatalf("MarkConversationRead returned an error: %v", err)
+	}
+
+	for _, msg := range received {
+		value := readAt(t, db, msg.ID)
+		stored, err := clock.Parse(value.String)
+		if err != nil || value.String != clock.Format(stored) {
+			t.Errorf("message %q read_at = %q, want a UTC time", msg.Body, value.String)
+			continue
+		}
+		if stored.Before(start) || stored.After(time.Now()) {
+			t.Errorf("message %q read_at = %v, want the time of the call", msg.Body, stored)
+		}
+	}
+	for name, msg := range others {
+		if value := readAt(t, db, msg.ID); value.Valid {
+			t.Errorf("message %s: read_at = %q, want NULL", name, value.String)
+		}
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
