@@ -160,7 +160,7 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 // counts survive a reload.
 func MarkConversationRead(db *sql.DB, viewerID, otherID int64) error {
 	_, err := db.Exec(
-		"UPDATE messages SET read_at = ? WHERE sender_id = ? AND receiver_id = ?",
+		"UPDATE messages SET read_at = ? WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL",
 		clock.NowString(), otherID, viewerID,
 	)
 
