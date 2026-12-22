@@ -3,7 +3,79 @@ package chat
 import (
 	"strings"
 	"testing"
+	"time"
+
+	"real-time-forum/internal/clock"
+	"real-time-forum/internal/models"
+	"real-time-forum/internal/testutil"
 )
+
+func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "plain text", body: "hello"},
+		{name: "Greek and emoji", body: "γεια 🎌"},
+		{name: "SQL and HTML are only text", body: `'); DROP TABLE messages; -- <b>hi</b>`},
+		{name: "not trimmed again", body: "  padded  "},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			alice := testutil.CreateUser(t, db, "alice")
+			bob := testutil.CreateUser(t, db, "bob")
+			// Stored times have whole seconds.
+			start := time.Now().Truncate(time.Second)
+
+			// The second user sends, so swapped ids cannot pass.
+			got, err := SaveMessage(db, bob.ID, alice.ID, tt.body)
+			if err != nil {
+				t.Fatalf("SaveMessage returned an error: %v", err)
+			}
+
+			var (
+				senderID, receiverID int64
+				body, createdAt      string
+			)
+			err = db.QueryRow(
+				"SELECT sender_id, receiver_id, body, created_at FROM messages WHERE id = ?", got.ID,
+			).Scan(&senderID, &receiverID, &body, &createdAt)
+			if err != nil {
+				t.Fatalf("reading message %d back: %v", got.ID, err)
+			}
+			if senderID != bob.ID || receiverID != alice.ID || body != tt.body {
+				t.Errorf("stored (%d, %d, %q), want (%d, %d, %q)",
+					senderID, receiverID, body, bob.ID, alice.ID, tt.body)
+			}
+
+			stored, err := clock.Parse(createdAt)
+			if err != nil {
+				t.Fatalf("parsing the stored time %q: %v", createdAt, err)
+			}
+			if stored.Before(start) || stored.After(time.Now()) {
+				t.Errorf("stored time %v is not the time of the call", stored)
+			}
+
+			want := models.Message{
+				ID:             got.ID,
+				SenderID:       bob.ID,
+				SenderNickname: "bob",
+				ReceiverID:     alice.ID,
+				Body:           tt.body,
+				CreatedAt:      stored,
+			}
+			if *got != want {
+				t.Errorf("SaveMessage = %+v, want %+v", *got, want)
+			}
+		})
+	}
+}
 
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
