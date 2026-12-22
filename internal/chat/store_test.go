@@ -521,6 +521,7 @@ func TestValidateMessageBodyTrims(t *testing.T) {
 		{name: "plain text is kept", body: "hello", want: "hello"},
 		{name: "surrounding whitespace is removed", body: " \t hello \n", want: "hello"},
 		{name: "inner whitespace is kept", body: "  γεια  σου  ", want: "γεια  σου"},
+		{name: "inner newline is kept", body: "first\nsecond", want: "first\nsecond"},
 	}
 
 	for _, tt := range tests {
