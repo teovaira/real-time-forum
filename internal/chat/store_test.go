@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -75,6 +76,29 @@ func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
 				t.Errorf("SaveMessage = %+v, want %+v", *got, want)
 			}
 		})
+	}
+}
+
+// Unread means a NULL read_at, and the schema test cannot tell it from an empty
+// string, which would hide the message from the unread count.
+func TestSaveMessageLeavesTheMessageUnread(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+
+	msg, err := SaveMessage(db, alice.ID, bob.ID, "hello")
+	if err != nil {
+		t.Fatalf("SaveMessage returned an error: %v", err)
+	}
+
+	var readAt sql.NullString
+	if err := db.QueryRow("SELECT read_at FROM messages WHERE id = ?", msg.ID).Scan(&readAt); err != nil {
+		t.Fatalf("reading message %d back: %v", msg.ID, err)
+	}
+	if readAt.Valid {
+		t.Errorf("read_at = %q, want NULL", readAt.String)
 	}
 }
 
