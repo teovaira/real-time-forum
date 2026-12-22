@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -280,6 +281,69 @@ func TestListMessagesRefusesALimitBelowOne(t *testing.T) {
 			_, _, err := ListMessages(db, 1, 2, 0, tt.limit)
 			if err == nil || !strings.Contains(err.Error(), "limit") {
 				t.Errorf("ListMessages with limit %d: error = %v, want one about the limit", tt.limit, err)
+			}
+		})
+	}
+}
+
+// saveConversation stores count messages that alternate between two users, so
+// a query that pages only one direction cannot pass.
+func saveConversation(t *testing.T, db *sql.DB, userA, userB int64, count int) []models.Message {
+	t.Helper()
+
+	messages := make([]models.Message, 0, count)
+	for i := range count {
+		sender, receiver := userA, userB
+		if i%2 == 1 {
+			sender, receiver = userB, userA
+		}
+		messages = append(messages, save(t, db, sender, receiver, strconv.Itoa(i+1)))
+	}
+
+	return messages
+}
+
+// messageIDs keeps a failed comparison of whole pages readable.
+func messageIDs(messages []models.Message) []int64 {
+	ids := make([]int64, len(messages))
+	for i, m := range messages {
+		ids[i] = m.ID
+	}
+
+	return ids
+}
+
+func TestListMessagesReturnsTheNewestUpToTheLimit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		saved       int
+		wantHasMore bool
+	}{
+		{name: "exactly the limit", saved: 10},
+		{name: "one over the limit", saved: 11, wantHasMore: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			alice := testutil.CreateUser(t, db, "alice")
+			bob := testutil.CreateUser(t, db, "bob")
+			saved := saveConversation(t, db, alice.ID, bob.ID, tt.saved)
+			want := saved[len(saved)-10:]
+
+			got, hasMore, err := ListMessages(db, alice.ID, bob.ID, 0, 10)
+			if err != nil {
+				t.Fatalf("ListMessages returned an error: %v", err)
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("ListMessages ids = %v, want %v", messageIDs(got), messageIDs(want))
+			}
+			if hasMore != tt.wantHasMore {
+				t.Errorf("hasMore = %t, want %t", hasMore, tt.wantHasMore)
 			}
 		})
 	}
