@@ -22,7 +22,11 @@ var (
 // ValidateMessageBody returns the trimmed body, or an error when it is empty or
 // too long.
 func ValidateMessageBody(body string) (string, error) {
-	return strings.TrimSpace(body), nil
+	body = strings.TrimSpace(body)
+	if body == "" {
+		return "", errors.New("message body is empty")
+	}
+	return body, nil
 }
 
 // SaveMessage stores a message and returns it as it will be delivered. A message
