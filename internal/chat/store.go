@@ -157,8 +157,9 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 	return messages, hasMore, nil
 }
 
-// MarkConversationRead marks what otherID sent to viewerID as read, so unread
-// counts survive a reload.
+// MarkConversationRead marks what otherID sent to viewerID as read, so the
+// unread count stays cleared after a reload. A message that was already read
+// keeps its first read time.
 func MarkConversationRead(db *sql.DB, viewerID, otherID int64) error {
 	_, err := db.Exec(
 		"UPDATE messages SET read_at = ? WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL",
