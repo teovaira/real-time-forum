@@ -295,6 +295,21 @@ func TestListMessagesRefusesALimitBelowOne(t *testing.T) {
 	}
 }
 
+// A swallowed error would look like a conversation with no messages.
+func TestListMessagesReturnsADatabaseError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// A closed database is the simplest way to make the query fail.
+	if err := db.Close(); err != nil {
+		t.Fatalf("closing the database: %v", err)
+	}
+
+	if _, _, err := ListMessages(db, 1, 2, 0, 10); err == nil {
+		t.Error("ListMessages returned no error, want one")
+	}
+}
+
 // saveConversation stores count messages that alternate between two users, so
 // a query that pages only one direction cannot pass.
 func saveConversation(t *testing.T, db *sql.DB, userA, userB int64, count int) []models.Message {
