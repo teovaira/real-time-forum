@@ -572,6 +572,7 @@ func TestValidateMessageBodyLimitsLength(t *testing.T) {
 		body    string
 		wantErr bool
 	}{
+		{name: "1 character", body: "k"},
 		{name: "2000 characters", body: strings.Repeat("a", 2000)},
 		{name: "2001 characters", body: strings.Repeat("a", 2001), wantErr: true},
 		{name: "2000 Greek characters", body: strings.Repeat("ω", 2000)},
