@@ -93,7 +93,45 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 // than beforeID, oldest first; a beforeID of 0 means the latest ones. The bool
 // reports whether older messages remain.
 func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models.Message, bool, error) {
-	return nil, false, errors.New("not implemented")
+	// One SELECT per direction, so each can read an index in id order. A
+	// single SELECT with OR would have to sort the whole conversation.
+	rows, err := db.Query(`
+		SELECT m.id, m.sender_id, u.nickname, m.receiver_id, m.body, m.created_at
+		FROM messages m JOIN users u ON u.id = m.sender_id
+		WHERE m.sender_id = ? AND m.receiver_id = ?
+		UNION ALL
+		SELECT m.id, m.sender_id, u.nickname, m.receiver_id, m.body, m.created_at
+		FROM messages m JOIN users u ON u.id = m.sender_id
+		WHERE m.sender_id = ? AND m.receiver_id = ?
+		ORDER BY 1`,
+		userA, userB, userB, userA,
+	)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+
+	messages := []models.Message{}
+	for rows.Next() {
+		var (
+			msg       models.Message
+			createdAt string
+		)
+		err := rows.Scan(&msg.ID, &msg.SenderID, &msg.SenderNickname, &msg.ReceiverID, &msg.Body, &createdAt)
+		if err != nil {
+			return nil, false, err
+		}
+		msg.CreatedAt, err = clock.Parse(createdAt)
+		if err != nil {
+			return nil, false, err
+		}
+		messages = append(messages, msg)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+
+	return messages, false, nil
 }
 
 // MarkConversationRead marks what otherID sent to viewerID as read, so unread
