@@ -32,6 +32,8 @@ func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
 		{name: "Greek and emoji", body: "γεια 🎌"},
 		{name: "SQL and HTML are only text", body: `'); DROP TABLE messages; -- <b>hi</b>`},
 		{name: "not trimmed again", body: "  padded  "},
+		// The body rules belong to the caller, so even this one is stored.
+		{name: "not validated again", body: ""},
 	}
 
 	for _, tt := range tests {
