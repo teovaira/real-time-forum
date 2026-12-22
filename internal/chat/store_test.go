@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -74,6 +75,21 @@ func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
 				t.Errorf("SaveMessage = %+v, want %+v", *got, want)
 			}
 		})
+	}
+}
+
+func TestSaveMessageRefusesAMessageToYourself(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+
+	got, err := SaveMessage(db, alice.ID, alice.ID, "note to self")
+	if !errors.Is(err, ErrSelfMessage) {
+		t.Errorf("SaveMessage error = %v, want ErrSelfMessage", err)
+	}
+	if got != nil {
+		t.Errorf("SaveMessage = %+v, want no message", *got)
 	}
 }
 
