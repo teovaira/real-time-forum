@@ -157,3 +157,26 @@ func TestWithUserLetsAGuestReachTheHandlerWithNoUser(t *testing.T) {
 		t.Error("expected no user in the context for a request without a session")
 	}
 }
+
+func TestWithUserLetsAGuestReachTheHandlerWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	if err := db.Close(); err != nil {
+		t.Fatalf("failed to close the database: %v", err)
+	}
+
+	var called bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	WithUser(db)(next).ServeHTTP(rec, r)
+
+	if !called {
+		t.Errorf("expected a guest without a cookie to reach the handler, got status %d", rec.Code)
+	}
+}
