@@ -3,6 +3,7 @@ package chat
 import (
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -176,6 +177,59 @@ func TestSaveMessageRefusesAMissingUser(t *testing.T) {
 			}
 			if errors.Is(err, ErrReceiverNotFound) != tt.wantReceiverNotFound {
 				t.Errorf("SaveMessage error = %v, want ErrReceiverNotFound: %t", err, tt.wantReceiverNotFound)
+			}
+		})
+	}
+}
+
+// save stores a message that a test needs to exist already.
+func save(t *testing.T, db *sql.DB, senderID, receiverID int64, body string) models.Message {
+	t.Helper()
+
+	msg, err := SaveMessage(db, senderID, receiverID, body)
+	if err != nil {
+		t.Fatalf("saving %q: %v", body, err)
+	}
+
+	return *msg
+}
+
+func TestListMessagesReturnsTheConversationOldestFirst(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	carol := testutil.CreateUser(t, db, "carol")
+
+	first := save(t, db, alice.ID, bob.ID, "one")
+	second := save(t, db, bob.ID, alice.ID, "two")
+	save(t, db, alice.ID, carol.ID, "to carol")
+	save(t, db, carol.ID, bob.ID, "from carol")
+	third := save(t, db, alice.ID, bob.ID, "three")
+	want := []models.Message{first, second, third}
+
+	tests := []struct {
+		name         string
+		userA, userB int64
+	}{
+		{name: "seen by alice", userA: alice.ID, userB: bob.ID},
+		{name: "seen by bob", userA: bob.ID, userB: alice.ID},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, hasMore, err := ListMessages(db, tt.userA, tt.userB, 0, 10)
+			if err != nil {
+				t.Fatalf("ListMessages returned an error: %v", err)
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("ListMessages = %+v, want %+v", got, want)
+			}
+			if hasMore {
+				t.Error("hasMore = true, want false")
 			}
 		})
 	}
