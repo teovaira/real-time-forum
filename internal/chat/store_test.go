@@ -102,6 +102,30 @@ func TestSaveMessageLeavesTheMessageUnread(t *testing.T) {
 	}
 }
 
+// A time with a local offset parses to the same instant, so only the stored
+// text shows that it is not in the one form every timestamp shares.
+func TestSaveMessageStoresTheTimeInUTC(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+
+	msg, err := SaveMessage(db, alice.ID, bob.ID, "hello")
+	if err != nil {
+		t.Fatalf("SaveMessage returned an error: %v", err)
+	}
+
+	var createdAt string
+	err = db.QueryRow("SELECT created_at FROM messages WHERE id = ?", msg.ID).Scan(&createdAt)
+	if err != nil {
+		t.Fatalf("reading message %d back: %v", msg.ID, err)
+	}
+	if want := clock.Format(msg.CreatedAt); createdAt != want {
+		t.Errorf("stored created_at = %q, want %q", createdAt, want)
+	}
+}
+
 func TestSaveMessageRefusesAMessageToYourself(t *testing.T) {
 	t.Parallel()
 
