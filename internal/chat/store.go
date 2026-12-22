@@ -37,6 +37,10 @@ func ValidateMessageBody(body string) (string, error) {
 // SaveMessage stores a message and returns it as it will be delivered. A message
 // is saved even when the receiver is offline.
 func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.Message, error) {
+	if senderID == receiverID {
+		return nil, ErrSelfMessage
+	}
+
 	// Everything that is read comes before the insert, so a failed read cannot
 	// report an error for a message that is already stored.
 	var nickname string
