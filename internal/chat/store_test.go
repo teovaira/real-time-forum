@@ -478,6 +478,29 @@ func TestMarkConversationReadMarksOnlyWhatTheViewerReceived(t *testing.T) {
 	}
 }
 
+func TestMarkConversationReadKeepsAnEarlierReadTime(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	msg := save(t, db, bob.ID, alice.ID, "one")
+
+	// An old time, because a second call would write the same second again.
+	const earlier = "2026-12-01T10:00:00Z"
+	if _, err := db.Exec("UPDATE messages SET read_at = ? WHERE id = ?", earlier, msg.ID); err != nil {
+		t.Fatalf("marking message %d read: %v", msg.ID, err)
+	}
+
+	if err := MarkConversationRead(db, alice.ID, bob.ID); err != nil {
+		t.Fatalf("MarkConversationRead returned an error: %v", err)
+	}
+
+	if value := readAt(t, db, msg.ID); value.String != earlier {
+		t.Errorf("read_at = %q, want %q", value.String, earlier)
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
