@@ -235,6 +235,26 @@ func TestListMessagesReturnsTheConversationOldestFirst(t *testing.T) {
 	}
 }
 
+// A nil slice would reach the client as null instead of an empty list.
+func TestListMessagesReturnsAnEmptySliceWithNoMessages(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+
+	got, hasMore, err := ListMessages(db, alice.ID, bob.ID, 0, 10)
+	if err != nil {
+		t.Fatalf("ListMessages returned an error: %v", err)
+	}
+	if got == nil || len(got) != 0 {
+		t.Errorf("ListMessages = %#v, want an empty, non-nil slice", got)
+	}
+	if hasMore {
+		t.Error("hasMore = true, want false")
+	}
+}
+
 func TestValidateMessageBodyTrims(t *testing.T) {
 	t.Parallel()
 
