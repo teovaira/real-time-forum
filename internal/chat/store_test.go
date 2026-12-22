@@ -90,8 +90,8 @@ func TestSaveMessageStoresAndReturnsTheMessage(t *testing.T) {
 	}
 }
 
-// Unread means a NULL read_at, and the schema test cannot tell it from an empty
-// string, which would hide the message from the unread count.
+// Unread means a NULL read_at. An empty string would look blank too, but would
+// hide the message from the unread count.
 func TestSaveMessageLeavesTheMessageUnread(t *testing.T) {
 	t.Parallel()
 
