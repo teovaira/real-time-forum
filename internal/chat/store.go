@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -108,8 +109,10 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 		SELECT m.id, m.sender_id, u.nickname, m.receiver_id, m.body, m.created_at
 		FROM messages m JOIN users u ON u.id = m.sender_id
 		WHERE m.sender_id = ? AND m.receiver_id = ?
-		ORDER BY 1`,
-		userA, userB, userB, userA,
+		ORDER BY 1 DESC
+		LIMIT ?`,
+		// One more than asked for, to learn whether older messages remain.
+		userA, userB, userB, userA, limit+1,
 	)
 	if err != nil {
 		return nil, false, err
@@ -136,7 +139,14 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 		return nil, false, err
 	}
 
-	return messages, false, nil
+	hasMore := len(messages) > limit
+	if hasMore {
+		messages = messages[:limit]
+	}
+	// Read newest first to get the latest page, shown oldest first.
+	slices.Reverse(messages)
+
+	return messages, hasMore, nil
 }
 
 // MarkConversationRead marks what otherID sent to viewerID as read, so unread
