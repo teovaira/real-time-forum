@@ -3,6 +3,7 @@ package chat
 import (
 	"database/sql"
 	"errors"
+	"strings"
 
 	"real-time-forum/internal/models"
 )
@@ -21,7 +22,7 @@ var (
 // ValidateMessageBody returns the trimmed body, or an error when it is empty or
 // too long.
 func ValidateMessageBody(body string) (string, error) {
-	return "", errors.New("not implemented")
+	return strings.TrimSpace(body), nil
 }
 
 // SaveMessage stores a message and returns it as it will be delivered. A message
