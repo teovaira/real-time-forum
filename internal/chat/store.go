@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
 )
 
@@ -36,7 +37,40 @@ func ValidateMessageBody(body string) (string, error) {
 // SaveMessage stores a message and returns it as it will be delivered. A message
 // is saved even when the receiver is offline.
 func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.Message, error) {
-	return nil, errors.New("not implemented")
+	// Everything that is read comes before the insert, so a failed read cannot
+	// report an error for a message that is already stored.
+	var nickname string
+	err := db.QueryRow("SELECT nickname FROM users WHERE id = ?", senderID).Scan(&nickname)
+	if err != nil {
+		return nil, err
+	}
+
+	now := clock.NowString()
+	createdAt, err := clock.Parse(now)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := db.Exec(
+		"INSERT INTO messages (sender_id, receiver_id, body, created_at) VALUES (?, ?, ?, ?)",
+		senderID, receiverID, body, now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.Message{
+		ID:             id,
+		SenderID:       senderID,
+		SenderNickname: nickname,
+		ReceiverID:     receiverID,
+		Body:           body,
+		CreatedAt:      createdAt,
+	}, nil
 }
 
 // ListMessages returns up to limit messages between two users that are older
