@@ -192,6 +192,27 @@ func TestSaveMessageRefusesAMissingUser(t *testing.T) {
 	}
 }
 
+// A swallowed error would tell the sender that a lost message was sent.
+func TestSaveMessageReturnsAnInsertError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	bob := testutil.CreateUser(t, db, "bob")
+	// A closed database would fail at the first lookup, so a trigger makes the
+	// insert alone fail.
+	_, err := db.Exec(`CREATE TRIGGER refuse_messages BEFORE INSERT ON messages
+		BEGIN SELECT RAISE(ABORT, 'refused'); END`)
+	if err != nil {
+		t.Fatalf("creating the trigger: %v", err)
+	}
+
+	got, err := SaveMessage(db, alice.ID, bob.ID, "hello")
+	if err == nil || got != nil {
+		t.Errorf("SaveMessage = %v, %v, want no message and an error", got, err)
+	}
+}
+
 // save stores a message that a test needs to exist already.
 func save(t *testing.T, db *sql.DB, senderID, receiverID int64, body string) models.Message {
 	t.Helper()
