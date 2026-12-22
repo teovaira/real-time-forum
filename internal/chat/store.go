@@ -35,7 +35,9 @@ func ValidateMessageBody(body string) (string, error) {
 }
 
 // SaveMessage stores a message and returns it as it will be delivered. A message
-// is saved even when the receiver is offline.
+// is saved even when the receiver is offline. The body is stored as given, so
+// that its rules live in one place: pass what ValidateMessageBody returned.
+// It returns ErrSelfMessage or ErrReceiverNotFound when the receiver is refused.
 func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.Message, error) {
 	if senderID == receiverID {
 		return nil, ErrSelfMessage
