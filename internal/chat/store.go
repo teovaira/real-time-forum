@@ -48,6 +48,16 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 	if err != nil {
 		return nil, err
 	}
+	// Looked up here because the foreign key error does not say which of the
+	// two ids is missing.
+	var found int64
+	err = db.QueryRow("SELECT id FROM users WHERE id = ?", receiverID).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrReceiverNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
 
 	now := clock.NowString()
 	createdAt, err := clock.Parse(now)
