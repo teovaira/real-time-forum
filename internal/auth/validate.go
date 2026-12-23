@@ -1,6 +1,12 @@
 package auth
 
-import "regexp"
+import (
+	"net/mail"
+	"regexp"
+)
+
+// maxEmailLength is the longest address that mail delivery can carry.
+const maxEmailLength = 254
 
 // nicknamePattern allows ASCII only: the database ignores letter case for ASCII
 // alone, so this keeps two nicknames from differing only in case.
@@ -24,6 +30,12 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	errs := map[string]string{}
 	if !nicknamePattern.MatchString(in.Nickname) {
 		errs["nickname"] = "must be 3 to 20 letters, digits or underscores"
+	}
+	// ParseAddress reads a mail header, so it also accepts a display name or a
+	// comment. Only an input that is the address itself may be stored.
+	address, err := mail.ParseAddress(in.Email)
+	if err != nil || address.Address != in.Email || len(in.Email) > maxEmailLength {
+		errs["email"] = "must be a valid email of at most 254 characters"
 	}
 	return errs
 }
