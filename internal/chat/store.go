@@ -51,7 +51,7 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 	var nickname string
 	err := db.QueryRow("SELECT nickname FROM users WHERE id = ?", senderID).Scan(&nickname)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("save message: %w", err)
 	}
 	// Looked up here because the foreign key error does not say which of the
 	// two ids is missing.
@@ -61,13 +61,13 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 		return nil, ErrReceiverNotFound
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("save message: %w", err)
 	}
 
 	now := clock.NowString()
 	createdAt, err := clock.Parse(now)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("save message: %w", err)
 	}
 
 	result, err := db.Exec(
@@ -75,11 +75,11 @@ func SaveMessage(db *sql.DB, senderID, receiverID int64, body string) (*models.M
 		senderID, receiverID, body, now,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("save message: %w", err)
 	}
 	id, err := result.LastInsertId()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("save message: %w", err)
 	}
 
 	return &models.Message{
@@ -123,7 +123,7 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 		userA, userB, beforeID, userB, userA, beforeID, limit+1,
 	)
 	if err != nil {
-		return nil, false, err
+		return nil, false, fmt.Errorf("list messages: %w", err)
 	}
 	defer rows.Close()
 
@@ -135,16 +135,16 @@ func ListMessages(db *sql.DB, userA, userB, beforeID int64, limit int) ([]models
 		)
 		err := rows.Scan(&msg.ID, &msg.SenderID, &msg.SenderNickname, &msg.ReceiverID, &msg.Body, &createdAt)
 		if err != nil {
-			return nil, false, err
+			return nil, false, fmt.Errorf("list messages: %w", err)
 		}
 		msg.CreatedAt, err = clock.Parse(createdAt)
 		if err != nil {
-			return nil, false, err
+			return nil, false, fmt.Errorf("list messages: %w", err)
 		}
 		messages = append(messages, msg)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, false, err
+		return nil, false, fmt.Errorf("list messages: %w", err)
 	}
 
 	hasMore := len(messages) > limit
@@ -165,6 +165,9 @@ func MarkConversationRead(db *sql.DB, viewerID, otherID int64) error {
 		"UPDATE messages SET read_at = ? WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL",
 		clock.NowString(), otherID, viewerID,
 	)
+	if err != nil {
+		return fmt.Errorf("mark conversation read: %w", err)
+	}
 
-	return err
+	return nil
 }
