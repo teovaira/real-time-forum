@@ -1,5 +1,11 @@
 package auth
 
+import "regexp"
+
+// nicknamePattern allows ASCII only: the database ignores letter case for ASCII
+// alone, so this keeps two nicknames from differing only in case.
+var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_]{3,20}$`)
+
 // RegisterInput is the body of a registration request.
 type RegisterInput struct {
 	Nickname  string `json:"nickname"`
@@ -15,5 +21,9 @@ type RegisterInput struct {
 // JSON name; an empty map means the input is valid. It touches no database, so
 // every rule can be tested on its own.
 func ValidateRegistration(in RegisterInput) map[string]string {
-	return map[string]string{}
+	errs := map[string]string{}
+	if !nicknamePattern.MatchString(in.Nickname) {
+		errs["nickname"] = "must be 3 to 20 letters, digits or underscores"
+	}
+	return errs
 }
