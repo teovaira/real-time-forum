@@ -192,6 +192,16 @@ func TestSaveMessageRefusesAMissingUser(t *testing.T) {
 	}
 }
 
+// assertNames checks that a database error says which operation failed, so a
+// log line can be traced, and that the cause is still wrapped inside it.
+func assertNames(t *testing.T, err error, operation string) {
+	t.Helper()
+
+	if err == nil || !strings.HasPrefix(err.Error(), operation+": ") || errors.Unwrap(err) == nil {
+		t.Errorf("error = %v, want the cause wrapped as %q", err, operation)
+	}
+}
+
 // A swallowed error would tell the sender that a lost message was sent.
 func TestSaveMessageReturnsAnInsertError(t *testing.T) {
 	t.Parallel()
@@ -208,9 +218,10 @@ func TestSaveMessageReturnsAnInsertError(t *testing.T) {
 	}
 
 	got, err := SaveMessage(db, alice.ID, bob.ID, "hello")
-	if err == nil || got != nil {
-		t.Errorf("SaveMessage = %v, %v, want no message and an error", got, err)
+	if got != nil {
+		t.Errorf("SaveMessage = %+v, want no message", *got)
 	}
+	assertNames(t, err, "save message")
 }
 
 // save stores a message that a test needs to exist already.
@@ -326,9 +337,8 @@ func TestListMessagesReturnsADatabaseError(t *testing.T) {
 		t.Fatalf("closing the database: %v", err)
 	}
 
-	if _, _, err := ListMessages(db, 1, 2, 0, 10); err == nil {
-		t.Error("ListMessages returned no error, want one")
-	}
+	_, _, err := ListMessages(db, 1, 2, 0, 10)
+	assertNames(t, err, "list messages")
 }
 
 // saveConversation stores count messages that alternate between two users, so
@@ -559,9 +569,7 @@ func TestMarkConversationReadReturnsADatabaseError(t *testing.T) {
 		t.Fatalf("closing the database: %v", err)
 	}
 
-	if err := MarkConversationRead(db, 1, 2); err == nil {
-		t.Error("MarkConversationRead returned no error, want one")
-	}
+	assertNames(t, MarkConversationRead(db, 1, 2), "mark conversation read")
 }
 
 func TestValidateMessageBodyTrims(t *testing.T) {
