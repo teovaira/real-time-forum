@@ -29,6 +29,51 @@ func TestValidateRegistrationAcceptsValidInput(t *testing.T) {
 	}
 }
 
+func TestValidateRegistrationChecksTheEmail(t *testing.T) {
+	t.Parallel()
+
+	const message = "must be a valid email of at most 254 characters"
+	const domain = "@test.dev"
+
+	tests := []struct {
+		name  string
+		email string
+		valid bool
+	}{
+		{"plain address", "alice@test.dev", true},
+		{"dots and a plus", "a.li+ce@mail.test.dev", true},
+		{"longest allowed", strings.Repeat("a", 254-len(domain)) + domain, true},
+		{"one character too long", strings.Repeat("a", 255-len(domain)) + domain, false},
+		{"empty", "", false},
+		{"whitespace only", "   ", false},
+		{"no at sign", "alice.test.dev", false},
+		{"nothing before the at sign", domain, false},
+		{"nothing after the at sign", "alice@", false},
+		{"display name", "Alice <alice@test.dev>", false},
+		{"angle brackets", "<alice@test.dev>", false},
+		{"trailing comment", "alice@test.dev (Alice)", false},
+		{"surrounding spaces", " alice@test.dev ", false},
+		{"two addresses", "alice@test.dev, bob@test.dev", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			in := validRegistration()
+			in.Email = tt.email
+			want := map[string]string{}
+			if !tt.valid {
+				want["email"] = message
+			}
+
+			if got := ValidateRegistration(in); !maps.Equal(got, want) {
+				t.Errorf("ValidateRegistration() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestValidateRegistrationChecksTheNickname(t *testing.T) {
 	t.Parallel()
 
