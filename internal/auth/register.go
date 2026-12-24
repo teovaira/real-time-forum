@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"real-time-forum/internal/database"
 	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 )
@@ -30,7 +31,13 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		// No look-up before the insert: two requests could both pass it. The
+		// UNIQUE constraint is what decides.
 		user, err := CreateUser(db, in)
+		if database.IsUniqueViolation(err) {
+			httpx.WriteError(w, http.StatusConflict, httpx.CodeConflict, "nickname already taken")
+			return
+		}
 		if err != nil {
 			httpx.WriteInternal(w, err, "auth: creating the user")
 			return
