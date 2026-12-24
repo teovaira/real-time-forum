@@ -74,6 +74,48 @@ func TestValidateRegistrationChecksTheEmail(t *testing.T) {
 	}
 }
 
+func TestValidateRegistrationChecksThePassword(t *testing.T) {
+	t.Parallel()
+
+	const message = "must be 8 to 72 bytes"
+
+	// A Greek letter takes 2 bytes and this emoji 4, so these cases tell a
+	// limit in bytes from one in characters.
+	tests := []struct {
+		name     string
+		password string
+		valid    bool
+	}{
+		{"shortest allowed", strings.Repeat("a", 8), true},
+		{"longest allowed", strings.Repeat("a", 72), true},
+		{"spaces only", strings.Repeat(" ", 8), true},
+		{"4 Greek letters are 8 bytes", strings.Repeat("λ", 4), true},
+		{"18 emoji are 72 bytes", strings.Repeat("🙂", 18), true},
+		{"empty", "", false},
+		{"one byte short", strings.Repeat("a", 7), false},
+		{"one byte too long", strings.Repeat("a", 73), false},
+		{"37 Greek letters are 74 bytes", strings.Repeat("λ", 37), false},
+		{"19 emoji are 76 bytes", strings.Repeat("🙂", 19), false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			in := validRegistration()
+			in.Password = tt.password
+			want := map[string]string{}
+			if !tt.valid {
+				want["password"] = message
+			}
+
+			if got := ValidateRegistration(in); !maps.Equal(got, want) {
+				t.Errorf("ValidateRegistration() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestValidateRegistrationChecksTheNickname(t *testing.T) {
 	t.Parallel()
 
