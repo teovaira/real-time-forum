@@ -125,6 +125,25 @@ func TestRegisterHandlerRejectsATakenNickname(t *testing.T) {
 	assertRefused(t, db, rec, 1)
 }
 
+func TestRegisterHandlerRejectsATakenEmail(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// Its email is bob@test.dev.
+	testutil.CreateUser(t, db, "bob")
+	in := validRegistration()
+	// Another letter case and another nickname: only the email collides.
+	in.Email = "BOB@test.dev"
+
+	rec := register(t, db, in)
+
+	testutil.AssertError(t, rec, http.StatusConflict, httpx.CodeConflict)
+	if got := errorMessage(t, rec); got != "email already taken" {
+		t.Errorf("message = %q, want %q", got, "email already taken")
+	}
+	assertRefused(t, db, rec, 1)
+}
+
 // errorMessage returns the message of the error envelope in rec.
 func errorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
