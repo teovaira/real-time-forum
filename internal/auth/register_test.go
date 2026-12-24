@@ -35,6 +35,41 @@ func TestRegisterHandlerAnswersCreatedWithTheNewUser(t *testing.T) {
 	testutil.AssertGolden(t, "self-user", testutil.DecodeBody[any](t, rec))
 }
 
+// assertRefused fails the test if a refused registration still set a cookie or
+// left the database with other than wantUsers accounts.
+func assertRefused(t *testing.T, db *sql.DB, rec *httptest.ResponseRecorder, wantUsers int) {
+	t.Helper()
+
+	if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("got %d cookies, want none", len(cookies))
+	}
+	var users int
+	if err := db.QueryRow("SELECT COUNT(*) FROM users").Scan(&users); err != nil {
+		t.Fatalf("counting the users: %v", err)
+	}
+	if users != wantUsers {
+		t.Errorf("got %d users, want %d", users, wantUsers)
+	}
+}
+
+func TestRegisterHandlerRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	in := validRegistration()
+	// The two fields the golden file names.
+	in.Nickname = "ab"
+	in.Password = "short"
+
+	rec := register(t, db, in)
+
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
+	}
+	testutil.AssertGolden(t, "error-validation", testutil.DecodeBody[any](t, rec))
+	assertRefused(t, db, rec, 0)
+}
+
 // Not parallel: t.Setenv forbids it.
 func TestRegisterHandlerMarksTheCookieSecureWhenConfigured(t *testing.T) {
 	t.Setenv("SECURE_COOKIES", "true")
