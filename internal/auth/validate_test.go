@@ -116,6 +116,57 @@ func TestValidateRegistrationChecksThePassword(t *testing.T) {
 	}
 }
 
+func TestValidateRegistrationChecksTheNames(t *testing.T) {
+	t.Parallel()
+
+	const message = "must be 1 to 50 characters"
+
+	fields := []struct {
+		key string
+		set func(in *RegisterInput, value string)
+	}{
+		{"firstName", func(in *RegisterInput, value string) { in.FirstName = value }},
+		{"lastName", func(in *RegisterInput, value string) { in.LastName = value }},
+	}
+
+	// A Greek letter takes 2 bytes, so the Greek cases tell a limit in
+	// characters from one in bytes.
+	tests := []struct {
+		name  string
+		value string
+		valid bool
+	}{
+		{"one character", "a", true},
+		{"longest allowed", strings.Repeat("a", 50), true},
+		{"50 Greek letters", strings.Repeat("λ", 50), true},
+		{"longest allowed between spaces", " " + strings.Repeat("a", 50) + " ", true},
+		{"space inside", "Mary Jane", true},
+		{"empty", "", false},
+		{"whitespace only", " \t\n ", false},
+		{"one character too long", strings.Repeat("a", 51), false},
+		{"51 Greek letters", strings.Repeat("λ", 51), false},
+	}
+
+	for _, field := range fields {
+		for _, tt := range tests {
+			t.Run(field.key+" "+tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				in := validRegistration()
+				field.set(&in, tt.value)
+				want := map[string]string{}
+				if !tt.valid {
+					want[field.key] = message
+				}
+
+				if got := ValidateRegistration(in); !maps.Equal(got, want) {
+					t.Errorf("ValidateRegistration() = %v, want %v", got, want)
+				}
+			})
+		}
+	}
+}
+
 func TestValidateRegistrationChecksTheNickname(t *testing.T) {
 	t.Parallel()
 
