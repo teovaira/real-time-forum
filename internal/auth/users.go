@@ -9,7 +9,8 @@ import (
 )
 
 // CreateUser hashes the password and stores a new user. It is the one way to
-// create an account, so no caller can store a plain password.
+// create an account, so no caller can store a plain password. It neither
+// validates nor trims, so the caller passes valid, trimmed input.
 func CreateUser(db *sql.DB, in RegisterInput) (*models.User, error) {
 	hash, err := HashPassword(in.Password)
 	if err != nil {

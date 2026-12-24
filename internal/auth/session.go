@@ -13,7 +13,7 @@ import (
 	"real-time-forum/internal/models"
 )
 
-// sessionDuration is how long a session stays valid after login.
+// sessionDuration is how long a session stays valid after it starts.
 const sessionDuration = 2 * time.Hour
 
 // CreateSession issues a session for userID, replacing any earlier one, because
@@ -134,8 +134,8 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 
 // setSessionCookie hands the session to the browser. HttpOnly keeps the token
 // from scripts, and SameSite=Strict keeps other sites from sending it. Secure is
-// a setting, because a browser does not send a Secure cookie over plain HTTP,
-// which local runs use.
+// a setting, because local runs use plain HTTP, where a browser may refuse a
+// Secure cookie.
 func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     models.SessionCookieName,
