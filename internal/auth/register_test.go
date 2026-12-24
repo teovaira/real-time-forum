@@ -182,6 +182,45 @@ func TestRegisterHandlerAnswersACleanErrorWhenTheDatabaseFails(t *testing.T) {
 	}
 }
 
+// Each case is one step from valid input, so a handler that answers the error
+// but carries on would store the account.
+func TestRegisterHandlerStoresNothingForARefusedRequest(t *testing.T) {
+	t.Parallel()
+
+	in := validRegistration()
+	unknownField := map[string]any{
+		"nickname": in.Nickname, "age": in.Age, "gender": in.Gender,
+		"firstName": in.FirstName, "lastName": in.LastName,
+		"email": in.Email, "password": in.Password,
+		"role": "admin",
+	}
+	shortPassword := validRegistration()
+	shortPassword.Password = "short"
+
+	tests := []struct {
+		name   string
+		body   any
+		status int
+		code   httpx.ErrorCode
+	}{
+		{"an unknown field", unknownField, http.StatusBadRequest, httpx.CodeBadRequest},
+		{"one invalid field", shortPassword, http.StatusUnprocessableEntity, httpx.CodeValidation},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+
+			rec := register(t, db, tt.body)
+
+			testutil.AssertError(t, rec, tt.status, tt.code)
+			assertRefused(t, db, rec, 0)
+		})
+	}
+}
+
 // errorMessage returns the message of the error envelope in rec.
 func errorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
