@@ -106,6 +106,36 @@ func TestRegisterHandlerTrimsEverythingButThePassword(t *testing.T) {
 	}
 }
 
+func TestRegisterHandlerRejectsATakenNickname(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	testutil.CreateUser(t, db, "alice")
+	in := validRegistration()
+	// Another letter case and another email: only the nickname collides.
+	in.Nickname = "ALICE"
+	in.Email = "other@test.dev"
+
+	rec := register(t, db, in)
+
+	testutil.AssertError(t, rec, http.StatusConflict, httpx.CodeConflict)
+	if got := errorMessage(t, rec); got != "nickname already taken" {
+		t.Errorf("message = %q, want %q", got, "nickname already taken")
+	}
+	assertRefused(t, db, rec, 1)
+}
+
+// errorMessage returns the message of the error envelope in rec.
+func errorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+
+	return testutil.DecodeBody[struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}](t, rec).Error.Message
+}
+
 // DecodeJSON accepts null and leaves the input empty, so the field rules are
 // what must refuse it.
 func TestRegisterHandlerRejectsANullBody(t *testing.T) {
