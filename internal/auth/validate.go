@@ -8,6 +8,9 @@ import (
 // maxEmailLength is the longest address that mail delivery can carry.
 const maxEmailLength = 254
 
+// minPasswordBytes is the shortest password an account accepts.
+const minPasswordBytes = 8
+
 // nicknamePattern allows ASCII only: the database ignores letter case for ASCII
 // alone, so this keeps two nicknames from differing only in case.
 var nicknamePattern = regexp.MustCompile(`^[A-Za-z0-9_]{3,20}$`)
@@ -36,6 +39,10 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	address, err := mail.ParseAddress(in.Email)
 	if err != nil || address.Address != in.Email || len(in.Email) > maxEmailLength {
 		errs["email"] = "must be a valid email of at most 254 characters"
+	}
+	// len counts bytes, which is what bcrypt limits.
+	if len(in.Password) < minPasswordBytes || len(in.Password) > maxPasswordBytes {
+		errs["password"] = "must be 8 to 72 bytes"
 	}
 	return errs
 }
