@@ -65,5 +65,11 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	if in.Age < minAge || in.Age > maxAge {
 		errs["age"] = "must be from 13 to 120"
 	}
+	// The exact values of the database's CHECK on gender.
+	switch in.Gender {
+	case "male", "female", "other":
+	default:
+		errs["gender"] = "must be male, female or other"
+	}
 	return errs
 }
