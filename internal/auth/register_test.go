@@ -74,7 +74,7 @@ func TestRegisterHandlerRejectsInvalidInput(t *testing.T) {
 	assertRefused(t, db, rec, 0)
 }
 
-func TestRegisterHandlerTrimsEverythingButThePassword(t *testing.T) {
+func TestRegisterHandlerTrimsNicknameEmailAndNamesButNotThePassword(t *testing.T) {
 	t.Parallel()
 
 	db := testutil.NewTestDB(t)
