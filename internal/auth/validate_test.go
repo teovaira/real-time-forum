@@ -152,6 +152,43 @@ func TestValidateRegistrationChecksThePassword(t *testing.T) {
 	}
 }
 
+func TestValidateRegistrationChecksTheGender(t *testing.T) {
+	t.Parallel()
+
+	const message = "must be male, female or other"
+
+	tests := []struct {
+		name   string
+		gender string
+		valid  bool
+	}{
+		{"male", "male", true},
+		{"female", "female", true},
+		{"other", "other", true},
+		{"empty", "", false},
+		{"capitalised", "Female", false},
+		{"surrounding spaces", " male ", false},
+		{"unknown word", "unknown", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			in := validRegistration()
+			in.Gender = tt.gender
+			want := map[string]string{}
+			if !tt.valid {
+				want["gender"] = message
+			}
+
+			if got := ValidateRegistration(in); !maps.Equal(got, want) {
+				t.Errorf("ValidateRegistration() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestValidateRegistrationChecksTheNames(t *testing.T) {
 	t.Parallel()
 
