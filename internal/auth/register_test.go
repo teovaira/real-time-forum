@@ -36,6 +36,21 @@ func TestRegisterHandlerAnswersCreatedWithTheNewUser(t *testing.T) {
 }
 
 // Not parallel: t.Setenv forbids it.
+func TestRegisterHandlerMarksTheCookieSecureWhenConfigured(t *testing.T) {
+	t.Setenv("SECURE_COOKIES", "true")
+
+	rec := register(t, testutil.NewTestDB(t), validRegistration())
+
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want 1", len(cookies))
+	}
+	if !cookies[0].Secure {
+		t.Errorf("cookie = %q, want Secure", cookies[0].Raw)
+	}
+}
+
+// Not parallel: t.Setenv forbids it.
 func TestRegisterHandlerLogsTheNewUserIn(t *testing.T) {
 	t.Setenv("SECURE_COOKIES", "")
 	db := testutil.NewTestDB(t)
