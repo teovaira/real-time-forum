@@ -3,7 +3,12 @@ package auth
 import (
 	"net/mail"
 	"regexp"
+	"strings"
+	"unicode/utf8"
 )
+
+// maxNameLength is the longest first or last name, in characters.
+const maxNameLength = 50
 
 // maxEmailLength is the longest address that mail delivery can carry.
 const maxEmailLength = 254
@@ -43,6 +48,12 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	// len counts bytes, which is what bcrypt limits.
 	if len(in.Password) < minPasswordBytes || len(in.Password) > maxPasswordBytes {
 		errs["password"] = "must be 8 to 72 bytes"
+	}
+	for field, name := range map[string]string{"firstName": in.FirstName, "lastName": in.LastName} {
+		length := utf8.RuneCountInString(strings.TrimSpace(name))
+		if length == 0 || length > maxNameLength {
+			errs[field] = "must be 1 to 50 characters"
+		}
 	}
 	return errs
 }
