@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -132,7 +133,9 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 }
 
 // setSessionCookie hands the session to the browser. HttpOnly keeps the token
-// from scripts, and SameSite=Strict keeps other sites from sending it.
+// from scripts, and SameSite=Strict keeps other sites from sending it. Secure is
+// a setting, because a browser does not send a Secure cookie over plain HTTP,
+// which local runs use.
 func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     models.SessionCookieName,
@@ -140,6 +143,7 @@ func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) 
 		Path:     "/",
 		Expires:  expiresAt,
 		HttpOnly: true,
+		Secure:   os.Getenv("SECURE_COOKIES") == "true",
 		SameSite: http.SameSiteStrictMode,
 	})
 }
