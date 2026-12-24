@@ -17,6 +17,11 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		if errs := ValidateRegistration(in); len(errs) != 0 {
+			httpx.WriteValidationError(w, errs)
+			return
+		}
+
 		user, err := CreateUser(db, in)
 		if err != nil {
 			httpx.WriteInternal(w, err, "auth: creating the user")
