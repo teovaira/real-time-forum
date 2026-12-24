@@ -152,6 +152,21 @@ func TestValidateRegistrationChecksThePassword(t *testing.T) {
 	}
 }
 
+// The mail parser's work grows with the square of a comment's length, so an
+// over-long address must be refused without parsing it. The answer is the same
+// either way; the allocations show whether the parser ran.
+// Not parallel: allocations are counted for the whole process.
+func TestValidateRegistrationRefusesAnOverlongEmailCheaply(t *testing.T) {
+	in := validRegistration()
+	in.Email = "alice@test.dev (" + strings.Repeat("a", 10_000) + ")"
+
+	allocations := testing.AllocsPerRun(1, func() { ValidateRegistration(in) })
+
+	if allocations > 1000 {
+		t.Errorf("ValidateRegistration() made %v allocations, want at most 1000", allocations)
+	}
+}
+
 func TestValidateRegistrationChecksTheGender(t *testing.T) {
 	t.Parallel()
 
