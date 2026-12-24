@@ -4,13 +4,46 @@ import (
 	"database/sql"
 	"errors"
 
+	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
 )
 
 // CreateUser hashes the password and stores a new user. It is the one way to
 // create an account, so no caller can store a plain password.
 func CreateUser(db *sql.DB, in RegisterInput) (*models.User, error) {
-	return nil, errors.New("not implemented")
+	hash, err := HashPassword(in.Password)
+	if err != nil {
+		return nil, err
+	}
+
+	createdAt := clock.NowString()
+	result, err := db.Exec(
+		`INSERT INTO users (nickname, email, password_hash, first_name, last_name, age, gender, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.Nickname, in.Email, hash, in.FirstName, in.LastName, in.Age, in.Gender, createdAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	user := &models.User{
+		Nickname:     in.Nickname,
+		Email:        in.Email,
+		PasswordHash: hash,
+		FirstName:    in.FirstName,
+		LastName:     in.LastName,
+		Age:          in.Age,
+		Gender:       in.Gender,
+	}
+	if user.ID, err = result.LastInsertId(); err != nil {
+		return nil, err
+	}
+	// Parsed back from the stored text, so the returned time equals the one a
+	// later read gives: the column keeps whole seconds.
+	if user.CreatedAt, err = clock.Parse(createdAt); err != nil {
+		return nil, err
+	}
+	return user, nil
 }
 
 // FindUserByIdentifier looks a user up by nickname or email, ignoring case,
