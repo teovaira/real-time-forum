@@ -90,6 +90,11 @@ func TestValidateRegistrationChecksTheEmail(t *testing.T) {
 		{"trailing comment", "alice@test.dev (Alice)", false},
 		{"surrounding spaces", " alice@test.dev ", false},
 		{"two addresses", "alice@test.dev, bob@test.dev", false},
+		// The database ignores letter case for ASCII alone, so any other letter
+		// would let two accounts differ only in case.
+		{"accented letter before the at sign", "é@test.dev", false},
+		{"Greek domain", "alice@τεστ.dev", false},
+		{"invisible character", "ali\u200bce@test.dev", false},
 	}
 
 	for _, tt := range tests {
