@@ -280,6 +280,9 @@ func TestRegisterHandlerLeavesTheCookieInsecureWhenSetToFalse(t *testing.T) {
 func TestRegisterHandlerLogsTheNewUserIn(t *testing.T) {
 	t.Setenv("SECURE_COOKIES", "")
 	db := testutil.NewTestDB(t)
+	// An earlier account, so a session for the first user would not resolve to
+	// the new one.
+	testutil.CreateUser(t, db, "bob")
 
 	rec := register(t, db, validRegistration())
 
