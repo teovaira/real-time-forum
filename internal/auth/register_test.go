@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -142,6 +143,43 @@ func TestRegisterHandlerRejectsATakenEmail(t *testing.T) {
 		t.Errorf("message = %q, want %q", got, "email already taken")
 	}
 	assertRefused(t, db, rec, 1)
+}
+
+func TestRegisterHandlerAnswersACleanErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		table     string
+		wantUsers int
+	}{
+		{"the user cannot be stored", "users", 0},
+		// The account stays: the user can log in with it.
+		{"the session cannot be stored", "sessions", 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			// The table name comes from the cases above, and a trigger's name
+			// takes no placeholder.
+			_, err := db.Exec("CREATE TRIGGER fail BEFORE INSERT ON " + tt.table +
+				" BEGIN SELECT RAISE(ABORT, 'secret detail'); END")
+			if err != nil {
+				t.Fatalf("creating the trigger: %v", err)
+			}
+
+			rec := register(t, db, validRegistration())
+
+			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+			if strings.Contains(rec.Body.String(), "secret detail") {
+				t.Errorf("body = %s, want no database detail", rec.Body.String())
+			}
+			assertRefused(t, db, rec, tt.wantUsers)
+		})
+	}
 }
 
 // errorMessage returns the message of the error envelope in rec.
