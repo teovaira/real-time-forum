@@ -10,6 +10,13 @@ import (
 // maxNameLength is the longest first or last name, in characters.
 const maxNameLength = 50
 
+// minAge and maxAge repeat the database's CHECK on age, so a value outside it
+// gets a message for its field instead of failing the insert.
+const (
+	minAge = 13
+	maxAge = 120
+)
+
 // maxEmailLength is the longest address that mail delivery can carry.
 const maxEmailLength = 254
 
@@ -54,6 +61,9 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 		if length == 0 || length > maxNameLength {
 			errs[field] = "must be 1 to 50 characters"
 		}
+	}
+	if in.Age < minAge || in.Age > maxAge {
+		errs["age"] = "must be from 13 to 120"
 	}
 	return errs
 }
