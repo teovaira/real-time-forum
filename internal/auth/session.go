@@ -131,6 +131,19 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 	return &session, nil
 }
 
+// setSessionCookie hands the session to the browser. HttpOnly keeps the token
+// from scripts, and SameSite=Strict keeps other sites from sending it.
+func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     models.SessionCookieName,
+		Value:    token,
+		Path:     "/",
+		Expires:  expiresAt,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
 // DestroySession deletes the session for token, so a logged-out cookie is
 // worthless even if a client keeps it.
 func DestroySession(db *sql.DB, token string) error {

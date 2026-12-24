@@ -23,6 +23,14 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		token, expiresAt, err := CreateSession(db, user.ID)
+		if err != nil {
+			httpx.WriteInternal(w, err, "auth: starting the new user's session")
+			return
+		}
+		// Before WriteJSON: headers set after the status is sent are lost.
+		setSessionCookie(w, token, expiresAt)
+
 		httpx.WriteJSON(w, http.StatusCreated, models.SelfUser{
 			ID:        user.ID,
 			Nickname:  user.Nickname,
