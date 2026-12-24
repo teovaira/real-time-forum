@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"real-time-forum/internal/httpx"
+	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
 
@@ -70,6 +71,39 @@ func TestRegisterHandlerRejectsInvalidInput(t *testing.T) {
 	}
 	testutil.AssertGolden(t, "error-validation", testutil.DecodeBody[any](t, rec))
 	assertRefused(t, db, rec, 0)
+}
+
+func TestRegisterHandlerTrimsEverythingButThePassword(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	in := validRegistration()
+	in.Nickname = "  alice "
+	in.Email = "\talice@test.dev\n"
+	in.FirstName = " Alice "
+	in.LastName = " Johnson "
+	in.Password = " password123 "
+
+	rec := register(t, db, in)
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	got := testutil.DecodeBody[models.SelfUser](t, rec)
+	want := models.SelfUser{
+		ID: got.ID, Nickname: "alice", Email: "alice@test.dev",
+		FirstName: "Alice", LastName: "Johnson", Age: 25, Gender: "female",
+	}
+	if got != want {
+		t.Errorf("user = %+v, want %+v", got, want)
+	}
+	var hash string
+	if err := db.QueryRow("SELECT password_hash FROM users WHERE id = ?", got.ID).Scan(&hash); err != nil {
+		t.Fatalf("reading the password hash: %v", err)
+	}
+	if !CheckPassword(hash, in.Password) {
+		t.Error("the password was changed before it was hashed")
+	}
 }
 
 // DecodeJSON accepts null and leaves the input empty, so the field rules are
