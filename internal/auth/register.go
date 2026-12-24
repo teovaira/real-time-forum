@@ -10,6 +10,15 @@ import (
 	"real-time-forum/internal/models"
 )
 
+// takenMessage names the field a duplicate registration collided on. The users
+// table has two UNIQUE columns, and SQLite's message holds the one that failed.
+func takenMessage(err error) string {
+	if strings.Contains(err.Error(), "users.email") {
+		return "email already taken"
+	}
+	return "nickname already taken"
+}
+
 // RegisterHandler creates an account and logs it in, so a new user does not
 // have to enter the same credentials twice.
 func RegisterHandler(db *sql.DB) http.HandlerFunc {
@@ -35,7 +44,7 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 		// UNIQUE constraint is what decides.
 		user, err := CreateUser(db, in)
 		if database.IsUniqueViolation(err) {
-			httpx.WriteError(w, http.StatusConflict, httpx.CodeConflict, "nickname already taken")
+			httpx.WriteError(w, http.StatusConflict, httpx.CodeConflict, takenMessage(err))
 			return
 		}
 		if err != nil {
