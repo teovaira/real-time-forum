@@ -2,11 +2,13 @@ package auth
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/testutil"
 )
 
@@ -67,6 +69,19 @@ func TestRegisterHandlerRejectsInvalidInput(t *testing.T) {
 		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
 	}
 	testutil.AssertGolden(t, "error-validation", testutil.DecodeBody[any](t, rec))
+	assertRefused(t, db, rec, 0)
+}
+
+// DecodeJSON accepts null and leaves the input empty, so the field rules are
+// what must refuse it.
+func TestRegisterHandlerRejectsANullBody(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+
+	rec := register(t, db, json.RawMessage("null"))
+
+	testutil.AssertError(t, rec, http.StatusUnprocessableEntity, httpx.CodeValidation)
 	assertRefused(t, db, rec, 0)
 }
 
