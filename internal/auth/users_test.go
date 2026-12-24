@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -8,6 +9,28 @@ import (
 	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
+
+// CreateUser does not validate, but it must not store an account whose password
+// could not be hashed.
+func TestCreateUserStoresNothingForAPasswordItCannotHash(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	in := validRegistration()
+	in.Password = strings.Repeat("a", 73)
+
+	if _, err := CreateUser(db, in); err == nil {
+		t.Error("CreateUser() error = nil, want one for a 73-byte password")
+	}
+
+	var users int
+	if err := db.QueryRow("SELECT COUNT(*) FROM users").Scan(&users); err != nil {
+		t.Fatalf("counting the users: %v", err)
+	}
+	if users != 0 {
+		t.Errorf("got %d users, want none", users)
+	}
+}
 
 // Failure messages here never print a models.User: it holds the password hash.
 func TestCreateUserStoresTheUserAndReturnsIt(t *testing.T) {
