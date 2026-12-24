@@ -77,6 +77,19 @@ func TestNewHandlerAnswersAJSON404ForAnUnroutedAPIRequest(t *testing.T) {
 	testutil.AssertError(t, w, http.StatusNotFound, httpx.CodeNotFound)
 }
 
+// An empty body is refused with a 422 only if the request reaches the
+// registration handler.
+func TestNewHandlerMountsRegistration(t *testing.T) {
+	t.Parallel()
+
+	handler := app.NewHandler(testutil.NewTestDB(t), chat.NewHub(), newWebDir(t))
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, testutil.NewJSONRequest(t, http.MethodPost, "/api/register", map[string]any{}, nil))
+
+	testutil.AssertError(t, w, http.StatusUnprocessableEntity, httpx.CodeValidation)
+}
+
 // The "/" mount takes every method, so the page handler answers this request.
 // Were it mounted for GET only, the router would answer 405, and API calls with
 // other methods would never reach the handler either.
