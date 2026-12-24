@@ -29,6 +29,42 @@ func TestValidateRegistrationAcceptsValidInput(t *testing.T) {
 	}
 }
 
+func TestValidateRegistrationChecksTheAge(t *testing.T) {
+	t.Parallel()
+
+	const message = "must be from 13 to 120"
+
+	tests := []struct {
+		name  string
+		age   int
+		valid bool
+	}{
+		{"youngest allowed", 13, true},
+		{"oldest allowed", 120, true},
+		{"one year too young", 12, false},
+		{"one year too old", 121, false},
+		{"missing", 0, false},
+		{"negative", -20, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			in := validRegistration()
+			in.Age = tt.age
+			want := map[string]string{}
+			if !tt.valid {
+				want["age"] = message
+			}
+
+			if got := ValidateRegistration(in); !maps.Equal(got, want) {
+				t.Errorf("ValidateRegistration() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestValidateRegistrationChecksTheEmail(t *testing.T) {
 	t.Parallel()
 
