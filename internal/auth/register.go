@@ -3,6 +3,7 @@ package auth
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
@@ -16,6 +17,13 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 		if !httpx.DecodeJSON(w, r, &in) {
 			return
 		}
+
+		// Trimmed here, so what is validated is what gets stored. The password
+		// stays as typed: a login has to send the same bytes.
+		in.Nickname = strings.TrimSpace(in.Nickname)
+		in.Email = strings.TrimSpace(in.Email)
+		in.FirstName = strings.TrimSpace(in.FirstName)
+		in.LastName = strings.TrimSpace(in.LastName)
 
 		if errs := ValidateRegistration(in); len(errs) != 0 {
 			httpx.WriteValidationError(w, errs)
