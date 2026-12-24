@@ -260,6 +260,22 @@ func TestRegisterHandlerMarksTheCookieSecureWhenConfigured(t *testing.T) {
 	}
 }
 
+// `make dev` sets the variable to false, which must not turn the flag on.
+// Not parallel: t.Setenv forbids it.
+func TestRegisterHandlerLeavesTheCookieInsecureWhenSetToFalse(t *testing.T) {
+	t.Setenv("SECURE_COOKIES", "false")
+
+	rec := register(t, testutil.NewTestDB(t), validRegistration())
+
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want 1", len(cookies))
+	}
+	if cookies[0].Secure {
+		t.Errorf("cookie = %q, want no Secure", cookies[0].Raw)
+	}
+}
+
 // Not parallel: t.Setenv forbids it.
 func TestRegisterHandlerLogsTheNewUserIn(t *testing.T) {
 	t.Setenv("SECURE_COOKIES", "")
