@@ -38,6 +38,14 @@ type RegisterInput struct {
 	Password  string `json:"password"`
 }
 
+// isBareAddress reports whether email is an address and nothing else.
+// ParseAddress reads a mail header, so it also accepts a display name or a
+// comment, and only an input that is the address itself may be stored.
+func isBareAddress(email string) bool {
+	address, err := mail.ParseAddress(email)
+	return err == nil && address.Address == email
+}
+
 // ValidateRegistration returns a message for each invalid field, keyed by its
 // JSON name; an empty map means the input is valid. It touches no database, so
 // every rule can be tested on its own.
@@ -46,10 +54,9 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	if !nicknamePattern.MatchString(in.Nickname) {
 		errs["nickname"] = "must be 3 to 20 letters, digits or underscores"
 	}
-	// ParseAddress reads a mail header, so it also accepts a display name or a
-	// comment. Only an input that is the address itself may be stored.
-	address, err := mail.ParseAddress(in.Email)
-	if err != nil || address.Address != in.Email || len(in.Email) > maxEmailLength {
+	// The length comes first: the parser's work grows with the square of a
+	// comment's length, and a request body may be 1 MiB.
+	if len(in.Email) > maxEmailLength || !isBareAddress(in.Email) {
 		errs["email"] = "must be a valid email of at most 254 characters"
 	}
 	// len counts bytes, which is what bcrypt limits.
