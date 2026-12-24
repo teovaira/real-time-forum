@@ -1,0 +1,65 @@
+package auth
+
+import (
+	"testing"
+	"time"
+
+	"real-time-forum/internal/clock"
+	"real-time-forum/internal/models"
+	"real-time-forum/internal/testutil"
+)
+
+// Failure messages here never print a models.User: it holds the password hash.
+func TestCreateUserStoresTheUserAndReturnsIt(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	in := validRegistration()
+
+	got, err := CreateUser(db, in)
+	if err != nil {
+		t.Fatalf("CreateUser() error = %v", err)
+	}
+
+	var (
+		stored    models.User
+		createdAt string
+	)
+	err = db.QueryRow(`
+		SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
+		FROM users`,
+	).Scan(
+		&stored.ID, &stored.Nickname, &stored.Email, &stored.PasswordHash,
+		&stored.FirstName, &stored.LastName, &stored.Age, &stored.Gender, &createdAt,
+	)
+	if err != nil {
+		t.Fatalf("reading the stored user: %v", err)
+	}
+	stored.CreatedAt, err = clock.Parse(createdAt)
+	if err != nil {
+		t.Fatalf("parsing the stored creation time %q: %v", createdAt, err)
+	}
+
+	gotFields := models.SelfUser{
+		ID: stored.ID, Nickname: stored.Nickname, Email: stored.Email,
+		FirstName: stored.FirstName, LastName: stored.LastName,
+		Age: stored.Age, Gender: stored.Gender,
+	}
+	wantFields := models.SelfUser{
+		ID: stored.ID, Nickname: in.Nickname, Email: in.Email,
+		FirstName: in.FirstName, LastName: in.LastName,
+		Age: in.Age, Gender: in.Gender,
+	}
+	if gotFields != wantFields {
+		t.Errorf("stored user = %+v, want %+v", gotFields, wantFields)
+	}
+	if !CheckPassword(stored.PasswordHash, in.Password) {
+		t.Error("the stored hash does not match the password")
+	}
+	if age := time.Since(stored.CreatedAt); age < 0 || age > time.Minute {
+		t.Errorf("stored creation time = %v, want about now", stored.CreatedAt)
+	}
+	if *got != stored {
+		t.Error("CreateUser() returned a user that differs from the stored one")
+	}
+}
