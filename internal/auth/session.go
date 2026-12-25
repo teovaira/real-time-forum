@@ -21,8 +21,8 @@ const sessionDuration = 2 * time.Hour
 func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time, err error) {
 	// One transaction, because two logins of the same user could otherwise
 	// interleave their DELETE and INSERT and the second INSERT would hit the
-	// UNIQUE user_id. The transaction starts with a write, so it takes the
-	// write lock at once and a second login waits for it, up to the busy timeout.
+	// UNIQUE user_id. Every transaction takes the write lock as it begins, so a
+	// second login waits here, up to the busy timeout.
 	tx, err := db.Begin()
 	if err != nil {
 		return "", time.Time{}, err
