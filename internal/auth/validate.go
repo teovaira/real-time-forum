@@ -46,6 +46,16 @@ func isBareAddress(email string) bool {
 	return err == nil && address.Address == email
 }
 
+// isASCII reports whether s holds ASCII characters only.
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
 // ValidateRegistration returns a message for each invalid field, keyed by its
 // JSON name; an empty map means the input is valid. It touches no database, so
 // every rule can be tested on its own.
@@ -55,8 +65,9 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 		errs["nickname"] = "must be 3 to 20 letters, digits or underscores"
 	}
 	// The length comes first: the parser's work grows with the square of a
-	// comment's length, and a request body may be 1 MiB.
-	if len(in.Email) > maxEmailLength || !isBareAddress(in.Email) {
+	// comment's length, and a request body may be 1 MiB. ASCII only, because the
+	// database ignores letter case for ASCII alone.
+	if len(in.Email) > maxEmailLength || !isASCII(in.Email) || !isBareAddress(in.Email) {
 		errs["email"] = "must be a valid email of at most 254 characters"
 	}
 	// len counts bytes, which is what bcrypt limits.
