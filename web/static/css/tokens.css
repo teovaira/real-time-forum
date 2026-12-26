@@ -5,18 +5,24 @@
  */
 :root {
   /* ── Colors ── */
-  --color-bg-base: #080810;
-  --color-bg-surface: #0f0f1a;
-  --color-bg-elevated: #161625;
+  --color-bg-base-rgb: 8, 8, 16;
+  --color-bg-base: rgb(var(--color-bg-base-rgb));
+  --color-bg-surface-rgb: 15, 15, 26;
+  --color-bg-surface: rgb(var(--color-bg-surface-rgb));
+  --color-bg-elevated-rgb: 22, 22, 37;
+  --color-bg-elevated: rgb(var(--color-bg-elevated-rgb));
+  --color-bg-panel-rgb: 12, 10, 28;
 
   --color-border: #2a1f3d;
   --color-border-subtle: #1a1228;
 
   --color-text-primary: #e8e0f0;
-  --color-text-secondary: #9980bb;
+  --color-text-secondary-rgb: 153, 128, 187;
+  --color-text-secondary: rgb(var(--color-text-secondary-rgb));
   --color-text-muted: #55446a;
 
-  --color-accent-purple: #b44fff;
+  --color-accent-purple-rgb: 180, 79, 255;
+  --color-accent-purple: rgb(var(--color-accent-purple-rgb));
   --color-accent-purple-hover: #c970ff;
   --color-accent-pink-rgb: 255, 45, 120;
   --color-accent-pink: rgb(var(--color-accent-pink-rgb));
@@ -39,16 +45,16 @@
   --bg-page-image:
     linear-gradient(
       180deg,
-      rgba(8, 8, 16, 0.24) 0%,
-      rgba(8, 8, 16, 0.44) 48%,
-      rgba(8, 8, 16, 0.76) 100%
+      rgba(var(--color-bg-base-rgb), 0.24) 0%,
+      rgba(var(--color-bg-base-rgb), 0.44) 48%,
+      rgba(var(--color-bg-base-rgb), 0.76) 100%
     ),
     radial-gradient(circle at 18% 16%, rgba(var(--color-accent-pink-rgb), 0.14), transparent 36%),
-    radial-gradient(circle at 82% 34%, rgba(180, 79, 255, 0.16), transparent 40%),
+    radial-gradient(circle at 82% 34%, rgba(var(--color-accent-purple-rgb), 0.16), transparent 40%),
     url('/static/images/cyberpunk.png');
 
   /* ── Glows ── */
-  --glow-purple: 0 0 16px rgba(180, 79, 255, 0.4);
+  --glow-purple: 0 0 16px rgba(var(--color-accent-purple-rgb), 0.4);
   --glow-pink: 0 0 16px rgba(var(--color-accent-pink-rgb), 0.4);
   --glow-cyan: 0 0 16px rgba(var(--color-accent-cyan-rgb), 0.35);
 
