@@ -68,7 +68,7 @@ func ValidateRegistration(in RegisterInput) map[string]string {
 	// comment's length, and a request body may be 1 MiB. ASCII only, because the
 	// database ignores letter case for ASCII alone.
 	if len(in.Email) > maxEmailLength || !isASCII(in.Email) || !isBareAddress(in.Email) {
-		errs["email"] = "must be a valid email of at most 254 characters"
+		errs["email"] = "must be a valid email of at most 254 characters, with no accented or non-English letters"
 	}
 	// len counts bytes, which is what bcrypt limits.
 	if len(in.Password) < minPasswordBytes || len(in.Password) > maxPasswordBytes {
