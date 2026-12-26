@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,7 +13,7 @@ import (
 	"real-time-forum/internal/models"
 )
 
-// sessionDuration is how long a session stays valid after login.
+// sessionDuration is how long a session stays valid after it starts.
 const sessionDuration = 2 * time.Hour
 
 // CreateSession issues a session for userID, replacing any earlier one, because
@@ -20,8 +21,8 @@ const sessionDuration = 2 * time.Hour
 func CreateSession(db *sql.DB, userID int64) (token string, expiresAt time.Time, err error) {
 	// One transaction, because two logins of the same user could otherwise
 	// interleave their DELETE and INSERT and the second INSERT would hit the
-	// UNIQUE user_id. The transaction starts with a write, so it takes the
-	// write lock at once and a second login waits for it, up to the busy timeout.
+	// UNIQUE user_id. Every transaction takes the write lock as it begins, so a
+	// second login waits here, up to the busy timeout.
 	tx, err := db.Begin()
 	if err != nil {
 		return "", time.Time{}, err
@@ -129,6 +130,22 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 	}
 
 	return &session, nil
+}
+
+// setSessionCookie hands the session to the browser. HttpOnly keeps the token
+// from scripts, and SameSite=Strict keeps other sites from sending it. Secure is
+// a setting, because local runs use plain HTTP, where a browser may refuse a
+// Secure cookie.
+func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     models.SessionCookieName,
+		Value:    token,
+		Path:     "/",
+		Expires:  expiresAt,
+		HttpOnly: true,
+		Secure:   os.Getenv("SECURE_COOKIES") == "true",
+		SameSite: http.SameSiteStrictMode,
+	})
 }
 
 // DestroySession deletes the session for token, so a logged-out cookie is

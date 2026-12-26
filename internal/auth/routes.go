@@ -12,4 +12,5 @@ type SessionEndFunc func(userID int64)
 
 // RegisterRoutes mounts the account routes on mux.
 func RegisterRoutes(mux *http.ServeMux, db *sql.DB, onSessionEnd SessionEndFunc) {
+	mux.Handle("POST /api/register", RegisterHandler(db))
 }
