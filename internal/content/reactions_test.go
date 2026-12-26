@@ -15,7 +15,8 @@ func newReactionTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db := testutil.NewTestDB(t)
 	author := testutil.CreateUser(t, db, "fixtureauthor").ID
-	// Explicit IDs preserve the original test cases, including overlapping targets.
+	// Posts and comments share these IDs so that queries using the wrong
+	// target type can be detected by the tests.
 	for _, id := range []int64{10, 20, 30, 40, 50} {
 		if _, err := db.Exec("INSERT INTO posts (id,user_id,title,body,created_at) VALUES (?,?,?,?,?)", id, author, "Title", "Body", "2026-01-01T00:00:00Z"); err != nil {
 			t.Fatal(err)

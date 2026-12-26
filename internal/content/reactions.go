@@ -13,11 +13,7 @@ import (
 // either table.
 var ErrTargetNotFound = errors.New("reaction target not found")
 
-// ReactionCounts stores the total number of likes and dislikes for a target.
-//
-// The structure is used by CountReactions to return aggregated reaction counts
-// for posts or comments. Each map entry associates a target ID with its
-// corresponding number of likes and dislikes.
+// ReactionCounts holds the likes and dislikes of one post or comment.
 type ReactionCounts struct {
 	// Likes is the total number of positive reactions for the target.
 	Likes int
