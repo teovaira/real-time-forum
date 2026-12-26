@@ -42,26 +42,38 @@ type ReactionCounts struct {
 //   - Nil if the operation completes successfully.
 //   - An error if a database query or update fails.
 func UpsertReaction(db *sql.DB, target models.ReactionTarget, targetID int64, userID int64, value models.ReactionValue) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin transaction for upsert reaction: %w", err)
+	}
+	defer tx.Rollback()
 	var currentValue models.ReactionValue
-	row := db.QueryRow("SELECT value FROM reactions WHERE user_id=? AND target_id=? AND target_type=?", userID, targetID, target)
-	err := row.Scan(&currentValue)
+	row := tx.QueryRow("SELECT value FROM reactions WHERE user_id=? AND target_id=? AND target_type=?", userID, targetID, target)
+	err = row.Scan(&currentValue)
 
-	if err == sql.ErrNoRows {
-		return insertReaction(db, target, targetID, userID, value)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = insertReaction(tx, target, targetID, userID, value)
+	} else if err != nil {
+		return fmt.Errorf("query current reaction for user %d and %s %d: %w", userID, target, targetID, err)
+	} else if currentValue == value {
+		err = deleteReaction(tx, target, targetID, userID)
+	} else {
+		err = updateReaction(tx, target, targetID, userID, value)
 	}
 	if err != nil {
-		return fmt.Errorf("query current reaction for user %d and %s %d: %w", userID, target, targetID, err)
+		return err
 	}
-	if currentValue == value {
-		return deleteReaction(db, target, targetID, userID)
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("commit transaction for upsert reaction: %w", err)
 	}
-	return updateReaction(db, target, targetID, userID, value)
+	return nil
 }
 
 // insertReaction adds a new reaction row for a user and target.
-func insertReaction(db *sql.DB, target models.ReactionTarget, targetID, userID int64, value models.ReactionValue) error {
+func insertReaction(tx *sql.Tx, target models.ReactionTarget, targetID, userID int64, value models.ReactionValue) error {
 	currentTime := clock.NowString()
-	_, err := db.Exec(
+	_, err := tx.Exec(
 		"INSERT INTO reactions (user_id, target_id, target_type, value, created_at) VALUES (?, ?, ?, ?, ?)",
 		userID, targetID, target, value, currentTime,
 	)
@@ -72,8 +84,8 @@ func insertReaction(db *sql.DB, target models.ReactionTarget, targetID, userID i
 }
 
 // deleteReaction removes an existing reaction row for a user and target.
-func deleteReaction(db *sql.DB, target models.ReactionTarget, targetID, userID int64) error {
-	_, err := db.Exec(
+func deleteReaction(tx *sql.Tx, target models.ReactionTarget, targetID, userID int64) error {
+	_, err := tx.Exec(
 		"DELETE FROM reactions WHERE user_id=? AND target_id=? AND target_type=?",
 		userID, targetID, target,
 	)
@@ -84,8 +96,8 @@ func deleteReaction(db *sql.DB, target models.ReactionTarget, targetID, userID i
 }
 
 // updateReaction changes the value of an existing reaction row.
-func updateReaction(db *sql.DB, target models.ReactionTarget, targetID, userID int64, value models.ReactionValue) error {
-	_, err := db.Exec(
+func updateReaction(tx *sql.Tx, target models.ReactionTarget, targetID, userID int64, value models.ReactionValue) error {
+	_, err := tx.Exec(
 		"UPDATE reactions SET value=? WHERE user_id=? AND target_id=? AND target_type=?",
 		value, userID, targetID, target,
 	)
