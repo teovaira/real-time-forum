@@ -31,8 +31,11 @@ type ReactionCounts struct {
 // is inserted. If the existing reaction has the same value, it is removed. If
 // the existing reaction has a different value, it is updated.
 //
+// Target existence verification and reaction mutation are performed within
+// the same database transaction.
+//
 // Parameters:
-//   - db: The database connection used to execute the queries.
+//   - db: The database connection used to execute the transaction.
 //   - target: The type of target being reacted to (post or comment).
 //   - targetID: The identifier of the target receiving the reaction.
 //   - userID: The identifier of the user performing the reaction.
@@ -40,7 +43,8 @@ type ReactionCounts struct {
 //
 // Returns:
 //   - Nil if the operation completes successfully.
-//   - An error if a database query or update fails.
+//   - ErrTargetNotFound if the specified post or comment does not exist.
+//   - An error if the target type is invalid or a database operation fails.
 func UpsertReaction(db *sql.DB, target models.ReactionTarget, targetID int64, userID int64, value models.ReactionValue) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -180,11 +184,40 @@ func PostIDsLikedByUser(db *sql.DB, userID int64) ([]int64, error) {
 	return postIDs, nil
 }
 
-// UserReactions returns one user's own reactions to several posts or comments,
-// so a client can show which button is active.
+// UserReactions returns a user's reactions to the specified posts or comments.
+//
+// The function retrieves the reaction value for each requested target ID and
+// returns the results as a map keyed by target ID. Targets without a reaction
+// from the specified user are omitted from the map.
+//
+// Parameters:
+//   - db: The database connection used to execute the queries.
+//   - target: The type of target whose reactions are retrieved (post or comment).
+//   - ids: The target IDs whose reactions should be retrieved.
+//   - userID: The ID of the user whose reactions are retrieved.
+//
+// Returns:
+//   - A map associating target IDs with the user's corresponding reaction values.
+//   - An error if a database query fails, along with any results collected so far.
 func UserReactions(db *sql.DB, target models.ReactionTarget, ids []int64, userID int64) (map[int64]models.ReactionValue, error) {
-	return nil, errors.New("not implemented")
+	result := map[int64]models.ReactionValue{}
+	for _, targetID := range ids {
+		var value models.ReactionValue
+		row := db.QueryRow("SELECT value FROM reactions WHERE user_id=? AND target_id=? AND target_type=?", userID, targetID, target)
+		err := row.Scan(&value)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		} else if err != nil {
+			return result, fmt.Errorf("scan user reaction for user %d and %s %d: %w", userID, target, targetID, err)
+		}
+		result[targetID] = value
+	}
+	return result, nil
 }
+
+// checkTargetExists verifies that the specified post or comment exists within
+// the given transaction. It returns ErrTargetNotFound if the target does not
+// exist, or an error if the target type is invalid or the database query fails.
 func checkTargetExists(tx *sql.Tx, target models.ReactionTarget, targetID int64) error {
 	var query string
 	switch target {
