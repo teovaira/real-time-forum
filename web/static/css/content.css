@@ -86,14 +86,6 @@
 
 /* comment */
 
-.comment {
-  background: var(--color-bg-surface);
-  border-left: 3px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
 .comment__meta {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
@@ -787,7 +779,7 @@ is removed only from the detailed post.
 
 .comment {
   --comment-accent: var(--color-accent-cyan);
-  --comment-accent-rgb: 0, 255, 245;
+  --comment-accent-rgb: var(--color-accent-cyan-rgb);
 
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
@@ -807,7 +799,7 @@ is removed only from the detailed post.
 
 .comment:nth-child(even) {
   --comment-accent: var(--color-accent-pink);
-  --comment-accent-rgb: 255, 45, 120;
+  --comment-accent-rgb: var(--color-accent-pink-rgb);
 }
 
 .comment__avatar {
