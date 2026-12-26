@@ -12,9 +12,16 @@
   box-sizing: border-box;
 }
 
+html {
+  height: 100%;
+}
+
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   font-family: var(--font-sans);
   color: var(--color-text-primary);
@@ -25,6 +32,10 @@ body {
   background-position: center, center, center, center;
   background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed;
+}
+
+body > main {
+  flex: 1 0 auto;
 }
 
 a {
@@ -100,7 +111,6 @@ a {
 .category-sidebar__group-toggle {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
   min-height: 36px;
   padding: var(--space-2);
@@ -114,6 +124,10 @@ a {
     color var(--transition-fast),
     background var(--transition-fast),
     border-color var(--transition-fast);
+}
+
+.category-sidebar__toggle {
+  justify-content: center;
 }
 
 .category-sidebar__toggle:hover,
@@ -182,11 +196,13 @@ a {
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
-  height: var(--nav-height);
+  min-height: var(--nav-height);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-6);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-6);
   background: color-mix(in srgb, var(--color-bg-surface) 75%, transparent);
   border-bottom: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
@@ -203,8 +219,12 @@ a {
 
 .site-header__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .site-header__nav a {
@@ -233,6 +253,7 @@ a {
 
 .site-header__theme {
   width: auto;
+  min-width: 0;
   max-width: 100%;
   field-sizing: content;
   padding: var(--space-1) var(--space-2);
@@ -246,12 +267,9 @@ a {
   cursor: pointer;
 }
 
-.site-header__theme:focus-visible {
-  outline: 2px solid var(--color-accent-cyan);
-  outline-offset: 3px;
-}
-
 .site-header__user {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
 }
@@ -275,10 +293,16 @@ a {
 /* site-footer */
 
 .site-footer {
+  flex-shrink: 0;
+  margin-top: 0;
   text-align: center;
-  padding: var(--space-12) var(--space-4);
+  padding: var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  background: rgba(var(--color-bg-base-rgb), 0.94);
+  border-top: 1px solid rgba(var(--color-accent-purple-rgb), 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* Shared form controls: auth-form, post-form, comment-form */
@@ -337,12 +361,7 @@ textarea {
   resize: vertical;
 }
 
-/* Scoped to the three form types on purpose, not a blanket button[type="submit"]
-   rule — a bare selector like that would also catch .reaction-button and
-   .site-header__logout (both are type="submit" too) and, being an attribute
-   selector, would out-specificity their own classes and silently repaint them
-   purple. Scoping here means every future "special" submit button is safe by
-   default instead of needing its own specificity workaround. */
+/* Scope submit styling to these forms so reaction and header buttons keep their own styles. */
 .auth-form button[type='submit'],
 .post-form button[type='submit'],
 .comment-form button[type='submit'] {
@@ -370,8 +389,12 @@ textarea {
 /* error-page */
 
 .error-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   text-align: center;
-  padding: var(--space-24) var(--space-4);
+  padding: clamp(2rem, 7vw, 5rem) var(--space-4);
 }
 
 .error-page__code {
@@ -409,7 +432,7 @@ textarea {
 .modal__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(var(--color-shadow-rgb), 0.65);
 }
 
 .modal__dialog {
@@ -464,18 +487,6 @@ textarea {
   box-shadow: var(--glow-purple);
 }
 
-/* site-footer */
-
-.site-footer {
-  flex-shrink: 0;
-  margin-top: 0;
-  padding: var(--space-4);
-  background: rgba(var(--color-bg-base-rgb), 0.94);
-  border-top: 1px solid rgba(var(--color-accent-purple-rgb), 0.22);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
 /* Empty state */
 
 .empty-state {
@@ -502,7 +513,7 @@ textarea {
       )
       border-box;
   box-shadow:
-    0 16px 44px rgba(0, 0, 0, 0.45),
+    0 16px 44px rgba(var(--color-shadow-rgb), 0.45),
     inset 0 0 42px rgba(var(--color-accent-purple-rgb), 0.035);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -533,11 +544,7 @@ textarea {
 
 @media (max-width: 680px) {
   .site-header {
-    padding: 0 var(--space-3);
-  }
-
-  .site-header__nav {
-    gap: var(--space-3);
+    padding-inline: var(--space-3);
   }
 
   .empty-state {
@@ -547,26 +554,6 @@ textarea {
 }
 
 /* Authentication */
-
-html {
-  height: 100%;
-}
-
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-body > main {
-  flex: 1 0 auto;
-}
-
-.site-footer {
-  flex-shrink: 0;
-  margin-top: 0;
-}
 
 .auth-page__main {
   display: flex;
@@ -594,7 +581,7 @@ body > main {
       )
       border-box;
   box-shadow:
-    0 20px 55px rgba(0, 0, 0, 0.55),
+    0 20px 55px rgba(var(--color-shadow-rgb), 0.55),
     0 0 28px rgba(var(--color-accent-purple-rgb), 0.16),
     inset 0 0 38px rgba(var(--color-accent-purple-rgb), 0.035);
   backdrop-filter: blur(18px);
@@ -658,10 +645,6 @@ body > main {
   padding: 0;
   border: 0;
   background: transparent;
-}
-
-.auth-panel .auth-form__field {
-  gap: var(--space-2);
 }
 
 .auth-panel input[type='email'],
@@ -772,15 +755,6 @@ body > main {
    ERROR PAGE
 ========================================================= */
 
-.error-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding-top: clamp(2rem, 7vw, 5rem);
-  padding-bottom: clamp(2rem, 7vw, 5rem);
-}
-
 .error-panel {
   position: relative;
   width: min(100%, 620px);
@@ -799,7 +773,7 @@ body > main {
       )
       border-box;
   box-shadow:
-    0 20px 58px rgba(0, 0, 0, 0.58),
+    0 20px 58px rgba(var(--color-shadow-rgb), 0.58),
     0 0 32px rgba(var(--color-accent-pink-rgb), 0.13),
     inset 0 0 42px rgba(var(--color-accent-purple-rgb), 0.04);
   backdrop-filter: blur(18px);
@@ -877,7 +851,8 @@ body > main {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+.site-header__theme:focus-visible {
   outline: 2px solid var(--color-accent-cyan);
   outline-offset: 3px;
 }
@@ -888,16 +863,11 @@ textarea:focus-visible {
 
 @media (max-width: 760px) {
   .site-header {
-    height: auto;
-    min-height: var(--nav-height);
     padding-top: var(--space-3);
     padding-bottom: var(--space-3);
-    gap: var(--space-3);
   }
 
   .site-header__nav {
-    justify-content: flex-end;
-    flex-wrap: wrap;
     gap: var(--space-2) var(--space-3);
   }
 }
