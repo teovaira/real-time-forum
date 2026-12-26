@@ -229,10 +229,10 @@
   text-transform: uppercase;
   color: var(--color-text-primary);
   text-shadow:
-    -3px 0 0 rgba(0, 255, 245, 0.42),
-    3px 0 0 rgba(255, 45, 120, 0.38),
+    -3px 0 0 rgba(var(--color-accent-cyan-rgb), 0.42),
+    3px 0 0 rgba(var(--color-accent-pink-rgb), 0.38),
     0 0 14px rgba(180, 79, 255, 0.64),
-    0 0 34px rgba(255, 45, 120, 0.24);
+    0 0 34px rgba(var(--color-accent-pink-rgb), 0.24);
 }
 
 .home-hero__subtitle {
@@ -257,16 +257,16 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 255, 245, 0.15) 10%,
+    rgba(var(--color-accent-cyan-rgb), 0.15) 10%,
     var(--color-accent-cyan) 42%,
     transparent 50%,
     var(--color-accent-cyan) 58%,
-    rgba(0, 255, 245, 0.15) 90%,
+    rgba(var(--color-accent-cyan-rgb), 0.15) 90%,
     transparent 100%
   );
   box-shadow:
-    0 0 8px rgba(0, 255, 245, 0.55),
-    0 0 22px rgba(0, 255, 245, 0.24);
+    0 0 8px rgba(var(--color-accent-cyan-rgb), 0.55),
+    0 0 22px rgba(var(--color-accent-cyan-rgb), 0.24);
 }
 
 .home-hero__subtitle::after {
@@ -283,12 +283,12 @@
   font-size: 1.15rem;
   line-height: 1;
   background: rgba(8, 8, 16, 0.92);
-  border: 1px solid rgba(0, 255, 245, 0.55);
+  border: 1px solid rgba(var(--color-accent-cyan-rgb), 0.55);
   border-radius: 50%;
   box-shadow:
-    0 0 12px rgba(0, 255, 245, 0.6),
-    0 0 26px rgba(0, 255, 245, 0.24),
-    inset 0 0 9px rgba(0, 255, 245, 0.16);
+    0 0 12px rgba(var(--color-accent-cyan-rgb), 0.6),
+    0 0 26px rgba(var(--color-accent-cyan-rgb), 0.24),
+    inset 0 0 9px rgba(var(--color-accent-cyan-rgb), 0.16);
 }
 
 /* filter-nav */
@@ -308,7 +308,7 @@
     linear-gradient(
         110deg,
         var(--color-accent-cyan) 0%,
-        rgba(0, 255, 245, 0.24) 22%,
+        rgba(var(--color-accent-cyan-rgb), 0.24) 22%,
         rgba(180, 79, 255, 0.58) 66%,
         var(--color-accent-pink) 100%
       )
@@ -331,7 +331,7 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.1em;
-  text-shadow: 0 0 10px rgba(0, 255, 245, 0.72);
+  text-shadow: 0 0 10px rgba(var(--color-accent-cyan-rgb), 0.72);
   white-space: nowrap;
   z-index: 2;
 }
@@ -347,15 +347,15 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 45, 120, 0.75) 15%,
+    rgba(var(--color-accent-pink-rgb), 0.75) 15%,
     transparent 42%,
     transparent 58%,
-    rgba(0, 255, 245, 0.75) 85%,
+    rgba(var(--color-accent-cyan-rgb), 0.75) 85%,
     transparent 100%
   );
   box-shadow:
-    -90px 0 10px rgba(255, 45, 120, 0.2),
-    90px 0 10px rgba(0, 255, 245, 0.2);
+    -90px 0 10px rgba(var(--color-accent-pink-rgb), 0.2),
+    90px 0 10px rgba(var(--color-accent-cyan-rgb), 0.2);
   pointer-events: none;
   z-index: 1;
 }
@@ -386,10 +386,10 @@
 .filter-nav__link--active {
   color: var(--color-accent-cyan);
   border-color: var(--color-accent-cyan);
-  background: rgba(0, 255, 245, 0.08);
+  background: rgba(var(--color-accent-cyan-rgb), 0.08);
   box-shadow:
-    0 0 12px rgba(0, 255, 245, 0.32),
-    inset 0 0 12px rgba(0, 255, 245, 0.06);
+    0 0 12px rgba(var(--color-accent-cyan-rgb), 0.32),
+    inset 0 0 12px rgba(var(--color-accent-cyan-rgb), 0.06);
   transform: translateY(-1px);
 }
 
@@ -578,7 +578,7 @@
   color: var(--color-accent-pink);
   font-size: 1.2rem;
   line-height: 1;
-  text-shadow: 0 0 9px rgba(255, 45, 120, 0.42);
+  text-shadow: 0 0 9px rgba(var(--color-accent-pink-rgb), 0.42);
 }
 
 .post__body {
@@ -723,9 +723,9 @@ is removed only from the detailed post.
     linear-gradient(rgba(12, 10, 28, 0.9), rgba(12, 10, 28, 0.84)) padding-box,
     linear-gradient(
         120deg,
-        rgba(0, 255, 245, 0.68),
+        rgba(var(--color-accent-cyan-rgb), 0.68),
         rgba(180, 79, 255, 0.5),
-        rgba(255, 45, 120, 0.68)
+        rgba(var(--color-accent-pink-rgb), 0.68)
       )
       border-box;
   box-shadow:
@@ -740,7 +740,7 @@ is removed only from the detailed post.
   position: relative;
   margin-bottom: var(--space-6);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid rgba(0, 255, 245, 0.2);
+  border-bottom: 1px solid rgba(var(--color-accent-cyan-rgb), 0.2);
 }
 
 .comments-section__header::after {
@@ -756,7 +756,7 @@ is removed only from the detailed post.
     var(--color-accent-purple),
     transparent
   );
-  box-shadow: 0 0 12px rgba(0, 255, 245, 0.42);
+  box-shadow: 0 0 12px rgba(var(--color-accent-cyan-rgb), 0.42);
 }
 
 .comments-section__title {
@@ -766,8 +766,8 @@ is removed only from the detailed post.
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-shadow:
-    -1px 0 rgba(0, 255, 245, 0.38),
-    1px 0 rgba(255, 45, 120, 0.3),
+    -1px 0 rgba(var(--color-accent-cyan-rgb), 0.38),
+    1px 0 rgba(var(--color-accent-pink-rgb), 0.3),
     0 0 12px rgba(180, 79, 255, 0.38);
 }
 
@@ -867,7 +867,7 @@ is removed only from the detailed post.
   color: var(--color-accent-pink);
   font-size: 1.6rem;
   text-shadow:
-    0 0 12px rgba(255, 45, 120, 0.6),
+    0 0 12px rgba(var(--color-accent-pink-rgb), 0.6),
     0 0 22px rgba(180, 79, 255, 0.24);
 }
 
@@ -979,8 +979,8 @@ is removed only from the detailed post.
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-shadow:
-    -2px 0 0 rgba(0, 255, 245, 0.38),
-    2px 0 0 rgba(255, 45, 120, 0.34),
+    -2px 0 0 rgba(var(--color-accent-cyan-rgb), 0.38),
+    2px 0 0 rgba(var(--color-accent-pink-rgb), 0.34),
     0 0 16px rgba(180, 79, 255, 0.55);
 }
 
@@ -1009,8 +1009,8 @@ is removed only from the detailed post.
 .new-post-panel textarea:focus {
   border-color: var(--color-accent-cyan);
   box-shadow:
-    0 0 0 1px rgba(0, 255, 245, 0.18),
-    0 0 16px rgba(0, 255, 245, 0.18);
+    0 0 0 1px rgba(var(--color-accent-cyan-rgb), 0.18),
+    0 0 16px rgba(var(--color-accent-cyan-rgb), 0.18);
 }
 
 .new-post-panel .post-form__body {
@@ -1058,7 +1058,7 @@ is removed only from the detailed post.
 
 .post-form__category:hover span {
   color: var(--color-accent-cyan);
-  text-shadow: 0 0 8px rgba(0, 255, 245, 0.34);
+  text-shadow: 0 0 8px rgba(var(--color-accent-cyan-rgb), 0.34);
 }
 
 .new-post-panel .post-form button[type='submit'] {
@@ -1070,9 +1070,9 @@ is removed only from the detailed post.
 .new-post-panel .post-form__error {
   margin: 0 0 var(--space-5);
   padding: var(--space-3);
-  border: 1px solid rgba(255, 45, 120, 0.42);
+  border: 1px solid rgba(var(--color-accent-pink-rgb), 0.42);
   border-radius: var(--radius-sm);
-  background: rgba(255, 45, 120, 0.08);
+  background: rgba(var(--color-accent-pink-rgb), 0.08);
   text-align: center;
 }
 
