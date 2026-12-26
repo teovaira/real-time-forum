@@ -123,3 +123,49 @@
   --z-overlay: 200;
   --z-modal: 300;
 }
+
+/* ── Japanese Midnight theme ── */
+:root[data-theme='japanese-midnight'] {
+  /* ── Colors ── */
+  --color-bg-base-rgb: 9, 13, 23;
+  --color-bg-surface-rgb: 18, 23, 36;
+  --color-bg-elevated-rgb: 29, 30, 43;
+  --color-bg-panel-rgb: 20, 17, 29;
+
+  --color-border: #68404a;
+  --color-border-subtle: #392833;
+
+  --color-text-primary: #fff4e8;
+  --color-text-secondary-rgb: 202, 180, 174;
+  --color-text-muted: #a18d97;
+
+  --color-accent-purple-rgb: 145, 52, 65;
+  --color-accent-purple-hover: #ad4354;
+
+  --color-accent-pink-rgb: 196, 77, 91;
+  --color-accent-pink-hover: #e27c82;
+
+  --color-accent-cyan-rgb: 236, 190, 115;
+  --color-accent-cyan-hover: #ffdda0;
+
+  --color-like: #e86b79;
+  --color-like-hover: #ff939c;
+  --color-dislike: #a18d97;
+  --color-dislike-hover: #c4afb8;
+
+  --color-success: #91c9a8;
+  --color-error: #ff8587;
+  --color-warning: #ecbe73;
+
+  /* ── Page background ── */
+  --bg-page-image:
+    linear-gradient(
+      180deg,
+      rgba(var(--color-bg-base-rgb), 0.18) 0%,
+      rgba(var(--color-bg-base-rgb), 0.32) 48%,
+      rgba(var(--color-bg-base-rgb), 0.62) 100%
+    ),
+    radial-gradient(circle at 18% 16%, rgba(var(--color-accent-pink-rgb), 0.08), transparent 36%),
+    radial-gradient(circle at 82% 34%, rgba(var(--color-accent-cyan-rgb), 0.06), transparent 40%),
+    url('/static/images/japanese-midnight.png');
+}
