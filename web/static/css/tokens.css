@@ -35,6 +35,16 @@
   /* ── Background pattern (subtle dot grid) ── */
   --bg-pattern: radial-gradient(circle, #2a1f3d 1px, transparent 1px);
   --bg-pattern-size: 28px 28px;
+  --bg-page-image:
+    linear-gradient(
+      180deg,
+      rgba(8, 8, 16, 0.24) 0%,
+      rgba(8, 8, 16, 0.44) 48%,
+      rgba(8, 8, 16, 0.76) 100%
+    ),
+    radial-gradient(circle at 18% 16%, rgba(255, 45, 120, 0.14), transparent 36%),
+    radial-gradient(circle at 82% 34%, rgba(180, 79, 255, 0.16), transparent 40%),
+    url('/static/images/cyberpunk.png');
 
   /* ── Glows ── */
   --glow-purple: 0 0 16px rgba(180, 79, 255, 0.4);

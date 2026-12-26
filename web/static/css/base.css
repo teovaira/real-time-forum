@@ -20,16 +20,7 @@ body {
   color: var(--color-text-primary);
   line-height: var(--line-height-normal);
   background-color: var(--color-bg-base);
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(8, 8, 16, 0.24) 0%,
-      rgba(8, 8, 16, 0.44) 48%,
-      rgba(8, 8, 16, 0.76) 100%
-    ),
-    radial-gradient(circle at 18% 16%, rgba(255, 45, 120, 0.14), transparent 36%),
-    radial-gradient(circle at 82% 34%, rgba(180, 79, 255, 0.16), transparent 40%),
-    url('/static/images/cyberpunk.png');
+  background-image: var(--bg-page-image);
   background-size: cover, cover, cover, cover;
   background-position: center, center, center, center;
   background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
