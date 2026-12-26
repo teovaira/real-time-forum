@@ -10,6 +10,25 @@ import (
 	"real-time-forum/internal/testutil"
 )
 
+func TestFindUserByIdentifierMatchesNicknameOrEmailInAnyCase(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// A second account, so a query that returns just any row is caught.
+	testutil.CreateUser(t, db, "bob")
+	want := testutil.CreateUser(t, db, "alice")
+
+	for _, identifier := range []string{"alice", "ALICE", "alice@test.dev", "Alice@Test.DEV"} {
+		got, err := FindUserByIdentifier(db, identifier)
+		if err != nil {
+			t.Fatalf("FindUserByIdentifier(%q) error = %v", identifier, err)
+		}
+		if got == nil || *got != want {
+			t.Errorf("FindUserByIdentifier(%q) did not return alice with every field", identifier)
+		}
+	}
+}
+
 // CreateUser does not validate, but it must not store an account whose password
 // could not be hashed.
 func TestCreateUserStoresNothingForAPasswordItCannotHash(t *testing.T) {
