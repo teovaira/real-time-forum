@@ -440,7 +440,54 @@ func TestUpsertReactionReturnsDatabaseError(t *testing.T) {
 		t.Fatal("UpsertReaction() error = nil, want database error")
 	}
 }
+func TestUpsertReactionTouchesOnlyItsOwnRow(t *testing.T) {
+	db := newReactionTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice").ID
+	bob := testutil.CreateUser(t, db, "bob").ID
 
+	// Each neighbour differs from alice's post 10 in one key column, so a query
+	// that drops that column reaches it.
+	neighbours := []struct {
+		user, id int64
+		target   models.ReactionTarget
+	}{
+		{bob, 10, models.TargetPost},
+		{alice, 20, models.TargetPost},
+		{alice, 10, models.TargetComment},
+	}
+	for _, n := range neighbours {
+		insertTestReaction(t, db, n.user, n.id, n.target, models.Dislike)
+	}
+
+	for _, step := range []struct {
+		name       string
+		send, want models.ReactionValue
+	}{
+		{"insert", models.Dislike, models.Dislike},
+		{"update", models.Like, models.Like},
+		{"delete", models.Like, models.NoReaction},
+	} {
+		if err := UpsertReaction(db, models.TargetPost, 10, alice, step.send); err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		if _, got, _, _ := reactionRow(t, db, alice, 10, models.TargetPost); got != step.want {
+			t.Errorf("%s: value = %d, want %d", step.name, got, step.want)
+		}
+		for _, n := range neighbours {
+			if _, got, _, _ := reactionRow(t, db, n.user, n.id, n.target); got != models.Dislike {
+				t.Errorf("%s: neighbour user %d %s %d = %d, want dislike", step.name, n.user, n.target, n.id, got)
+			}
+		}
+	}
+
+	counts, err := CountReactions(db, models.TargetPost, []int64{10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (ReactionCounts{Dislikes: 1}); counts[10] != want {
+		t.Errorf("counts = %+v, want %+v", counts[10], want)
+	}
+}
 func TestCountReactionsCountsLikesAndDislikesForPosts(t *testing.T) {
 	db := newReactionTestDB(t)
 
