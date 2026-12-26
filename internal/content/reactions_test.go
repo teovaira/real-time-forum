@@ -812,8 +812,8 @@ func TestUserReactions(t *testing.T) {
 		target models.ReactionTarget
 		want   map[int64]models.ReactionValue
 	}{
-		{models.TargetPost, map[int64]models.ReactionValue{10: models.Like, 20: models.Dislike, 30: models.NoReaction}},
-		{models.TargetComment, map[int64]models.ReactionValue{10: models.Dislike, 20: models.NoReaction, 30: models.NoReaction}},
+		{models.TargetPost, map[int64]models.ReactionValue{10: models.Like, 20: models.Dislike}},
+		{models.TargetComment, map[int64]models.ReactionValue{10: models.Dislike}},
 	} {
 		t.Run(string(tc.target), func(t *testing.T) {
 			got, err := UserReactions(db, tc.target, []int64{10, 20, 30, 10}, alice)
@@ -821,8 +821,13 @@ func TestUserReactions(t *testing.T) {
 				t.Fatal(err)
 			}
 			for id, want := range tc.want {
-				if got[id] != want {
-					t.Errorf("target %d reaction = %v, want %v", id, got[id], want)
+				value, ok := got[id]
+				if !ok {
+					t.Errorf("missing reaction for target %d", id)
+					continue
+				}
+				if value != want {
+					t.Errorf("target %d reaction = %v, want %v", id, value, want)
 				}
 			}
 			for id := range got {
