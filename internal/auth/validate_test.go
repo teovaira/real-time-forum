@@ -68,7 +68,7 @@ func TestValidateRegistrationChecksTheAge(t *testing.T) {
 func TestValidateRegistrationChecksTheEmail(t *testing.T) {
 	t.Parallel()
 
-	const message = "must be a valid email of at most 254 characters"
+	const message = "must be a valid email of at most 254 characters, with no accented or non-English letters"
 	const domain = "@test.dev"
 
 	tests := []struct {
