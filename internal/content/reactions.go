@@ -47,6 +47,10 @@ func UpsertReaction(db *sql.DB, target models.ReactionTarget, targetID int64, us
 		return fmt.Errorf("begin transaction for upsert reaction: %w", err)
 	}
 	defer tx.Rollback()
+	err = checkTargetExists(tx, target, targetID)
+	if err != nil {
+		return err
+	}
 	var currentValue models.ReactionValue
 	row := tx.QueryRow("SELECT value FROM reactions WHERE user_id=? AND target_id=? AND target_type=?", userID, targetID, target)
 	err = row.Scan(&currentValue)
@@ -180,4 +184,24 @@ func PostIDsLikedByUser(db *sql.DB, userID int64) ([]int64, error) {
 // so a client can show which button is active.
 func UserReactions(db *sql.DB, target models.ReactionTarget, ids []int64, userID int64) (map[int64]models.ReactionValue, error) {
 	return nil, errors.New("not implemented")
+}
+func checkTargetExists(tx *sql.Tx, target models.ReactionTarget, targetID int64) error {
+	var query string
+	switch target {
+	case models.TargetPost:
+		query = "SELECT 1 FROM posts WHERE id=?"
+	case models.TargetComment:
+		query = "SELECT 1 FROM comments WHERE id=?"
+	default:
+		return fmt.Errorf("invalid reaction target: %s", target)
+	}
+	var exist int
+	row := tx.QueryRow(query, targetID)
+	err := row.Scan(&exist)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrTargetNotFound
+	} else if err != nil {
+		return fmt.Errorf("check existence of %s %d: %w", target, targetID, err)
+	}
+	return nil
 }
