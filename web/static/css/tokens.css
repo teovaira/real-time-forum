@@ -32,10 +32,8 @@
   --color-error: #ff2d78;
   --color-warning: #ffb347;
 
-  /* ── Background pattern (subtle dot grid) ── */
-  --bg-pattern: radial-gradient(circle, #2a1f3d 1px, transparent 1px);
-  --bg-pattern-size: 28px 28px;
-  --bg-page-image:
+  /* ── Page background ── */
+   --bg-page-image:
     linear-gradient(
       180deg,
       rgba(8, 8, 16, 0.24) 0%,
@@ -115,11 +113,4 @@
   --z-nav: 100;
   --z-overlay: 200;
   --z-modal: 300;
-}
-
-/* ── Base background with dot grid pattern ── */
-body {
-  background-color: var(--color-bg-base);
-  background-image: var(--bg-pattern);
-  background-size: var(--bg-pattern-size);
 }
