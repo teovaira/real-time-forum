@@ -18,9 +18,12 @@
 
   --color-accent-purple: #b44fff;
   --color-accent-purple-hover: #c970ff;
-  --color-accent-pink: #ff2d78;
+  --color-accent-pink-rgb: 255, 45, 120;
+  --color-accent-pink: rgb(var(--color-accent-pink-rgb));
   --color-accent-pink-hover: #ff5294;
-  --color-accent-cyan: #00fff5;
+
+  --color-accent-cyan-rgb: 0, 255, 245;
+  --color-accent-cyan: rgb(var(--color-accent-cyan-rgb));
   --color-accent-cyan-hover: #66fff9;
 
   --color-like: #ff2d78;
@@ -33,7 +36,7 @@
   --color-warning: #ffb347;
 
   /* ── Page background ── */
-   --bg-page-image:
+  --bg-page-image:
     linear-gradient(
       180deg,
       rgba(8, 8, 16, 0.24) 0%,

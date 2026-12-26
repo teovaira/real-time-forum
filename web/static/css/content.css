@@ -416,7 +416,7 @@
 
 .post {
   --post-accent: var(--color-accent-cyan);
-  --post-accent-rgb: 0, 255, 245;
+  --post-accent-rgb: var(--color-accent-cyan-rgb);
 
   position: relative;
   display: grid;
@@ -447,7 +447,7 @@
 
 .post:nth-child(even) {
   --post-accent: var(--color-accent-pink);
-  --post-accent-rgb: 255, 45, 120;
+  --post-accent-rgb: var(--color-accent-pink-rgb);
 }
 
 .post:hover {
