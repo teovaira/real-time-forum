@@ -21,6 +21,39 @@ func login(t *testing.T, db *sql.DB, body any) *httptest.ResponseRecorder {
 	return rec
 }
 
+func TestLoginByNickname(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// An earlier account gives alice the id the golden file holds.
+	testutil.CreateUser(t, db, "bob")
+	account := validRegistration()
+	user, err := CreateUser(db, account)
+	if err != nil {
+		t.Fatalf("creating the account: %v", err)
+	}
+
+	rec := login(t, db, LoginInput{Identifier: account.Nickname, Password: account.Password})
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	testutil.AssertGolden(t, "self-user", testutil.DecodeBody[any](t, rec))
+	cookies := rec.Result().Cookies()
+	// The literal name, because the page and the contract depend on it.
+	if len(cookies) != 1 || cookies[0].Name != "session_token" {
+		t.Fatalf("cookies = %v, want one session_token cookie", cookies)
+	}
+	var owner int64
+	err = db.QueryRow("SELECT user_id FROM sessions WHERE token = ?", cookies[0].Value).Scan(&owner)
+	if err != nil {
+		t.Fatalf("reading the session of the cookie: %v", err)
+	}
+	if owner != user.ID {
+		t.Errorf("the session belongs to user %d, want %d", owner, user.ID)
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
