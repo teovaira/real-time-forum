@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"real-time-forum/internal/httpx"
+	"real-time-forum/internal/models"
 )
 
 // LoginInput is the body of a login request. Identifier is a nickname or an
@@ -79,7 +80,14 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 
 // LogoutHandler ends the session, clears the cookie and calls onSessionEnd.
 func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		// No DecodeJSON: a logout has no body, and it would refuse an empty one.
+		if cookie, err := r.Cookie(models.SessionCookieName); err == nil {
+			_ = DestroySession(db, cookie.Value)
+		}
+		clearSessionCookie(w)
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 // MeHandler returns the logged-in user, so the page can tell on load whether to

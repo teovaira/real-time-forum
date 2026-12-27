@@ -110,20 +110,34 @@ func GetSession(db *sql.DB, r *http.Request) (*models.Session, error) {
 	return &session, nil
 }
 
-// setSessionCookie hands the session to the browser. HttpOnly keeps the token
-// from scripts, and SameSite=Strict keeps other sites from sending it. Secure is
-// a setting, because local runs use plain HTTP, where a browser may refuse a
-// Secure cookie.
-func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
-	http.SetCookie(w, &http.Cookie{
+// sessionCookie holds what setting and clearing the session cookie share, so the
+// two cannot drift. HttpOnly keeps the token from scripts, and SameSite=Strict
+// keeps other sites from sending it. Secure is a setting, because local runs use
+// plain HTTP, where a browser may refuse a Secure cookie.
+func sessionCookie() *http.Cookie {
+	return &http.Cookie{
 		Name:     models.SessionCookieName,
-		Value:    token,
 		Path:     "/",
-		Expires:  expiresAt,
 		HttpOnly: true,
 		Secure:   os.Getenv("SECURE_COOKIES") == "true",
 		SameSite: http.SameSiteStrictMode,
-	})
+	}
+}
+
+// setSessionCookie hands the session to the browser.
+func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	cookie := sessionCookie()
+	cookie.Value = token
+	cookie.Expires = expiresAt
+	http.SetCookie(w, cookie)
+}
+
+// clearSessionCookie tells the browser to delete the session cookie.
+func clearSessionCookie(w http.ResponseWriter) {
+	cookie := sessionCookie()
+	// A negative MaxAge means delete now.
+	cookie.MaxAge = -1
+	http.SetCookie(w, cookie)
 }
 
 // DestroySession deletes the session for token, so a logged-out cookie is
