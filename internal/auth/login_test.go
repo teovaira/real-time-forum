@@ -406,6 +406,52 @@ func TestLogoutWithoutAValidSession(t *testing.T) {
 	}
 }
 
+// The session is still alive, so the answer must not say it ended, and the
+// browser keeps the cookie to try again.
+func TestLogoutAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		fail func(t *testing.T, db *sql.DB)
+	}{
+		{"the session lookup", func(t *testing.T, db *sql.DB) {
+			if err := db.Close(); err != nil {
+				t.Fatalf("closing the database: %v", err)
+			}
+		}},
+		{"deleting the session", func(t *testing.T, db *sql.DB) {
+			_, err := db.Exec(`CREATE TRIGGER keep_sessions BEFORE DELETE ON sessions
+				BEGIN SELECT RAISE(ABORT, 'refused'); END`)
+			if err != nil {
+				t.Fatalf("creating the trigger: %v", err)
+			}
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			alice := testutil.CreateUser(t, db, "alice")
+			cookie := testutil.LoginAs(t, db, alice.ID)
+			tt.fail(t, db)
+
+			rec := httptest.NewRecorder()
+			handler := LogoutHandler(db, func(userID int64) {
+				t.Errorf("reported user %d, want no report", userID)
+			})
+			handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/logout", nil, cookie))
+
+			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+			if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+				t.Errorf("got %d cookies, want the session cookie left alone", len(cookies))
+			}
+		})
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
