@@ -78,9 +78,10 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	}
 }
 
-// LogoutHandler ends the session and clears the cookie, and calls onSessionEnd
-// if the session was still valid. A request without a valid session gets the
-// same 204.
+// LogoutHandler ends the session named by the request's cookie and clears that
+// cookie, and calls onSessionEnd if the session was still valid. A request
+// without a valid session gets the same 204; one without a cookie gets no
+// clearing header either.
 func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// No DecodeJSON: a logout has no body, and it would refuse an empty one.
@@ -94,8 +95,8 @@ func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 		}
 		// By the cookie and not by session, so an expired row is deleted too.
 		if cookie, err := r.Cookie(models.SessionCookieName); err == nil {
-			// On failure the session is still alive, so the cookie stays for
-			// another try.
+			// On failure the session may still be alive, so the cookie stays
+			// for another try.
 			if err := DestroySession(db, cookie.Value); err != nil {
 				httpx.WriteInternal(w, err, "auth: ending the session")
 				return

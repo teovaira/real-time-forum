@@ -1,5 +1,5 @@
 // Package auth owns accounts and sessions: password hashing, the session
 // cookie, registration, login, logout and the middleware that protects routes.
-// It never imports the chat package; a callback tells the caller when a logout
-// or a new login ends a session.
+// It never imports the chat package; a callback tells the caller about a logout
+// of a valid session and about every new login.
 package auth
