@@ -78,7 +78,9 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	}
 }
 
-// LogoutHandler ends the session, clears the cookie and calls onSessionEnd.
+// LogoutHandler ends the session and clears the cookie, and calls onSessionEnd
+// if the session was still valid. A request without a valid session gets the
+// same 204.
 func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// No DecodeJSON: a logout has no body, and it would refuse an empty one.
