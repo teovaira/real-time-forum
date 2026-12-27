@@ -326,6 +326,36 @@ func TestLogoutDestroysSession(t *testing.T) {
 	}
 }
 
+// The session must be gone first, or a socket closed by the report could
+// reconnect with it.
+func TestLogoutReportsTheEndedSession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// An earlier account, so the reported id cannot be right by accident.
+	testutil.CreateUser(t, db, "bob")
+	alice := testutil.CreateUser(t, db, "alice")
+	cookie := testutil.LoginAs(t, db, alice.ID)
+
+	var reported []int64
+	handler := LogoutHandler(db, func(userID int64) {
+		reported = append(reported, userID)
+
+		var sessions int
+		if err := db.QueryRow("SELECT COUNT(*) FROM sessions").Scan(&sessions); err != nil {
+			t.Errorf("counting the sessions: %v", err)
+		}
+		if sessions != 0 {
+			t.Errorf("got %d sessions when reported, want none", sessions)
+		}
+	})
+	handler.ServeHTTP(httptest.NewRecorder(), testutil.NewJSONRequest(t, http.MethodPost, "/api/logout", nil, cookie))
+
+	if !slices.Equal(reported, []int64{alice.ID}) {
+		t.Errorf("reported users %v, want [%d] once", reported, alice.ID)
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
