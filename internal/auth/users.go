@@ -2,7 +2,6 @@ package auth
 
 import (
 	"database/sql"
-	"errors"
 
 	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
@@ -50,5 +49,29 @@ func CreateUser(db *sql.DB, in RegisterInput) (*models.User, error) {
 // FindUserByIdentifier looks a user up by nickname or email, ignoring case,
 // because either one can be used to log in.
 func FindUserByIdentifier(db *sql.DB, identifier string) (*models.User, error) {
-	return nil, errors.New("not implemented")
+	var (
+		user      models.User
+		createdAt string
+	)
+	// Both columns are COLLATE NOCASE, so = ignores case. Only one row can
+	// match: an email holds an @ and a nickname cannot.
+	err := db.QueryRow(`
+		SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
+		FROM users
+		WHERE nickname = ? OR email = ?`,
+		identifier, identifier,
+	).Scan(
+		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
+		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	user.CreatedAt, err = clock.Parse(createdAt)
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
 }
