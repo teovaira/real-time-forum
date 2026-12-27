@@ -3,12 +3,28 @@ package content
 import (
 	"database/sql"
 	"net/http"
+
+	"real-time-forum/internal/httpx"
+	"real-time-forum/internal/models"
 )
+
+// categoryList is the body of a category listing: an object, not a bare array,
+// like every other list the API answers with.
+type categoryList struct {
+	Categories []models.Category `json:"categories"`
+}
 
 // ListCategoriesHandler serves every category, so the client builds the post
 // form and the filters from the stored list instead of a copy of its own.
 func ListCategoriesHandler(db *sql.DB) http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		categories, err := ListCategories(db)
+		if err != nil {
+			httpx.WriteInternal(w, err, "content: listing the categories")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, categoryList{Categories: categories})
+	}
 }
 
 // ListPostsHandler serves one filtered page of the feed, with each post's
