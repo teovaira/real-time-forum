@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"real-time-forum/internal/httpx"
+	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
 
@@ -21,10 +23,11 @@ func login(t *testing.T, db *sql.DB, body any) *httptest.ResponseRecorder {
 	return rec
 }
 
-func TestLoginByNickname(t *testing.T) {
-	t.Parallel()
+// createGoldenAccount stores the account self-user.json describes and returns
+// it with the input that made it, which holds the password a login sends.
+func createGoldenAccount(t *testing.T, db *sql.DB) (RegisterInput, *models.User) {
+	t.Helper()
 
-	db := testutil.NewTestDB(t)
 	// An earlier account gives alice the id the golden file holds.
 	testutil.CreateUser(t, db, "bob")
 	account := validRegistration()
@@ -32,6 +35,29 @@ func TestLoginByNickname(t *testing.T) {
 	if err != nil {
 		t.Fatalf("creating the account: %v", err)
 	}
+	return account, user
+}
+
+func TestLoginByEmail(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	account, _ := createGoldenAccount(t, db)
+
+	// Another letter case than the stored one, as a user may type it.
+	rec := login(t, db, LoginInput{Identifier: strings.ToUpper(account.Email), Password: account.Password})
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	testutil.AssertGolden(t, "self-user", testutil.DecodeBody[any](t, rec))
+}
+
+func TestLoginByNickname(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	account, user := createGoldenAccount(t, db)
 
 	rec := login(t, db, LoginInput{Identifier: account.Nickname, Password: account.Password})
 
@@ -45,7 +71,7 @@ func TestLoginByNickname(t *testing.T) {
 		t.Fatalf("cookies = %v, want one session_token cookie", cookies)
 	}
 	var owner int64
-	err = db.QueryRow("SELECT user_id FROM sessions WHERE token = ?", cookies[0].Value).Scan(&owner)
+	err := db.QueryRow("SELECT user_id FROM sessions WHERE token = ?", cookies[0].Value).Scan(&owner)
 	if err != nil {
 		t.Fatalf("reading the session of the cookie: %v", err)
 	}
