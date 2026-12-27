@@ -10,6 +10,7 @@ func TestParsePostQuery(t *testing.T) {
 	t.Parallel()
 
 	const viewerID int64 = 7
+	categoryID := int64(3)
 
 	tests := []struct {
 		name    string
@@ -29,6 +30,9 @@ func TestParsePostQuery(t *testing.T) {
 		{name: "a negative offset", query: "offset=-1", wantErr: true},
 		{name: "an offset that is not a number", query: "offset=ten", wantErr: true},
 		{name: "an empty offset", query: "offset=", wantErr: true},
+		{name: "a category", query: "category=3", want: PostFilter{CategoryID: &categoryID, Limit: 20}},
+		{name: "an empty category filters nothing", query: "category=", want: PostFilter{Limit: 20}},
+		{name: "a category that is not a number", query: "category=action", wantErr: true},
 	}
 
 	for _, tt := range tests {
