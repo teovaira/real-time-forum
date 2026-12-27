@@ -83,6 +83,23 @@ func TestLoginByNickname(t *testing.T) {
 	}
 }
 
+// The whole body is compared, because a handler that carried on after the 400
+// would write a second answer behind the first.
+func TestLoginRefusesAMalformedBodyWithOneAnswer(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader("{"))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	LoginHandler(testutil.NewTestDB(t), func(int64) {}).ServeHTTP(rec, req)
+
+	testutil.AssertError(t, rec, http.StatusBadRequest, httpx.CodeBadRequest)
+	const want = `{"error":{"code":"bad_request","message":"request body is not valid"}}`
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body = %s, want %s", got, want)
+	}
+}
+
 // Registration stores trimmed values, so a stray space typed at login must not
 // refuse the account.
 func TestLoginTrimsTheIdentifier(t *testing.T) {
@@ -493,6 +510,7 @@ func TestLoginUnknownIdentifier(t *testing.T) {
 		{"unknown nickname", LoginInput{Identifier: "nobody", Password: "password123"}},
 		{"unknown email", LoginInput{Identifier: "nobody@test.dev", Password: "password123"}},
 		{"empty fields", LoginInput{}},
+		{"over-long identifier", LoginInput{Identifier: strings.Repeat("a", maxEmailLength+1), Password: "password123"}},
 		{"null body", json.RawMessage("null")},
 	}
 
