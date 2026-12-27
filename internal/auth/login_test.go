@@ -114,6 +114,38 @@ func TestLoginDoesNotTrimThePassword(t *testing.T) {
 	}
 }
 
+// Login is open to anyone and a body may be 1 MiB, so an identifier longer than
+// any account can have is refused before it is looked up.
+func TestLoginRefusesAnIdentifierLongerThanAnEmail(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	// Registration would refuse these nicknames. Stored directly, they show
+	// whether the lookup ran: it would find them.
+	longest := strings.Repeat("a", maxEmailLength)
+	tooLong := strings.Repeat("b", maxEmailLength+1)
+	testutil.CreateUser(t, db, longest)
+	testutil.CreateUser(t, db, tooLong)
+
+	tests := []struct {
+		name       string
+		identifier string
+		want       int
+	}{
+		// The length counts after trimming.
+		{"the longest, with spaces around it", "  " + longest + "  ", http.StatusOK},
+		{"one byte too long", tooLong, http.StatusUnauthorized},
+	}
+
+	for _, tt := range tests {
+		rec := login(t, db, LoginInput{Identifier: tt.identifier, Password: "password123"})
+
+		if rec.Code != tt.want {
+			t.Errorf("%s: status = %d, want %d", tt.name, rec.Code, tt.want)
+		}
+	}
+}
+
 // A database failure is a server fault: a 401 would tell the user that a correct
 // password is wrong.
 func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
