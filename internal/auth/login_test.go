@@ -356,6 +356,56 @@ func TestLogoutReportsTheEndedSession(t *testing.T) {
 	}
 }
 
+// Logging out twice is not an error, and with nobody logged in there is nobody
+// to report.
+func TestLogoutWithoutAValidSession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	_, err := db.Exec(
+		"INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+		"expired-token", alice.ID, "2000-01-01T00:00:00Z", "2000-01-01T02:00:00Z",
+	)
+	if err != nil {
+		t.Fatalf("storing an expired session: %v", err)
+	}
+	handler := LogoutHandler(db, func(userID int64) {
+		t.Errorf("reported user %d, want no report", userID)
+	})
+
+	tests := []struct {
+		name   string
+		cookie *http.Cookie
+	}{
+		{"no cookie", nil},
+		{"unknown token", &http.Cookie{Name: models.SessionCookieName, Value: "unknown-token"}},
+		{"expired session", &http.Cookie{Name: models.SessionCookieName, Value: "expired-token"}},
+	}
+
+	for _, tt := range tests {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/logout", nil, tt.cookie))
+
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("%s: status = %d, want %d", tt.name, rec.Code, http.StatusNoContent)
+		}
+		cookies := rec.Result().Cookies()
+		if len(cookies) != 1 || cookies[0].MaxAge >= 0 {
+			t.Errorf("%s: cookies = %v, want the one that clears the session", tt.name, cookies)
+		}
+	}
+
+	// An expired row is of no use to anyone, so logout removes it too.
+	var sessions int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sessions").Scan(&sessions); err != nil {
+		t.Fatalf("counting the sessions: %v", err)
+	}
+	if sessions != 0 {
+		t.Errorf("got %d sessions, want the expired one deleted", sessions)
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
