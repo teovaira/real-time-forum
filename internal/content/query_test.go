@@ -12,11 +12,23 @@ func TestParsePostQuery(t *testing.T) {
 	const viewerID int64 = 7
 
 	tests := []struct {
-		name  string
-		query string
-		want  PostFilter
+		name    string
+		query   string
+		want    PostFilter
+		wantErr bool
 	}{
 		{name: "an empty query takes the defaults", query: "", want: PostFilter{Limit: 20}},
+		{name: "the smallest limit", query: "limit=1", want: PostFilter{Limit: 1}},
+		{name: "the largest limit", query: "limit=50", want: PostFilter{Limit: 50}},
+		{name: "a limit of zero", query: "limit=0", wantErr: true},
+		{name: "a limit above the largest", query: "limit=51", wantErr: true},
+		{name: "a limit that is not a number", query: "limit=ten", wantErr: true},
+		{name: "an empty limit", query: "limit=", wantErr: true},
+		{name: "an offset", query: "offset=40", want: PostFilter{Limit: 20, Offset: 40}},
+		{name: "a huge offset", query: "offset=1000000000", want: PostFilter{Limit: 20, Offset: 1000000000}},
+		{name: "a negative offset", query: "offset=-1", wantErr: true},
+		{name: "an offset that is not a number", query: "offset=ten", wantErr: true},
+		{name: "an empty offset", query: "offset=", wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -29,6 +41,12 @@ func TestParsePostQuery(t *testing.T) {
 			}
 
 			got, err := ParsePostQuery(values, viewerID)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("ParsePostQuery(%q) = %+v, want an error", tt.query, got)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatalf("ParsePostQuery(%q) error = %v, want none", tt.query, err)
 			}
