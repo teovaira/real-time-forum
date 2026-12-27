@@ -1,9 +1,11 @@
 package content
 
 import (
+	"errors"
 	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"real-time-forum/internal/httpx"
 )
@@ -35,5 +37,18 @@ func ParsePostQuery(q url.Values, viewerID int64) (PostFilter, error) {
 		return PostFilter{}, err
 	}
 
-	return PostFilter{Limit: limit, Offset: offset}, nil
+	filter := PostFilter{Limit: limit, Offset: offset}
+
+	// An empty value means no filter, unlike an empty limit: a feed with no
+	// category chosen can send the key alone. A category that does not exist is
+	// not an error here, as finding out takes the database; it matches no post.
+	if category := q.Get("category"); category != "" {
+		id, err := strconv.ParseInt(category, 10, 64)
+		if err != nil {
+			return PostFilter{}, errors.New("category must be an integer")
+		}
+		filter.CategoryID = &id
+	}
+
+	return filter, nil
 }
