@@ -3,10 +3,12 @@ package auth
 import (
 	"database/sql"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
@@ -143,6 +145,35 @@ func TestLoginRefusesAnIdentifierLongerThanAnEmail(t *testing.T) {
 		if rec.Code != tt.want {
 			t.Errorf("%s: status = %d, want %d", tt.name, rec.Code, tt.want)
 		}
+	}
+}
+
+// An unknown identifier that answers faster than a wrong password would show
+// which accounts exist. Not parallel, so no other test of this package competes
+// for the processor while it measures.
+func TestLoginSpendsTheSameWorkOnAnUnknownIdentifier(t *testing.T) {
+	db := testutil.NewTestDB(t)
+	// CreateUser hashes at the production cost, as the dummy hash must.
+	account := validRegistration()
+	if _, err := CreateUser(db, account); err != nil {
+		t.Fatalf("creating the account: %v", err)
+	}
+
+	// The fastest of several runs, so one slow run does not decide the test.
+	fastest := func(identifier string) time.Duration {
+		best := time.Duration(math.MaxInt64)
+		for range 3 {
+			start := time.Now()
+			login(t, db, LoginInput{Identifier: identifier, Password: "wrong-password"})
+			best = min(best, time.Since(start))
+		}
+		return best
+	}
+	known, unknown := fastest(account.Nickname), fastest("nobody")
+
+	// A wide margin: without bcrypt the unknown one is many times faster.
+	if unknown < known/2 {
+		t.Errorf("unknown identifier took %v, wrong password %v; want at least half as long", unknown, known)
 	}
 }
 
