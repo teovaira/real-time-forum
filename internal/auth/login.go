@@ -32,6 +32,13 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 		// stays as typed, because it was stored that way.
 		identifier := strings.TrimSpace(in.Identifier)
 
+		// No nickname or email is longer than maxEmailLength, so the quick
+		// answer says nothing about which accounts exist.
+		if len(identifier) > maxEmailLength {
+			httpx.WriteError(w, http.StatusUnauthorized, httpx.CodeInvalidCredentials, loginFailedMessage)
+			return
+		}
+
 		user, err := FindUserByIdentifier(db, identifier)
 		if err != nil {
 			httpx.WriteInternal(w, err, "auth: looking up the user to log in")
