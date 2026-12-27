@@ -7,7 +7,6 @@ import (
 
 	"real-time-forum/internal/database"
 	"real-time-forum/internal/httpx"
-	"real-time-forum/internal/models"
 )
 
 // takenMessage names the field a duplicate registration collided on. The users
@@ -60,14 +59,6 @@ func RegisterHandler(db *sql.DB) http.HandlerFunc {
 		// Before WriteJSON: headers set after the status is sent are lost.
 		setSessionCookie(w, token, expiresAt)
 
-		httpx.WriteJSON(w, http.StatusCreated, models.SelfUser{
-			ID:        user.ID,
-			Nickname:  user.Nickname,
-			Email:     user.Email,
-			FirstName: user.FirstName,
-			LastName:  user.LastName,
-			Age:       user.Age,
-			Gender:    user.Gender,
-		})
+		httpx.WriteJSON(w, http.StatusCreated, selfUser(user))
 	}
 }

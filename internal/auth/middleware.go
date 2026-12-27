@@ -55,11 +55,3 @@ func RequireAuth(next http.Handler) http.Handler {
 		httpx.WriteError(w, http.StatusUnauthorized, httpx.CodeUnauthorized, "authentication required")
 	})
 }
-
-// notImplemented answers 501 and never calls the wrapped handler, so a
-// protected route stays closed.
-func notImplemented() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, "not implemented", http.StatusNotImplemented)
-	}
-}
