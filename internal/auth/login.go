@@ -3,6 +3,7 @@ package auth
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"real-time-forum/internal/httpx"
 )
@@ -27,7 +28,11 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 			return
 		}
 
-		user, err := FindUserByIdentifier(db, in.Identifier)
+		// Trimmed as registration trims the nickname and email. The password
+		// stays as typed, because it was stored that way.
+		identifier := strings.TrimSpace(in.Identifier)
+
+		user, err := FindUserByIdentifier(db, identifier)
 		if err != nil {
 			httpx.WriteInternal(w, err, "auth: looking up the user to log in")
 			return
