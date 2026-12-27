@@ -108,7 +108,11 @@ func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 }
 
 // MeHandler returns the logged-in user, so the page can tell on load whether to
-// show the forum or the login form.
+// show the forum or the login form. It must be mounted behind RequireAuth, which
+// guarantees the user it reads.
 func MeHandler() http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		user, _ := UserFromContext(r.Context())
+		httpx.WriteJSON(w, http.StatusOK, selfUser(user))
+	}
 }
