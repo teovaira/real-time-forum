@@ -452,6 +452,24 @@ func TestLogoutAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
 	}
 }
 
+// The page asks this on load, to learn who is logged in.
+func TestMeAnswersTheLoggedInUser(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	_, user := createGoldenAccount(t, db)
+	cookie := testutil.LoginAs(t, db, user.ID)
+
+	rec := httptest.NewRecorder()
+	// Behind WithUser, which puts the session's user where the handler reads it.
+	WithUser(db)(MeHandler()).ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodGet, "/api/me", nil, cookie))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	testutil.AssertGolden(t, "self-user", testutil.DecodeBody[any](t, rec))
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
