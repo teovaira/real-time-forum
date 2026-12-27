@@ -5,41 +5,64 @@
  */
 :root {
   /* ── Colors ── */
-  --color-bg-base: #080810;
-  --color-bg-surface: #0f0f1a;
-  --color-bg-elevated: #161625;
+  --color-bg-base-rgb: 8, 8, 16;
+  --color-bg-base: rgb(var(--color-bg-base-rgb));
+  --color-bg-surface-rgb: 15, 15, 26;
+  --color-bg-surface: rgb(var(--color-bg-surface-rgb));
+  --color-bg-elevated-rgb: 22, 22, 37;
+  --color-bg-elevated: rgb(var(--color-bg-elevated-rgb));
+  --color-bg-panel-rgb: 12, 10, 28;
 
   --color-border: #2a1f3d;
   --color-border-subtle: #1a1228;
 
   --color-text-primary: #e8e0f0;
-  --color-text-secondary: #9980bb;
-  --color-text-muted: #55446a;
+  --color-text-secondary-rgb: 179, 160, 207;
+  --color-text-secondary: rgb(var(--color-text-secondary-rgb));
+  --color-text-muted: #a18db8;
 
-  --color-accent-purple: #b44fff;
+  --color-accent-purple-rgb: 180, 79, 255;
+  --color-accent-purple: rgb(var(--color-accent-purple-rgb));
   --color-accent-purple-hover: #c970ff;
-  --color-accent-pink: #ff2d78;
+  --color-accent-pink-rgb: 255, 45, 120;
+  --color-accent-pink: rgb(var(--color-accent-pink-rgb));
   --color-accent-pink-hover: #ff5294;
-  --color-accent-cyan: #00fff5;
+
+  --color-accent-cyan-rgb: 0, 255, 245;
+  --color-accent-cyan: rgb(var(--color-accent-cyan-rgb));
   --color-accent-cyan-hover: #66fff9;
 
   --color-like: #ff2d78;
   --color-like-hover: #ff5294;
-  --color-dislike: #55446a;
-  --color-dislike-hover: #6b5580;
+  --color-dislike: #a18db8;
+  --color-dislike-hover: #b6a2cc;
 
   --color-success: #00fff5;
   --color-error: #ff2d78;
   --color-warning: #ffb347;
 
-  /* ── Background pattern (subtle dot grid) ── */
-  --bg-pattern: radial-gradient(circle, #2a1f3d 1px, transparent 1px);
+  /* Shared neutral colors for shadows, overlays and highlights. */
+  --color-shadow-rgb: 0, 0, 0;
+  --color-highlight-rgb: 255, 255, 255;
+
+  /* ── Page background ── */
+  --bg-pattern: radial-gradient(circle, var(--color-border) 1px, transparent 1px);
   --bg-pattern-size: 28px 28px;
+  --bg-page-image:
+    linear-gradient(
+      180deg,
+      rgba(var(--color-bg-base-rgb), 0.24) 0%,
+      rgba(var(--color-bg-base-rgb), 0.44) 48%,
+      rgba(var(--color-bg-base-rgb), 0.76) 100%
+    ),
+    radial-gradient(circle at 18% 16%, rgba(var(--color-accent-pink-rgb), 0.14), transparent 36%),
+    radial-gradient(circle at 82% 34%, rgba(var(--color-accent-purple-rgb), 0.16), transparent 40%),
+    url('/static/images/cyberpunk.png');
 
   /* ── Glows ── */
-  --glow-purple: 0 0 16px rgba(180, 79, 255, 0.4);
-  --glow-pink: 0 0 16px rgba(255, 45, 120, 0.4);
-  --glow-cyan: 0 0 16px rgba(0, 255, 245, 0.35);
+  --glow-purple: 0 0 16px rgba(var(--color-accent-purple-rgb), 0.4);
+  --glow-pink: 0 0 16px rgba(var(--color-accent-pink-rgb), 0.4);
+  --glow-cyan: 0 0 16px rgba(var(--color-accent-cyan-rgb), 0.35);
 
   /* ── Typography ── */
   --font-sans:
@@ -73,6 +96,7 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
@@ -88,9 +112,9 @@
   --radius-full: 9999px;
 
   /* ── Shadows ── */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.8);
+  --shadow-sm: 0 1px 3px rgba(var(--color-shadow-rgb), 0.6);
+  --shadow-md: 0 4px 12px rgba(var(--color-shadow-rgb), 0.7);
+  --shadow-lg: 0 8px 24px rgba(var(--color-shadow-rgb), 0.8);
 
   /* ── Transitions ── */
   --transition-fast: 150ms ease;
@@ -107,9 +131,48 @@
   --z-modal: 300;
 }
 
-/* ── Base background with dot grid pattern ── */
-body {
-  background-color: var(--color-bg-base);
-  background-image: var(--bg-pattern);
-  background-size: var(--bg-pattern-size);
+/* ── Japanese Midnight theme ── */
+:root[data-theme='japanese-midnight'] {
+  /* ── Colors ── */
+  --color-bg-base-rgb: 9, 13, 23;
+  --color-bg-surface-rgb: 18, 23, 36;
+  --color-bg-elevated-rgb: 29, 30, 43;
+  --color-bg-panel-rgb: 20, 17, 29;
+
+  --color-border: #68404a;
+  --color-border-subtle: #392833;
+
+  --color-text-primary: #fff4e8;
+  --color-text-secondary-rgb: 202, 180, 174;
+  --color-text-muted: #a18d97;
+
+  --color-accent-purple-rgb: 145, 52, 65;
+  --color-accent-purple-hover: #ad4354;
+
+  --color-accent-pink-rgb: 196, 77, 91;
+  --color-accent-pink-hover: #e27c82;
+
+  --color-accent-cyan-rgb: 236, 190, 115;
+  --color-accent-cyan-hover: #ffdda0;
+
+  --color-like: #e86b79;
+  --color-like-hover: #ff939c;
+  --color-dislike: #a18d97;
+  --color-dislike-hover: #c4afb8;
+
+  --color-success: #91c9a8;
+  --color-error: #ff8587;
+  --color-warning: #ecbe73;
+
+  /* ── Page background ── */
+  --bg-page-image:
+    linear-gradient(
+      180deg,
+      rgba(var(--color-bg-base-rgb), 0.18) 0%,
+      rgba(var(--color-bg-base-rgb), 0.32) 48%,
+      rgba(var(--color-bg-base-rgb), 0.62) 100%
+    ),
+    radial-gradient(circle at 18% 16%, rgba(var(--color-accent-pink-rgb), 0.08), transparent 36%),
+    radial-gradient(circle at 82% 34%, rgba(var(--color-accent-cyan-rgb), 0.06), transparent 40%),
+    url('/static/images/japanese-midnight.png');
 }
