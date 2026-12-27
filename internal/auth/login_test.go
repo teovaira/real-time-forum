@@ -374,13 +374,16 @@ func TestLogoutWithoutAValidSession(t *testing.T) {
 		t.Errorf("reported user %d, want no report", userID)
 	})
 
+	// A form on another site arrives without the SameSite=Strict cookie, so
+	// clearing it then would let any site log the user out.
 	tests := []struct {
-		name   string
-		cookie *http.Cookie
+		name        string
+		cookie      *http.Cookie
+		wantCleared int
 	}{
-		{"no cookie", nil},
-		{"unknown token", &http.Cookie{Name: models.SessionCookieName, Value: "unknown-token"}},
-		{"expired session", &http.Cookie{Name: models.SessionCookieName, Value: "expired-token"}},
+		{"no cookie", nil, 0},
+		{"unknown token", &http.Cookie{Name: models.SessionCookieName, Value: "unknown-token"}, 1},
+		{"expired session", &http.Cookie{Name: models.SessionCookieName, Value: "expired-token"}, 1},
 	}
 
 	for _, tt := range tests {
@@ -391,7 +394,9 @@ func TestLogoutWithoutAValidSession(t *testing.T) {
 			t.Errorf("%s: status = %d, want %d", tt.name, rec.Code, http.StatusNoContent)
 		}
 		cookies := rec.Result().Cookies()
-		if len(cookies) != 1 || cookies[0].MaxAge >= 0 {
+		if len(cookies) != tt.wantCleared {
+			t.Errorf("%s: got %d cookies, want %d", tt.name, len(cookies), tt.wantCleared)
+		} else if tt.wantCleared == 1 && cookies[0].MaxAge >= 0 {
 			t.Errorf("%s: cookies = %v, want the one that clears the session", tt.name, cookies)
 		}
 	}
