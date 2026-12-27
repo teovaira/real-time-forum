@@ -16,7 +16,7 @@ import (
 // the static folder.
 //
 // The hub's DisconnectUser is passed to auth as its session-end callback, so a
-// logout closes that user's sockets without auth importing chat.
+// logout or a new login closes that user's sockets without auth importing chat.
 func NewHandler(db *sql.DB, hub *chat.Hub, webDir string) http.Handler {
 	mux := http.NewServeMux()
 
