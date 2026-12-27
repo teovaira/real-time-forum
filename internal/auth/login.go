@@ -3,6 +3,8 @@ package auth
 import (
 	"database/sql"
 	"net/http"
+
+	"real-time-forum/internal/httpx"
 )
 
 // LoginInput is the body of a login request. Identifier is a nickname or an
@@ -12,10 +14,16 @@ type LoginInput struct {
 	Password   string `json:"password"`
 }
 
+// loginFailedMessage is the answer to every failed login, so it never says
+// which part was wrong.
+const loginFailedMessage = "wrong nickname, email or password"
+
 // LoginHandler starts a session and reports the replaced one through
 // onSessionEnd, so whatever is still open under it can be closed.
 func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteError(w, http.StatusUnauthorized, httpx.CodeInvalidCredentials, loginFailedMessage)
+	}
 }
 
 // LogoutHandler ends the session, clears the cookie and calls onSessionEnd.
