@@ -228,18 +228,22 @@ func TestLoginReportsTheEndedSessionBeforeItAnswers(t *testing.T) {
 
 	db := testutil.NewTestDB(t)
 	user := testutil.CreateUser(t, db, "alice")
+	// The session this login replaces.
+	earlier := testutil.LoginAs(t, db, user.ID)
 
 	rec := httptest.NewRecorder()
 	var reported []int64
 	handler := LoginHandler(db, func(userID int64) {
 		reported = append(reported, userID)
 
-		var sessions int
-		if err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ?", userID).Scan(&sessions); err != nil {
-			t.Errorf("counting the sessions: %v", err)
+		// One session, and not the earlier one: a count alone would not tell
+		// them apart.
+		var token string
+		if err := db.QueryRow("SELECT token FROM sessions WHERE user_id = ?", userID).Scan(&token); err != nil {
+			t.Errorf("reading the session: %v", err)
 		}
-		if sessions != 1 {
-			t.Errorf("got %d sessions when reported, want the new one", sessions)
+		if token == earlier.Value {
+			t.Error("the earlier session was not yet replaced when its end was reported")
 		}
 		if rec.Header().Get("Content-Type") != "" || rec.Body.Len() != 0 {
 			t.Error("the response was already being written when the session end was reported")
