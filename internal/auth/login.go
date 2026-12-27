@@ -19,6 +19,11 @@ type LoginInput struct {
 // which part was wrong.
 const loginFailedMessage = "wrong nickname, email or password"
 
+// dummyPasswordHash stands in for the hash of an account that does not exist, so
+// an unknown identifier costs the same bcrypt check as a wrong password. Its
+// cost must stay the one HashPassword uses.
+const dummyPasswordHash = "$2a$10$qdXUb6L1tDQsIrs93wtfF.IHtH5ib0t1slh/6a0YthvJ/V8oQK9ly"
+
 // LoginHandler starts a session and reports the replaced one through
 // onSessionEnd, so whatever is still open under it can be closed.
 func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
@@ -44,7 +49,14 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 			httpx.WriteInternal(w, err, "auth: looking up the user to log in")
 			return
 		}
-		if user == nil || !CheckPassword(user.PasswordHash, in.Password) {
+		hash := dummyPasswordHash
+		if user != nil {
+			hash = user.PasswordHash
+		}
+		// The password is checked before user, or bcrypt would be skipped for an
+		// unknown identifier. user is still checked: a password that matches the
+		// dummy hash logs nobody in.
+		if !CheckPassword(hash, in.Password) || user == nil {
 			httpx.WriteError(w, http.StatusUnauthorized, httpx.CodeInvalidCredentials, loginFailedMessage)
 			return
 		}
