@@ -24,8 +24,9 @@ const loginFailedMessage = "wrong nickname, email or password"
 // cost must stay the one HashPassword uses.
 const dummyPasswordHash = "$2a$10$qdXUb6L1tDQsIrs93wtfF.IHtH5ib0t1slh/6a0YthvJ/V8oQK9ly"
 
-// LoginHandler starts a session and reports the replaced one through
-// onSessionEnd, so whatever is still open under it can be closed.
+// LoginHandler starts a session, which replaces any earlier one, and calls
+// onSessionEnd so whatever is still open under the earlier one can be closed. It
+// calls it on every successful login, also when there was no earlier session.
 func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in LoginInput
@@ -66,6 +67,9 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 			httpx.WriteInternal(w, err, "auth: starting the session")
 			return
 		}
+		// Before the response: once the browser has the new cookie it may open a
+		// connection, which this call would then close.
+		onSessionEnd(user.ID)
 		// Before WriteJSON: headers set after the status is sent are lost.
 		setSessionCookie(w, token, expiresAt)
 
