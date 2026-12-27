@@ -212,6 +212,26 @@ func TestLoginReportsTheEndedSessionBeforeItAnswers(t *testing.T) {
 	}
 }
 
+// Otherwise anyone who knows a nickname could close that member's connections
+// with a wrong password.
+func TestLoginReportsNothingWhenItFails(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	testutil.CreateUser(t, db, "alice")
+	handler := LoginHandler(db, func(userID int64) {
+		t.Errorf("reported user %d after a failed login", userID)
+	})
+
+	for _, identifier := range []string{"alice", "nobody"} {
+		body := LoginInput{Identifier: identifier, Password: "wrong-password"}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/login", body, nil))
+
+		testutil.AssertError(t, rec, http.StatusUnauthorized, httpx.CodeInvalidCredentials)
+	}
+}
+
 // A database failure is a server fault: a 401 would tell the user that a correct
 // password is wrong.
 func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
