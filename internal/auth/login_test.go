@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -174,6 +175,40 @@ func TestLoginSpendsTheSameWorkOnAnUnknownIdentifier(t *testing.T) {
 	// A wide margin: without bcrypt the unknown one is many times faster.
 	if unknown < known/2 {
 		t.Errorf("unknown identifier took %v, wrong password %v; want at least half as long", unknown, known)
+	}
+}
+
+// Whoever reacts closes what the replaced session had open. It runs after the new
+// session is stored and before the browser hears of it, so nothing opened with
+// the new session can be closed by mistake.
+func TestLoginReportsTheEndedSessionBeforeItAnswers(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	user := testutil.CreateUser(t, db, "alice")
+
+	rec := httptest.NewRecorder()
+	var reported []int64
+	handler := LoginHandler(db, func(userID int64) {
+		reported = append(reported, userID)
+
+		var sessions int
+		if err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ?", userID).Scan(&sessions); err != nil {
+			t.Errorf("counting the sessions: %v", err)
+		}
+		if sessions != 1 {
+			t.Errorf("got %d sessions when reported, want the new one", sessions)
+		}
+		if rec.Header().Get("Content-Type") != "" || rec.Body.Len() != 0 {
+			t.Error("the response was already being written when the session end was reported")
+		}
+	})
+
+	body := LoginInput{Identifier: "alice", Password: "password123"}
+	handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/login", body, nil))
+
+	if !slices.Equal(reported, []int64{user.ID}) {
+		t.Errorf("reported users %v, want [%d] once", reported, user.ID)
 	}
 }
 
