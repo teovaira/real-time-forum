@@ -49,18 +49,24 @@ func CreateUser(db *sql.DB, in RegisterInput) (*models.User, error) {
 // FindUserByIdentifier looks a user up by nickname or email, ignoring case,
 // because either one can be used to log in.
 func FindUserByIdentifier(db *sql.DB, identifier string) (*models.User, error) {
+	// Both columns are COLLATE NOCASE, so = ignores case. Only one row can
+	// match: an email holds an @ and a nickname cannot.
+	return scanUser(db.QueryRow(
+		"SELECT "+userColumns+" FROM users WHERE nickname = ? OR email = ?",
+		identifier, identifier,
+	))
+}
+
+// userColumns is every column of a user, in the order scanUser reads them.
+const userColumns = "id, nickname, email, password_hash, first_name, last_name, age, gender, created_at"
+
+// scanUser reads one row of userColumns.
+func scanUser(row *sql.Row) (*models.User, error) {
 	var (
 		user      models.User
 		createdAt string
 	)
-	// Both columns are COLLATE NOCASE, so = ignores case. Only one row can
-	// match: an email holds an @ and a nickname cannot.
-	err := db.QueryRow(`
-		SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
-		FROM users
-		WHERE nickname = ? OR email = ?`,
-		identifier, identifier,
-	).Scan(
+	err := row.Scan(
 		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
 		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
 	)

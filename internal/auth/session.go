@@ -67,29 +67,7 @@ func GetSessionUser(db *sql.DB, r *http.Request) (*models.User, error) {
 		return nil, err
 	}
 
-	var (
-		user      models.User
-		createdAt string
-	)
-	err = db.QueryRow(`
-		SELECT id, nickname, email, password_hash, first_name, last_name, age, gender, created_at
-		FROM users
-		WHERE id = ?`,
-		session.UserID,
-	).Scan(
-		&user.ID, &user.Nickname, &user.Email, &user.PasswordHash,
-		&user.FirstName, &user.LastName, &user.Age, &user.Gender, &createdAt,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	user.CreatedAt, err = clock.Parse(createdAt)
-	if err != nil {
-		return nil, err
-	}
-
-	return &user, nil
+	return scanUser(db.QueryRow("SELECT "+userColumns+" FROM users WHERE id = ?", session.UserID))
 }
 
 // GetSession returns the unexpired session for the request's cookie. A caller
