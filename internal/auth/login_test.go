@@ -80,6 +80,48 @@ func TestLoginByNickname(t *testing.T) {
 	}
 }
 
+// A database failure is a server fault: a 401 would tell the user that a correct
+// password is wrong.
+func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		fail func(t *testing.T, db *sql.DB)
+	}{
+		{"the user lookup", func(t *testing.T, db *sql.DB) {
+			if err := db.Close(); err != nil {
+				t.Fatalf("closing the database: %v", err)
+			}
+		}},
+		{"storing the session", func(t *testing.T, db *sql.DB) {
+			// Reads keep working, so only the insert of the session fails.
+			_, err := db.Exec(`CREATE TRIGGER refuse_sessions BEFORE INSERT ON sessions
+				BEGIN SELECT RAISE(ABORT, 'refused'); END`)
+			if err != nil {
+				t.Fatalf("creating the trigger: %v", err)
+			}
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := testutil.NewTestDB(t)
+			testutil.CreateUser(t, db, "alice")
+			tt.fail(t, db)
+
+			rec := login(t, db, LoginInput{Identifier: "alice", Password: "password123"})
+
+			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+			if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+				t.Errorf("got %d cookies, want none", len(cookies))
+			}
+		})
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
