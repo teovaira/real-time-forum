@@ -65,6 +65,20 @@ func FindUserByIdentifier(db *sql.DB, identifier string) (*models.User, error) {
 	return user, err
 }
 
+// selfUser is what a member is told about their own account. It copies field by
+// field, so a new field of User is not sent until someone adds it here.
+func selfUser(user *models.User) models.SelfUser {
+	return models.SelfUser{
+		ID:        user.ID,
+		Nickname:  user.Nickname,
+		Email:     user.Email,
+		FirstName: user.FirstName,
+		LastName:  user.LastName,
+		Age:       user.Age,
+		Gender:    user.Gender,
+	}
+}
+
 // userColumns is every column of a user, in the order scanUser reads them.
 const userColumns = "id, nickname, email, password_hash, first_name, last_name, age, gender, created_at"
 

@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"real-time-forum/internal/httpx"
-	"real-time-forum/internal/models"
 )
 
 // LoginInput is the body of a login request. Identifier is a nickname or an
@@ -46,15 +45,7 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 		// Before WriteJSON: headers set after the status is sent are lost.
 		setSessionCookie(w, token, expiresAt)
 
-		httpx.WriteJSON(w, http.StatusOK, models.SelfUser{
-			ID:        user.ID,
-			Nickname:  user.Nickname,
-			Email:     user.Email,
-			FirstName: user.FirstName,
-			LastName:  user.LastName,
-			Age:       user.Age,
-			Gender:    user.Gender,
-		})
+		httpx.WriteJSON(w, http.StatusOK, selfUser(user))
 	}
 }
 
