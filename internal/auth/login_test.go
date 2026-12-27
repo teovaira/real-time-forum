@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
@@ -192,6 +194,29 @@ func TestLoginSpendsTheSameWorkOnAnUnknownIdentifier(t *testing.T) {
 	// A wide margin: without bcrypt the unknown one is many times faster.
 	if unknown < known/2 {
 		t.Errorf("unknown identifier took %v, wrong password %v; want at least half as long", unknown, known)
+	}
+}
+
+// The timing test only catches a dummy that is much too cheap; a dearer one
+// would reveal unknown identifiers just as well.
+func TestDummyPasswordHashCostsWhatARealOneDoes(t *testing.T) {
+	t.Parallel()
+
+	hashed, err := HashPassword("password123")
+	if err != nil {
+		t.Fatalf("hashing a password: %v", err)
+	}
+	want, err := bcrypt.Cost([]byte(hashed))
+	if err != nil {
+		t.Fatalf("reading the cost of a real hash: %v", err)
+	}
+	got, err := bcrypt.Cost([]byte(dummyPasswordHash))
+	if err != nil {
+		t.Fatalf("reading the cost of the dummy hash: %v", err)
+	}
+
+	if got != want {
+		t.Errorf("dummy hash cost = %d, want %d", got, want)
 	}
 }
 
