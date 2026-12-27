@@ -50,5 +50,12 @@ func ParsePostQuery(q url.Values, viewerID int64) (PostFilter, error) {
 		filter.CategoryID = &id
 	}
 
+	switch q.Get("filter") {
+	case "mine":
+		filter.CreatedByUserID = &viewerID
+	case "liked":
+		filter.LikedByUserID = &viewerID
+	}
+
 	return filter, nil
 }
