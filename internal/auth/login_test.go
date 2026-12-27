@@ -95,6 +95,25 @@ func TestLoginTrimsTheIdentifier(t *testing.T) {
 	}
 }
 
+// The password was stored as typed, spaces included, so login must compare it
+// as typed.
+func TestLoginDoesNotTrimThePassword(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	account := validRegistration()
+	account.Password = "  spaced password  "
+	if _, err := CreateUser(db, account); err != nil {
+		t.Fatalf("creating the account: %v", err)
+	}
+
+	rec := login(t, db, LoginInput{Identifier: account.Nickname, Password: account.Password})
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+}
+
 // A database failure is a server fault: a 401 would tell the user that a correct
 // password is wrong.
 func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
