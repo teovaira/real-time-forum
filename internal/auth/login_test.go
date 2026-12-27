@@ -274,6 +274,58 @@ func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
 	}
 }
 
+func TestLogoutDestroysSession(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice")
+	cookie := testutil.LoginAs(t, db, alice.ID)
+	// Someone else's session, so a logout that deletes too much is caught.
+	bob := testutil.CreateUser(t, db, "bob")
+	testutil.LoginAs(t, db, bob.ID)
+
+	rec := httptest.NewRecorder()
+	handler := LogoutHandler(db, func(int64) {})
+	handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/logout", nil, cookie))
+
+	if rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+		t.Fatalf("answered %d %q, want %d with no body", rec.Code, rec.Body.String(), http.StatusNoContent)
+	}
+
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want the one that clears the session", len(cookies))
+	}
+	// A browser drops the cookie only if the name and path match the stored one.
+	cleared := cookies[0]
+	if cleared.Name != "session_token" || cleared.Value != "" || cleared.MaxAge >= 0 || cleared.Path != "/" {
+		t.Errorf("cookie = %v, want an expired, empty session_token for /", cleared)
+	}
+	if !cleared.HttpOnly || cleared.SameSite != http.SameSiteStrictMode {
+		t.Errorf("cookie = %v, want HttpOnly and SameSite=Strict", cleared)
+	}
+
+	var owners []int64
+	rows, err := db.Query("SELECT user_id FROM sessions")
+	if err != nil {
+		t.Fatalf("reading the sessions: %v", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var owner int64
+		if err := rows.Scan(&owner); err != nil {
+			t.Fatalf("reading a session: %v", err)
+		}
+		owners = append(owners, owner)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("reading the sessions: %v", err)
+	}
+	if !slices.Equal(owners, []int64{bob.ID}) {
+		t.Errorf("sessions are left for users %v, want only %d", owners, bob.ID)
+	}
+}
+
 // Every failure answers with the same bytes, so the response never says whether
 // an account exists.
 func TestLoginUnknownIdentifier(t *testing.T) {
