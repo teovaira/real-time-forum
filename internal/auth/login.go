@@ -85,10 +85,19 @@ func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 		// Looked up before it is deleted, because DestroySession does not say
 		// whose session it was. If the user logs in again between the two,
 		// onSessionEnd also closes what the new login opened.
-		session, _ := GetSession(db, r)
+		session, err := GetSession(db, r)
+		if err != nil {
+			httpx.WriteInternal(w, err, "auth: looking up the session to end")
+			return
+		}
 		// By the cookie and not by session, so an expired row is deleted too.
 		if cookie, err := r.Cookie(models.SessionCookieName); err == nil {
-			_ = DestroySession(db, cookie.Value)
+			// On failure the session is still alive, so the cookie stays for
+			// another try.
+			if err := DestroySession(db, cookie.Value); err != nil {
+				httpx.WriteInternal(w, err, "auth: ending the session")
+				return
+			}
 		}
 		if session != nil {
 			onSessionEnd(session.UserID)
