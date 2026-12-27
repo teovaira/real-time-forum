@@ -82,8 +82,16 @@ func LoginHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// No DecodeJSON: a logout has no body, and it would refuse an empty one.
+		// Looked up before it is deleted, because DestroySession does not say
+		// whose session it was. If the user logs in again between the two,
+		// onSessionEnd also closes what the new login opened.
+		session, _ := GetSession(db, r)
+		// By the cookie and not by session, so an expired row is deleted too.
 		if cookie, err := r.Cookie(models.SessionCookieName); err == nil {
 			_ = DestroySession(db, cookie.Value)
+		}
+		if session != nil {
+			onSessionEnd(session.UserID)
 		}
 		clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
