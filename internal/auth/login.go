@@ -98,11 +98,13 @@ func LogoutHandler(db *sql.DB, onSessionEnd SessionEndFunc) http.HandlerFunc {
 				httpx.WriteInternal(w, err, "auth: ending the session")
 				return
 			}
+			// Only for a request that sent the cookie: a form on another site
+			// sends none, and must not make the browser drop it.
+			clearSessionCookie(w)
 		}
 		if session != nil {
 			onSessionEnd(session.UserID)
 		}
-		clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
