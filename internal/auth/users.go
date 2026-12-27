@@ -2,6 +2,7 @@ package auth
 
 import (
 	"database/sql"
+	"errors"
 
 	"real-time-forum/internal/clock"
 	"real-time-forum/internal/models"
@@ -48,13 +49,20 @@ func CreateUser(db *sql.DB, in RegisterInput) (*models.User, error) {
 
 // FindUserByIdentifier looks a user up by nickname or email, ignoring case,
 // because either one can be used to log in.
+//
+// No match returns (nil, nil). An error means the database failed, so a caller
+// checks both values.
 func FindUserByIdentifier(db *sql.DB, identifier string) (*models.User, error) {
 	// Both columns are COLLATE NOCASE, so = ignores case. Only one row can
 	// match: an email holds an @ and a nickname cannot.
-	return scanUser(db.QueryRow(
+	user, err := scanUser(db.QueryRow(
 		"SELECT "+userColumns+" FROM users WHERE nickname = ? OR email = ?",
 		identifier, identifier,
 	))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return user, err
 }
 
 // userColumns is every column of a user, in the order scanUser reads them.
