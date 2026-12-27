@@ -21,3 +21,12 @@
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
+
+@media (min-width: 721px) {
+  .chat-sidebar {
+    position: sticky;
+    top: calc(var(--nav-height) + var(--space-4));
+    max-height: calc(100dvh - var(--nav-height) - var(--space-8));
+    overflow-y: auto;
+  }
+}
