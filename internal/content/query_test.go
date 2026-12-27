@@ -11,6 +11,7 @@ func TestParsePostQuery(t *testing.T) {
 
 	const viewerID int64 = 7
 	categoryID := int64(3)
+	viewer := viewerID
 
 	tests := []struct {
 		name    string
@@ -33,6 +34,14 @@ func TestParsePostQuery(t *testing.T) {
 		{name: "a category", query: "category=3", want: PostFilter{CategoryID: &categoryID, Limit: 20}},
 		{name: "an empty category filters nothing", query: "category=", want: PostFilter{Limit: 20}},
 		{name: "a category that is not a number", query: "category=action", wantErr: true},
+		{name: "the viewer's posts", query: "filter=mine", want: PostFilter{CreatedByUserID: &viewer, Limit: 20}},
+		{name: "the posts the viewer liked", query: "filter=liked", want: PostFilter{LikedByUserID: &viewer, Limit: 20}},
+		{name: "an empty filter filters nothing", query: "filter=", want: PostFilter{Limit: 20}},
+		{
+			name:  "a filter and a category together",
+			query: "filter=mine&category=3",
+			want:  PostFilter{CategoryID: &categoryID, CreatedByUserID: &viewer, Limit: 20},
+		},
 	}
 
 	for _, tt := range tests {
