@@ -80,6 +80,21 @@ func TestLoginByNickname(t *testing.T) {
 	}
 }
 
+// Registration stores trimmed values, so a stray space typed at login must not
+// refuse the account.
+func TestLoginTrimsTheIdentifier(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	testutil.CreateUser(t, db, "alice")
+
+	rec := login(t, db, LoginInput{Identifier: " \talice \n", Password: "password123"})
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+}
+
 // A database failure is a server fault: a 401 would tell the user that a correct
 // password is wrong.
 func TestLoginAnswersInternalErrorWhenTheDatabaseFails(t *testing.T) {
