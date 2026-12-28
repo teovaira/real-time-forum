@@ -3,8 +3,31 @@ package content
 import (
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 )
+
+// The handler sends these messages to the client as they are, so none may
+// repeat what the client sent.
+func TestParsePostQueryDoesNotEchoARefusedValue(t *testing.T) {
+	t.Parallel()
+
+	const value = "<script>"
+
+	for _, key := range []string{"category", "limit", "offset"} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := ParsePostQuery(url.Values{key: {value}}, 1)
+			if err == nil {
+				t.Fatalf("ParsePostQuery(%s=%s) error = nil, want one", key, value)
+			}
+			if strings.Contains(err.Error(), value) {
+				t.Errorf("error = %q, want one without the client's value", err)
+			}
+		})
+	}
+}
 
 func TestParsePostQuery(t *testing.T) {
 	t.Parallel()
