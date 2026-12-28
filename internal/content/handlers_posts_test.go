@@ -172,6 +172,47 @@ func TestCreatePostHandlerValidatesTheFields(t *testing.T) {
 	}
 }
 
+func TestCreatePostHandlerHidesADatabaseError(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		sabotage string // SQL that makes one step of creating a post fail
+	}{
+		{name: "checking the categories fails", sabotage: "DROP TABLE categories"},
+		{name: "storing it fails", sabotage: "DROP TABLE post_categories"},
+		{
+			name: "reading it back fails",
+			// The insert succeeds, but leaves a time that cannot be read.
+			sabotage: "CREATE TRIGGER spoil AFTER INSERT ON posts BEGIN UPDATE posts SET created_at = 'never'; END",
+		},
+		{name: "filling it in fails", sabotage: "DROP TABLE reactions"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newPostTestDB(t)
+			insertPostTestCategory(t, db, "Action", "genre") // gets id 1
+			cookie := testutil.LoginAs(t, db, testutil.CreateUser(t, db, "alice").ID)
+			if _, err := db.Exec(tt.sabotage); err != nil {
+				t.Fatalf("break the database: %v", err)
+			}
+
+			rec := httptest.NewRecorder()
+			body := map[string]any{"title": "First", "body": "Hello", "categoryIds": []int64{1}}
+			newContentHandler(db).ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", body, cookie))
+
+			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+			const generic = `"message":"internal server error"`
+			if got := rec.Body.String(); !strings.Contains(got, generic) {
+				t.Errorf("body = %s, want only the generic message", got)
+			}
+		})
+	}
+}
+
 func TestListPostsHandler(t *testing.T) {
 	t.Parallel()
 
