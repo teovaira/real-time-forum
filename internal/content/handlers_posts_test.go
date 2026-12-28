@@ -409,8 +409,8 @@ func TestPostReadHandlersHideADatabaseError(t *testing.T) {
 		sabotage string // SQL that makes one step of the read fail
 		stored   bool   // whether a post exists, with id 1
 	}{
-		// SQLite refuses to drop posts while other rows point at one, so those
-		// cases store none.
+		// Without the posts table the read fails before it could find a post, so
+		// those two cases need none stored.
 		{name: "reading one post fails", path: "/api/posts/1", sabotage: "DROP TABLE posts"},
 		{name: "listing posts fails", path: "/api/posts", sabotage: "DROP TABLE posts"},
 		{name: "reading the categories fails", path: "/api/posts/1", sabotage: "DROP TABLE post_categories", stored: true},
