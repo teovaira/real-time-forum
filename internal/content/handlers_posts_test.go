@@ -172,18 +172,21 @@ func TestGetPostHandler(t *testing.T) {
 	}
 }
 
-func TestGetPostHandlerHidesADatabaseError(t *testing.T) {
+func TestPostReadHandlersHideADatabaseError(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name   string
+		path   string
 		table  string
-		stored bool // whether the post asked for exists
+		stored bool // whether a post exists, with id 1
 	}{
-		// SQLite refuses to drop posts while other rows point at one, so that
-		// case stores none.
-		{name: "reading the post fails", table: "posts"},
-		{name: "filling it in fails", table: "reactions", stored: true},
+		// SQLite refuses to drop posts while other rows point at one, so those
+		// cases store none.
+		{name: "reading one post fails", path: "/api/posts/1", table: "posts"},
+		{name: "filling in one post fails", path: "/api/posts/1", table: "reactions", stored: true},
+		{name: "listing posts fails", path: "/api/posts", table: "posts"},
+		{name: "filling in a page fails", path: "/api/posts", table: "reactions", stored: true},
 	}
 
 	for _, tt := range tests {
@@ -201,7 +204,7 @@ func TestGetPostHandlerHidesADatabaseError(t *testing.T) {
 			}
 
 			rec := httptest.NewRecorder()
-			req := testutil.NewJSONRequest(t, http.MethodGet, "/api/posts/1", nil, cookie)
+			req := testutil.NewJSONRequest(t, http.MethodGet, tt.path, nil, cookie)
 			newContentHandler(db).ServeHTTP(rec, req)
 
 			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
