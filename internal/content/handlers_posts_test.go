@@ -16,6 +16,92 @@ import (
 	"real-time-forum/internal/testutil"
 )
 
+func TestListPostsHandler(t *testing.T) {
+	t.Parallel()
+
+	db := newPostTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice").ID
+	bob := testutil.CreateUser(t, db, "bob").ID
+	action := insertPostTestCategory(t, db, "Action", "genre")
+	news := insertPostTestCategory(t, db, "News", "discussion")
+	// Both have the same stored time, so the higher id counts as the newer.
+	firstID := insertPostFixture(t, db, alice, "First", "Hello", action)
+	secondID := insertPostFixture(t, db, bob, "Second", "Again", news)
+	if _, err := CreateComment(db, firstID, alice, "a comment"); err != nil {
+		t.Fatalf("create comment: %v", err)
+	}
+	if err := UpsertReaction(db, models.TargetPost, firstID, bob, models.Like); err != nil {
+		t.Fatalf("like the post: %v", err)
+	}
+	// Bob reads: one post is his, and he liked the other.
+	cookie := testutil.LoginAs(t, db, bob)
+	handler := newContentHandler(db)
+
+	createdAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	first := models.Post{
+		ID: firstID, UserID: alice, Author: "alice", Title: "First", Body: "Hello", CreatedAt: createdAt,
+		Categories: []models.Category{{ID: action, Name: "Action", Kind: "genre"}},
+		Likes:      1, CommentCount: 1, MyReaction: models.Like,
+	}
+	second := models.Post{
+		ID: secondID, UserID: bob, Author: "bob", Title: "Second", Body: "Again", CreatedAt: createdAt,
+		Categories: []models.Category{{ID: news, Name: "News", Kind: "discussion"}},
+	}
+
+	get := func(t *testing.T, query string) *httptest.ResponseRecorder {
+		t.Helper()
+
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodGet, "/api/posts"+query, nil, cookie))
+		return rec
+	}
+
+	pages := []struct {
+		name    string
+		query   string
+		posts   []models.Post
+		hasMore bool
+	}{
+		{name: "every post, newest first", query: "", posts: []models.Post{second, first}},
+		{name: "a first page with more behind it", query: "?limit=1", posts: []models.Post{second}, hasMore: true},
+		{name: "the last page", query: "?limit=1&offset=1", posts: []models.Post{first}},
+		{name: "one category", query: "?category=" + strconv.FormatInt(action, 10), posts: []models.Post{first}},
+		{name: "the viewer's posts", query: "?filter=mine", posts: []models.Post{second}},
+		{name: "the posts the viewer liked", query: "?filter=liked", posts: []models.Post{first}},
+		// An empty list, not nil, so that it is [] in JSON.
+		{name: "no matching post", query: "?category=999", posts: []models.Post{}},
+	}
+	for _, tt := range pages {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, tt.query)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+			}
+			got := testutil.DecodeBody[struct {
+				Posts   []models.Post `json:"posts"`
+				HasMore bool          `json:"hasMore"`
+			}](t, rec)
+			if !reflect.DeepEqual(got.Posts, tt.posts) {
+				t.Errorf("posts = %#v, want %#v", got.Posts, tt.posts)
+			}
+			if got.HasMore != tt.hasMore {
+				t.Errorf("hasMore = %t, want %t", got.HasMore, tt.hasMore)
+			}
+		})
+	}
+
+	for _, query := range []string{"?limit=0", "?category=action"} {
+		t.Run("refuses "+query, func(t *testing.T) {
+			t.Parallel()
+
+			testutil.AssertError(t, get(t, query), http.StatusBadRequest, httpx.CodeBadRequest)
+		})
+	}
+}
+
 func TestGetPostHandler(t *testing.T) {
 	t.Parallel()
 
