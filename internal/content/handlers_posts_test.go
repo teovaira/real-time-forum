@@ -6,11 +6,34 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
+	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
+
+func TestListCategoriesHandlerHidesADatabaseError(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	cookie := testutil.LoginAs(t, db, testutil.CreateUser(t, db, "alice").ID)
+	// Only the handler's table goes: closing the database would make the session
+	// lookup answer the 500, before the handler runs.
+	if _, err := db.Exec("DROP TABLE categories"); err != nil {
+		t.Fatalf("drop the categories table: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := testutil.NewJSONRequest(t, http.MethodGet, "/api/categories", nil, cookie)
+	newContentHandler(db).ServeHTTP(rec, req)
+
+	testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+	if body := rec.Body.String(); strings.Contains(body, "no such table") {
+		t.Errorf("body = %s, want no database error in it", body)
+	}
+}
 
 func TestListCategoriesHandler(t *testing.T) {
 	t.Parallel()
