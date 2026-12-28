@@ -16,6 +16,13 @@ type categoryList struct {
 	Categories []models.Category `json:"categories"`
 }
 
+// postList is the body of one page of the feed. HasMore says whether to offer
+// the next page, so the client does not have to ask for it to find out.
+type postList struct {
+	Posts   []models.Post `json:"posts"`
+	HasMore bool          `json:"hasMore"`
+}
+
 // ListCategoriesHandler serves every category, so the client builds the post
 // form and the filters from the stored list instead of a copy of its own.
 func ListCategoriesHandler(db *sql.DB) http.HandlerFunc {
@@ -33,7 +40,27 @@ func ListCategoriesHandler(db *sql.DB) http.HandlerFunc {
 // counts and the viewer's reactions included, so a page needs no request per
 // post.
 func ListPostsHandler(db *sql.DB) http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		// RequireAuth has let the request through, so there is a user.
+		user, _ := auth.UserFromContext(r.Context())
+
+		filter, err := ParsePostQuery(r.URL.Query(), user.ID)
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, httpx.CodeBadRequest, err.Error())
+			return
+		}
+
+		posts, hasMore, err := ListPosts(db, filter)
+		if err != nil {
+			httpx.WriteInternal(w, err, "content: listing posts")
+			return
+		}
+		if err := enrichPosts(db, posts, user.ID); err != nil {
+			httpx.WriteInternal(w, err, "content: filling in posts")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, postList{Posts: posts, HasMore: hasMore})
+	}
 }
 
 // GetPostHandler serves one post, so a post opened from a link loads without
