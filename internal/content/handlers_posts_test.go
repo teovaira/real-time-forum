@@ -120,6 +120,8 @@ func TestCreatePostHandlerValidatesTheFields(t *testing.T) {
 	}{
 		{name: "an empty title", body: post("title", ""), fields: map[string]string{"title": titleError}},
 		{name: "a blank title", body: post("title", " \n\t "), fields: map[string]string{"title": titleError}},
+		{name: "a title of one character", body: post("title", "α")},
+		{name: "a body of one character", body: post("body", "🎌")},
 		// Greek and emoji take several bytes each, so these count characters.
 		{name: "the longest title", body: post("title", " "+strings.Repeat("α", 150)+" ")},
 		{name: "a title too long", body: post("title", strings.Repeat("α", 151)), fields: map[string]string{"title": titleError}},
