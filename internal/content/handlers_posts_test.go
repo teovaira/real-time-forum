@@ -6,13 +6,85 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"real-time-forum/internal/httpx"
 	"real-time-forum/internal/models"
 	"real-time-forum/internal/testutil"
 )
+
+func TestGetPostHandler(t *testing.T) {
+	t.Parallel()
+
+	db := newPostTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice").ID
+	bob := testutil.CreateUser(t, db, "bob").ID
+	action := insertPostTestCategory(t, db, "Action", "genre")
+	postID := insertPostFixture(t, db, alice, "First", "Hello", action)
+	if _, err := CreateComment(db, postID, alice, "a comment"); err != nil {
+		t.Fatalf("create comment: %v", err)
+	}
+	if err := UpsertReaction(db, models.TargetPost, postID, bob, models.Like); err != nil {
+		t.Fatalf("like the post: %v", err)
+	}
+	// Bob reads, so the post's author and its viewer differ.
+	cookie := testutil.LoginAs(t, db, bob)
+	handler := newContentHandler(db)
+
+	get := func(t *testing.T, id string) *httptest.ResponseRecorder {
+		t.Helper()
+
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodGet, "/api/posts/"+id, nil, cookie))
+		return rec
+	}
+
+	t.Run("a stored post with everything a page shows", func(t *testing.T) {
+		t.Parallel()
+
+		rec := get(t, strconv.FormatInt(postID, 10))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
+		}
+		want := models.Post{
+			ID:           postID,
+			UserID:       alice,
+			Author:       "alice",
+			Title:        "First",
+			Body:         "Hello",
+			CreatedAt:    time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			Categories:   []models.Category{{ID: action, Name: "Action", Kind: "genre"}},
+			Likes:        1,
+			CommentCount: 1,
+			MyReaction:   models.Like,
+		}
+		if got := testutil.DecodeBody[models.Post](t, rec); !reflect.DeepEqual(got, want) {
+			t.Errorf("post = %#v, want %#v", got, want)
+		}
+	})
+
+	refused := []struct {
+		name   string
+		id     string
+		status int
+		code   httpx.ErrorCode
+	}{
+		{name: "an id with no post", id: "999", status: http.StatusNotFound, code: httpx.CodeNotFound},
+		{name: "a negative id", id: "-1", status: http.StatusNotFound, code: httpx.CodeNotFound},
+		{name: "an id that is not a number", id: "abc", status: http.StatusBadRequest, code: httpx.CodeBadRequest},
+	}
+	for _, tt := range refused {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			testutil.AssertError(t, get(t, tt.id), tt.status, tt.code)
+		})
+	}
+}
 
 func TestListCategoriesHandlerHidesADatabaseError(t *testing.T) {
 	t.Parallel()
