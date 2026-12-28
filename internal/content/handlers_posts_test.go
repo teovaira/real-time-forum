@@ -58,6 +58,32 @@ func TestCreatePostHandler(t *testing.T) {
 	}
 }
 
+// The server stores text as written: the page shows it as text, never as markup,
+// so escaping it here would put the escape codes on screen.
+func TestCreatePostHandlerKeepsMarkupAsWritten(t *testing.T) {
+	t.Parallel()
+
+	const (
+		title = `<b>Tom & Jerry</b>`
+		body  = `<script>alert("x")</script>'; DROP TABLE posts; --`
+	)
+	db := newPostTestDB(t)
+	action := insertPostTestCategory(t, db, "Action", "genre")
+	cookie := testutil.LoginAs(t, db, testutil.CreateUser(t, db, "alice").ID)
+
+	rec := httptest.NewRecorder()
+	newContentHandler(db).ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/posts",
+		map[string]any{"title": title, "body": body, "categoryIds": []int64{action}}, cookie))
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	got := testutil.DecodeBody[models.Post](t, rec)
+	if got.Title != title || got.Body != body {
+		t.Errorf("title, body = %q, %q, want %q, %q", got.Title, got.Body, title, body)
+	}
+}
+
 func TestCreatePostHandlerRefusesABadBody(t *testing.T) {
 	t.Parallel()
 
