@@ -23,6 +23,14 @@ type postList struct {
 	HasMore bool          `json:"hasMore"`
 }
 
+// postInput is what a client may send to create a post. It is not models.Post,
+// which would let the client set the author and the counts too.
+type postInput struct {
+	Title       string  `json:"title"`
+	Body        string  `json:"body"`
+	CategoryIDs []int64 `json:"categoryIds"`
+}
+
 // ListCategoriesHandler serves every category, so the client builds the post
 // form and the filters from the stored list instead of a copy of its own.
 func ListCategoriesHandler(db *sql.DB) http.HandlerFunc {
@@ -98,5 +106,32 @@ func GetPostHandler(db *sql.DB) http.HandlerFunc {
 // author comes from the session, never from the request body, so nobody can
 // post as someone else.
 func CreatePostHandler(db *sql.DB) http.HandlerFunc {
-	return notImplemented()
+	return func(w http.ResponseWriter, r *http.Request) {
+		var input postInput
+		if !httpx.DecodeJSON(w, r, &input) {
+			return
+		}
+
+		// RequireAuth has let the request through, so there is a user.
+		user, _ := auth.UserFromContext(r.Context())
+		postID, err := CreatePost(db, user.ID, input.Title, input.Body, input.CategoryIDs)
+		if err != nil {
+			httpx.WriteInternal(w, err, "content: creating a post")
+			return
+		}
+
+		// Read back, so the answer holds what was stored: the trimmed text, the
+		// creation time and the categories.
+		post, err := GetPost(db, postID)
+		if err != nil {
+			httpx.WriteInternal(w, err, "content: reading a new post")
+			return
+		}
+		posts := []models.Post{*post}
+		if err := enrichPosts(db, posts, user.ID); err != nil {
+			httpx.WriteInternal(w, err, "content: filling in a new post")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusCreated, posts[0])
+	}
 }
