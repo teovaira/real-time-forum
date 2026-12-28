@@ -11,6 +11,7 @@ func TestParsePostQuery(t *testing.T) {
 
 	const viewerID int64 = 7
 	categoryID := int64(3)
+	zero, negative := int64(0), int64(-1)
 	viewer := viewerID
 
 	tests := []struct {
@@ -32,6 +33,9 @@ func TestParsePostQuery(t *testing.T) {
 		{name: "an offset that is not a number", query: "offset=ten", wantErr: true},
 		{name: "an empty offset", query: "offset=", wantErr: true},
 		{name: "a category", query: "category=3", want: PostFilter{CategoryID: &categoryID, Limit: 20}},
+		// No category has such an id, so these match no post rather than all.
+		{name: "a category of zero", query: "category=0", want: PostFilter{CategoryID: &zero, Limit: 20}},
+		{name: "a negative category", query: "category=-1", want: PostFilter{CategoryID: &negative, Limit: 20}},
 		{name: "an empty category filters nothing", query: "category=", want: PostFilter{Limit: 20}},
 		{name: "a category that is not a number", query: "category=action", wantErr: true},
 		{name: "the viewer's posts", query: "filter=mine", want: PostFilter{CreatedByUserID: &viewer, Limit: 20}},
