@@ -116,7 +116,9 @@ func GetPostHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		post, err := GetPost(db, postID)
+		// RequireAuth has let the request through, so there is a user.
+		user, _ := auth.UserFromContext(r.Context())
+		post, err := loadPost(db, postID, user.ID)
 		if errors.Is(err, sql.ErrNoRows) {
 			httpx.WriteError(w, http.StatusNotFound, httpx.CodeNotFound, "post not found")
 			return
@@ -125,15 +127,7 @@ func GetPostHandler(db *sql.DB) http.HandlerFunc {
 			httpx.WriteInternal(w, err, "content: reading a post")
 			return
 		}
-
-		// RequireAuth has let the request through, so there is a user.
-		user, _ := auth.UserFromContext(r.Context())
-		posts := []models.Post{*post}
-		if err := enrichPosts(db, posts, user.ID); err != nil {
-			httpx.WriteInternal(w, err, "content: filling in a post")
-			return
-		}
-		httpx.WriteJSON(w, http.StatusOK, posts[0])
+		httpx.WriteJSON(w, http.StatusOK, post)
 	}
 }
 
@@ -170,16 +164,26 @@ func CreatePostHandler(db *sql.DB) http.HandlerFunc {
 
 		// Read back, so the answer holds what was stored: the trimmed text, the
 		// creation time and the categories.
-		post, err := GetPost(db, postID)
+		post, err := loadPost(db, postID, user.ID)
 		if err != nil {
 			httpx.WriteInternal(w, err, "content: reading a new post")
 			return
 		}
-		posts := []models.Post{*post}
-		if err := enrichPosts(db, posts, user.ID); err != nil {
-			httpx.WriteInternal(w, err, "content: filling in a new post")
-			return
-		}
-		httpx.WriteJSON(w, http.StatusCreated, posts[0])
+		httpx.WriteJSON(w, http.StatusCreated, post)
 	}
+}
+
+// loadPost reads one post as a viewer sees it. The error wraps sql.ErrNoRows
+// when there is no such post.
+func loadPost(db *sql.DB, postID, viewerID int64) (models.Post, error) {
+	post, err := GetPost(db, postID)
+	if err != nil {
+		return models.Post{}, err
+	}
+	posts := []models.Post{*post}
+	if err := enrichPosts(db, posts, viewerID); err != nil {
+		return models.Post{}, err
+	}
+
+	return posts[0], nil
 }
