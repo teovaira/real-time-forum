@@ -16,6 +16,86 @@ import (
 	"real-time-forum/internal/testutil"
 )
 
+func TestCreatePostHandler(t *testing.T) {
+	t.Parallel()
+
+	db := newPostTestDB(t)
+	alice := testutil.CreateUser(t, db, "alice").ID
+	action := insertPostTestCategory(t, db, "Action", "genre")
+	cookie := testutil.LoginAs(t, db, alice)
+
+	rec := httptest.NewRecorder()
+	newContentHandler(db).ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", map[string]any{
+		"title": "  First  ",
+		"body":  "\n Hello \n",
+		// A category picked twice is stored once.
+		"categoryIds": []int64{action, action},
+	}, cookie))
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	got := testutil.DecodeBody[models.Post](t, rec)
+	stored, err := GetPost(db, got.ID)
+	if err != nil {
+		t.Fatalf("read the created post: %v", err)
+	}
+	want := models.Post{
+		ID:         stored.ID,
+		UserID:     alice,
+		Author:     "alice",
+		Title:      "First",
+		Body:       "Hello",
+		CreatedAt:  stored.CreatedAt,
+		Categories: []models.Category{{ID: action, Name: "Action", Kind: "genre"}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("post = %#v, want %#v", got, want)
+	}
+	if stored.Title != want.Title || stored.Body != want.Body || stored.UserID != alice {
+		t.Errorf("stored post = %#v, want the trimmed text by user %d", stored, alice)
+	}
+}
+
+func TestCreatePostHandlerRefusesABadBody(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "not JSON", body: `{`},
+		{name: "a value of the wrong type", body: `{"title": 1, "body": "Hello", "categoryIds": [1]}`},
+		// The author is the session's user, so no field may name one.
+		{name: "an author", body: `{"title": "First", "body": "Hello", "categoryIds": [1], "userId": 99}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newPostTestDB(t)
+			insertPostTestCategory(t, db, "Action", "genre")
+			cookie := testutil.LoginAs(t, db, testutil.CreateUser(t, db, "alice").ID)
+
+			req := httptest.NewRequest(http.MethodPost, "/api/posts", strings.NewReader(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.AddCookie(cookie)
+			rec := httptest.NewRecorder()
+			newContentHandler(db).ServeHTTP(rec, req)
+
+			testutil.AssertError(t, rec, http.StatusBadRequest, httpx.CodeBadRequest)
+			var posts int
+			if err := db.QueryRow("SELECT COUNT(*) FROM posts").Scan(&posts); err != nil {
+				t.Fatalf("count the posts: %v", err)
+			}
+			if posts != 0 {
+				t.Errorf("stored posts = %d, want 0", posts)
+			}
+		})
+	}
+}
+
 func TestListPostsHandler(t *testing.T) {
 	t.Parallel()
 
