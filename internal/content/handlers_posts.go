@@ -3,7 +3,11 @@ package content
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"real-time-forum/internal/auth"
 	"real-time-forum/internal/httpx"
@@ -29,6 +33,37 @@ type postInput struct {
 	Title       string  `json:"title"`
 	Body        string  `json:"body"`
 	CategoryIDs []int64 `json:"categoryIds"`
+}
+
+// The longest title and body a post may have, in characters.
+const (
+	maxPostTitleRunes = 150
+	maxPostBodyRunes  = 5000
+)
+
+// invalidFields returns a message for every field of the input that cannot be
+// stored, so a form can mark them all at once. CreatePost cannot do this: it
+// has no length limits and reports no field. known holds the stored categories.
+func (in postInput) invalidFields(known []models.Category) map[string]string {
+	fields := map[string]string{}
+
+	if n := utf8.RuneCountInString(in.Title); n < 1 || n > maxPostTitleRunes {
+		fields["title"] = fmt.Sprintf("must be 1 to %d characters", maxPostTitleRunes)
+	}
+	if n := utf8.RuneCountInString(in.Body); n < 1 || n > maxPostBodyRunes {
+		fields["body"] = fmt.Sprintf("must be 1 to %d characters", maxPostBodyRunes)
+	}
+
+	stored := make(map[int64]bool, len(known))
+	for _, category := range known {
+		stored[category.ID] = true
+	}
+	unknown := slices.ContainsFunc(in.CategoryIDs, func(id int64) bool { return !stored[id] })
+	if len(in.CategoryIDs) == 0 || unknown {
+		fields["categoryIds"] = "choose at least one existing category"
+	}
+
+	return fields
 }
 
 // ListCategoriesHandler serves every category, so the client builds the post
@@ -109,6 +144,19 @@ func CreatePostHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input postInput
 		if !httpx.DecodeJSON(w, r, &input) {
+			return
+		}
+
+		// Lengths are those of the text as it will be stored.
+		input.Title = strings.TrimSpace(input.Title)
+		input.Body = strings.TrimSpace(input.Body)
+		categories, err := ListCategories(db)
+		if err != nil {
+			httpx.WriteInternal(w, err, "content: checking the categories of a new post")
+			return
+		}
+		if fields := input.invalidFields(categories); len(fields) > 0 {
+			httpx.WriteValidationError(w, fields)
 			return
 		}
 
