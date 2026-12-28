@@ -22,8 +22,8 @@ const (
 // another user's. It touches no database. An error names only the parameter and
 // the accepted values, never the client's input, so it can be sent back as is.
 func ParsePostQuery(q url.Values, viewerID int64) (PostFilter, error) {
-	// httpx.QueryInt reads from a request, so q is wrapped in one to keep a
-	// single set of rules for numbers in a query string.
+	// httpx.QueryInt reads from a request, so q is wrapped in one to page this
+	// list by the same rules as any other.
 	r := &http.Request{URL: &url.URL{RawQuery: q.Encode()}}
 
 	limit, err := httpx.QueryInt(r, "limit", defaultPostLimit, 1, maxPostLimit)

@@ -7,7 +7,7 @@ import (
 	"real-time-forum/internal/auth"
 )
 
-// RegisterRoutes mounts the post, category, comment and reaction routes on mux.
+// RegisterRoutes mounts the category and post routes on mux, all behind login.
 func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 	mux.Handle("GET /api/categories", auth.RequireAuth(ListCategoriesHandler(db)))
 	mux.Handle("GET /api/posts", auth.RequireAuth(ListPostsHandler(db)))
