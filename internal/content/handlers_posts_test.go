@@ -86,6 +86,46 @@ func TestGetPostHandler(t *testing.T) {
 	}
 }
 
+func TestGetPostHandlerHidesADatabaseError(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		table  string
+		stored bool // whether the post asked for exists
+	}{
+		// SQLite refuses to drop posts while other rows point at one, so that
+		// case stores none.
+		{name: "reading the post fails", table: "posts"},
+		{name: "filling it in fails", table: "reactions", stored: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newPostTestDB(t)
+			userID := testutil.CreateUser(t, db, "alice").ID
+			cookie := testutil.LoginAs(t, db, userID)
+			if tt.stored {
+				insertPostFixture(t, db, userID, "First", "Hello")
+			}
+			if _, err := db.Exec("DROP TABLE " + tt.table); err != nil {
+				t.Fatalf("drop the %s table: %v", tt.table, err)
+			}
+
+			rec := httptest.NewRecorder()
+			req := testutil.NewJSONRequest(t, http.MethodGet, "/api/posts/1", nil, cookie)
+			newContentHandler(db).ServeHTTP(rec, req)
+
+			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
+			if body := rec.Body.String(); strings.Contains(body, "no such table") {
+				t.Errorf("body = %s, want no database error in it", body)
+			}
+		})
+	}
+}
+
 func TestListCategoriesHandlerHidesADatabaseError(t *testing.T) {
 	t.Parallel()
 
