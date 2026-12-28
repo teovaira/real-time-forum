@@ -146,6 +146,9 @@ func TestCreatePostHandlerValidatesTheFields(t *testing.T) {
 	}{
 		{name: "an empty title", body: post("title", ""), fields: map[string]string{"title": titleError}},
 		{name: "a blank title", body: post("title", " \n\t "), fields: map[string]string{"title": titleError}},
+		// A no-break space and an ideographic space are blank too.
+		{name: "a title of unicode spaces", body: post("title", "\u00a0\u3000"), fields: map[string]string{"title": titleError}},
+		{name: "a body of unicode spaces", body: post("body", "\u00a0\u3000"), fields: map[string]string{"body": bodyError}},
 		{name: "a title of one character", body: post("title", "α")},
 		{name: "a body of one character", body: post("body", "🎌")},
 		// Greek and emoji take several bytes each, so these count characters.
