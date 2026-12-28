@@ -373,17 +373,40 @@ func TestPostReadHandlersHideADatabaseError(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name   string
-		path   string
-		table  string
-		stored bool // whether a post exists, with id 1
+		name     string
+		path     string
+		sabotage string // SQL that makes one step of the read fail
+		stored   bool   // whether a post exists, with id 1
 	}{
 		// SQLite refuses to drop posts while other rows point at one, so those
 		// cases store none.
-		{name: "reading one post fails", path: "/api/posts/1", table: "posts"},
-		{name: "filling in one post fails", path: "/api/posts/1", table: "reactions", stored: true},
-		{name: "listing posts fails", path: "/api/posts", table: "posts"},
-		{name: "filling in a page fails", path: "/api/posts", table: "reactions", stored: true},
+		{name: "reading one post fails", path: "/api/posts/1", sabotage: "DROP TABLE posts"},
+		{name: "listing posts fails", path: "/api/posts", sabotage: "DROP TABLE posts"},
+		{name: "reading the categories fails", path: "/api/posts/1", sabotage: "DROP TABLE post_categories", stored: true},
+		{
+			name: "counting the reactions fails",
+			path: "/api/posts/1",
+			// Another user's reaction whose value overflows when worked out. The
+			// counts filter on every value; the viewer's own read skips the row.
+			sabotage: `DROP TABLE reactions;
+				CREATE TABLE spoiled (v INTEGER);
+				INSERT INTO spoiled VALUES (-9223372036854775808);
+				CREATE VIEW reactions AS
+				SELECT 99 AS user_id, 1 AS target_id, 'post' AS target_type, abs(v) AS value FROM spoiled`,
+			stored: true,
+		},
+		{
+			name: "reading the viewer's reaction fails",
+			path: "/api/posts/1",
+			// A value that is not a number: the counts skip it, so only the read
+			// of the viewer's own reaction fails.
+			sabotage: `PRAGMA ignore_check_constraints = ON;
+				INSERT INTO reactions (user_id, target_id, target_type, value, created_at)
+				VALUES (1, 1, 'post', 'x', '2026-01-01T00:00:00Z')`,
+			stored: true,
+		},
+		{name: "counting the comments fails", path: "/api/posts/1", sabotage: "DROP TABLE comments", stored: true},
+		{name: "filling in a page fails", path: "/api/posts", sabotage: "DROP TABLE reactions", stored: true},
 	}
 
 	for _, tt := range tests {
@@ -396,8 +419,8 @@ func TestPostReadHandlersHideADatabaseError(t *testing.T) {
 			if tt.stored {
 				insertPostFixture(t, db, userID, "First", "Hello")
 			}
-			if _, err := db.Exec("DROP TABLE " + tt.table); err != nil {
-				t.Fatalf("drop the %s table: %v", tt.table, err)
+			if _, err := db.Exec(tt.sabotage); err != nil {
+				t.Fatalf("break the database: %v", err)
 			}
 
 			rec := httptest.NewRecorder()
@@ -405,8 +428,9 @@ func TestPostReadHandlersHideADatabaseError(t *testing.T) {
 			newContentHandler(db).ServeHTTP(rec, req)
 
 			testutil.AssertError(t, rec, http.StatusInternalServerError, httpx.CodeInternal)
-			if body := rec.Body.String(); strings.Contains(body, "no such table") {
-				t.Errorf("body = %s, want no database error in it", body)
+			const generic = `"message":"internal server error"`
+			if body := rec.Body.String(); !strings.Contains(body, generic) {
+				t.Errorf("body = %s, want only the generic message", body)
 			}
 		})
 	}
