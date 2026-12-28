@@ -2,6 +2,7 @@ package content
 
 import (
 	"cmp"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -91,6 +92,81 @@ func TestCreatePostHandlerRefusesABadBody(t *testing.T) {
 			}
 			if posts != 0 {
 				t.Errorf("stored posts = %d, want 0", posts)
+			}
+		})
+	}
+}
+
+func TestCreatePostHandlerValidatesTheFields(t *testing.T) {
+	t.Parallel()
+
+	const (
+		titleError    = "must be 1 to 150 characters"
+		bodyError     = "must be 1 to 5000 characters"
+		categoryError = "choose at least one existing category"
+	)
+	// post is a valid request with one field replaced.
+	post := func(field string, value any) map[string]any {
+		body := map[string]any{"title": "First", "body": "Hello", "categoryIds": []int64{1}}
+		body[field] = value
+		return body
+	}
+	allFields := map[string]string{"title": titleError, "body": bodyError, "categoryIds": categoryError}
+
+	tests := []struct {
+		name   string
+		body   any
+		fields map[string]string // nil means the post is accepted
+	}{
+		{name: "an empty title", body: post("title", ""), fields: map[string]string{"title": titleError}},
+		{name: "a blank title", body: post("title", " \n\t "), fields: map[string]string{"title": titleError}},
+		// Greek and emoji take several bytes each, so these count characters.
+		{name: "the longest title", body: post("title", " "+strings.Repeat("α", 150)+" ")},
+		{name: "a title too long", body: post("title", strings.Repeat("α", 151)), fields: map[string]string{"title": titleError}},
+		{name: "a blank body", body: post("body", "   "), fields: map[string]string{"body": bodyError}},
+		{name: "the longest body", body: post("body", strings.Repeat("🎌", 5000))},
+		{name: "a body too long", body: post("body", strings.Repeat("🎌", 5001)), fields: map[string]string{"body": bodyError}},
+		{name: "no category", body: post("categoryIds", []int64{}), fields: map[string]string{"categoryIds": categoryError}},
+		{name: "an unknown category", body: post("categoryIds", []int64{999}), fields: map[string]string{"categoryIds": categoryError}},
+		{name: "one unknown category among known ones", body: post("categoryIds", []int64{1, 999}), fields: map[string]string{"categoryIds": categoryError}},
+		{name: "an empty object", body: map[string]any{}, fields: allFields},
+		{name: "null", body: json.RawMessage("null"), fields: allFields},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := newPostTestDB(t)
+			insertPostTestCategory(t, db, "Action", "genre") // gets id 1
+			cookie := testutil.LoginAs(t, db, testutil.CreateUser(t, db, "alice").ID)
+
+			rec := httptest.NewRecorder()
+			newContentHandler(db).ServeHTTP(rec, testutil.NewJSONRequest(t, http.MethodPost, "/api/posts", tt.body, cookie))
+
+			wantPosts := 1
+			if tt.fields == nil {
+				if rec.Code != http.StatusCreated {
+					t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusCreated, rec.Body.String())
+				}
+			} else {
+				wantPosts = 0
+				testutil.AssertError(t, rec, http.StatusUnprocessableEntity, httpx.CodeValidation)
+				got := testutil.DecodeBody[struct {
+					Error struct {
+						Fields map[string]string `json:"fields"`
+					} `json:"error"`
+				}](t, rec).Error.Fields
+				if !reflect.DeepEqual(got, tt.fields) {
+					t.Errorf("fields = %v, want %v", got, tt.fields)
+				}
+			}
+			var posts int
+			if err := db.QueryRow("SELECT COUNT(*) FROM posts").Scan(&posts); err != nil {
+				t.Fatalf("count the posts: %v", err)
+			}
+			if posts != wantPosts {
+				t.Errorf("stored posts = %d, want %d", posts, wantPosts)
 			}
 		})
 	}
