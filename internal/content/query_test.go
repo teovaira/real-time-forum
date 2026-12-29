@@ -14,7 +14,7 @@ func TestParsePostQueryDoesNotEchoARefusedValue(t *testing.T) {
 
 	const value = "<script>"
 
-	for _, key := range []string{"category", "limit", "offset"} {
+	for _, key := range []string{"category", "filter", "limit", "offset"} {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
 
@@ -64,6 +64,7 @@ func TestParsePostQuery(t *testing.T) {
 		{name: "the viewer's posts", query: "filter=mine", want: PostFilter{CreatedByUserID: &viewer, Limit: 20}},
 		{name: "the posts the viewer liked", query: "filter=liked", want: PostFilter{LikedByUserID: &viewer, Limit: 20}},
 		{name: "an empty filter filters nothing", query: "filter=", want: PostFilter{Limit: 20}},
+		{name: "an unknown filter", query: "filter=all", wantErr: true},
 		{
 			name:  "a filter and a category together",
 			query: "filter=mine&category=3",
