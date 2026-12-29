@@ -55,6 +55,12 @@ func ParsePostQuery(q url.Values, viewerID int64) (PostFilter, error) {
 		filter.CreatedByUserID = &viewerID
 	case "liked":
 		filter.LikedByUserID = &viewerID
+	case "":
+		// No filter chosen, as with an empty category.
+	default:
+		// Ignoring it would answer every post, and a misspelled filter would
+		// look as if it had worked.
+		return PostFilter{}, errors.New("filter must be mine or liked")
 	}
 
 	return filter, nil
