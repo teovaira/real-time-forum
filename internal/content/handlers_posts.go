@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -87,7 +88,15 @@ func ListPostsHandler(db *sql.DB) http.HandlerFunc {
 		// RequireAuth has let the request through, so there is a user.
 		user, _ := auth.UserFromContext(r.Context())
 
-		filter, err := ParsePostQuery(r.URL.Query(), user.ID)
+		// Not r.URL.Query(), which drops a pair it cannot decode: the feed would
+		// answer as if it had never been sent. The parse error quotes the
+		// client's input, so it is not sent back.
+		query, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, httpx.CodeBadRequest, "malformed query string")
+			return
+		}
+		filter, err := ParsePostQuery(query, user.ID)
 		if err != nil {
 			httpx.WriteError(w, http.StatusBadRequest, httpx.CodeBadRequest, err.Error())
 			return
