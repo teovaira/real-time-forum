@@ -296,6 +296,8 @@ func TestListPostsHandler(t *testing.T) {
 		{name: "one category", query: "?category=" + strconv.FormatInt(action, 10), posts: []models.Post{first}},
 		{name: "the viewer's posts", query: "?filter=mine", posts: []models.Post{second}},
 		{name: "the posts the viewer liked", query: "?filter=liked", posts: []models.Post{first}},
+		// Each alone keeps one post, and not the same one.
+		{name: "a category and a filter together", query: "?category=" + strconv.FormatInt(action, 10) + "&filter=mine", posts: []models.Post{}},
 		// An empty list, not nil, so that it is [] in JSON.
 		{name: "no matching post", query: "?category=999", posts: []models.Post{}},
 	}
