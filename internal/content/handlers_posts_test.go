@@ -328,6 +328,22 @@ func TestListPostsHandler(t *testing.T) {
 			testutil.AssertError(t, get(t, query), http.StatusBadRequest, httpx.CodeBadRequest)
 		})
 	}
+
+	// A pair that cannot be decoded must not be dropped, leaving the feed to
+	// answer as if it had never been sent.
+	for _, query := range []string{"?filter=%ZZ", "?limit=%ZZ", "?category=%ZZ", "?filter=ZZ;"} {
+		t.Run("refuses the malformed "+query, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, query)
+			body := rec.Body.String()
+
+			testutil.AssertError(t, rec, http.StatusBadRequest, httpx.CodeBadRequest)
+			if strings.Contains(body, "ZZ") {
+				t.Errorf("body = %s, want the input not repeated", body)
+			}
+		})
+	}
 }
 
 func TestGetPostHandler(t *testing.T) {
